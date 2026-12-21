@@ -1,0 +1,97 @@
+/* Transcribe page. Uses the shared tokens from site.css. */
+.tr-page { padding: 64px 24px 150px 80px; }
+.tr { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.tr .chip { padding: 20px; min-width: 0; }
+.tr h1 { margin: 12px 0 4px; font-size: 28px; line-height: 1.25; }
+.tr h2 { margin: 0 0 14px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
+.tr .back { margin: 0; font-size: 13px; }
+.tr .back a:hover { color: var(--accent); }
+.tr .meta, .tr .hint { margin: 0; font-size: 12px; color: #5a5a55; line-height: 1.6; }
+.tr .hint { margin-top: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row + .row { margin-top: 10px; }
+.tr .btn { min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tr .btn.sm { min-height: 32px; min-width: 32px; padding: 4px 8px; }
+.tr .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tr .btn.go { background: var(--accent); font-weight: 700; }
+.tr input[type="text"], .tr input[type="url"], .tr input[type="number"], .tr select, .tr textarea {
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 0; padding: 8px 10px; min-height: 40px; min-width: 0;
+}
+.tr input[type="number"] { width: 72px; }
+.tr input:focus-visible, .tr select:focus-visible, .tr textarea:focus-visible, .tr canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tr input[type="range"] { accent-color: var(--ink); flex: 1 1 120px; min-width: 100px; }
+.tr label { font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Source */
+.filebtn { position: relative; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.filebtn:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+#ytUrl { flex: 1 1 220px; }
+#status { margin: 10px 0 0; font-size: 13px; min-height: 1.6em; }
+#status.err { color: #b3200c; }
+#recent { margin-top: 6px; }
+#recent:empty { display: none; }
+.sess { display: inline-flex; border: 1.5px solid var(--ink); }
+.sess button { font: inherit; font-size: 12px; background: var(--bg); border: 0; padding: 6px 10px; cursor: pointer; text-align: left; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess button:hover { background: var(--accent); }
+.sess button + button { border-left: 1.5px solid var(--ink); }
+body.drop .src { outline: 3px dashed var(--accent); outline-offset: 4px; }
+
+/* Stage */
+#video { aspect-ratio: 16 / 9; max-height: 360px; margin: 0 auto 14px; background: #111; }
+#video[hidden] { display: none; }
+#video iframe, #video > div { width: 100%; height: 100%; display: block; }
+.titlebar { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 10px; }
+#title { font-size: 15px; overflow-wrap: anywhere; }
+#kind { font-size: 12px; color: #5a5a55; white-space: nowrap; }
+#over { display: block; width: 100%; height: 34px; border: 1.5px solid var(--ink); border-bottom: 0; cursor: grab; touch-action: none; }
+#wave { display: block; width: 100%; height: 190px; border: 1.5px solid var(--ink); cursor: crosshair; touch-action: pan-y; }
+.under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+#clock { font-size: 26px; font-weight: 700; }
+#piano { display: block; width: 100%; height: 86px; margin-top: 14px; cursor: pointer; touch-action: manipulation; }
+#heard { font-size: 13px; min-height: 1.6em; }
+
+/* Panels */
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.pt { display: inline-flex; align-items: center; gap: 4px; }
+.pt .num { min-width: 78px; text-align: center; font-size: 14px; }
+.big { font-size: 20px; font-weight: 700; min-width: 64px; text-align: right; }
+body.yt .files-only { opacity: 0.35; pointer-events: none; }
+body.yt .files-note { display: block; }
+.files-note { display: none; margin: 0 0 10px; font-size: 12px; }
+
+/* Marks */
+#marks { display: flex; flex-direction: column; margin-top: 12px; }
+.mk { display: grid; grid-template-columns: auto minmax(110px, 190px) minmax(0, 1fr) auto auto; gap: 8px; align-items: start; border-top: 1px solid rgba(17, 17, 17, 0.25); padding: 8px 0; }
+.mk textarea { resize: vertical; height: 40px; width: 100%; }
+.mk input { width: 100%; }
+.mk .t { color: var(--ink); font-weight: 700; }
+kbd { font: inherit; font-size: 12px; border: 1.5px solid var(--ink); padding: 0 5px; }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 20px; font-size: 12px; margin-top: 12px; }
+summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Dock: play, loop and speed stay in reach */
+.dock { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
+  background: var(--bg); border: 1.5px solid var(--ink); padding: 8px; box-shadow: 6px 6px 0 var(--ink); max-width: calc(100vw - 24px); }
+.dock .btn { min-height: 44px; }
+.dock #play { min-width: 96px; }
+.dock .sep { width: 1.5px; align-self: stretch; background: var(--ink); }
+#dockRate { min-width: 52px; text-align: center; font-weight: 700; font-size: 14px; }
+#dockClock { min-width: 84px; text-align: right; font-size: 14px; padding-right: 4px; }
+
+@media (max-width: 820px) {
+  .cols { grid-template-columns: 1fr; }
+  .mk { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .mk textarea { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 640px) {
+  .tr-page { padding: 72px 12px 150px 12px; }
+  .tr-page .name-tab { left: 12px; top: 12px; writing-mode: horizontal-tb; transform: none; padding: 6px 8px; }
+  .tr .chip { padding: 14px; }
+  #wave { height: 150px; }
+  .dock { gap: 4px; padding: 6px; bottom: 8px; }
+  .dock .wide, #dockClock { display: none; }
+  #clock { font-size: 22px; }
+}

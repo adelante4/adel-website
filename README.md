@@ -8,6 +8,26 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `notes.html`: posts as tracks on a spinning vinyl, three per record
 - `post.html?slug=...`: a single note
 - `about.html`
+- `metronome.html`, `transcribe.html`: practice tools
+
+## Transcribe
+
+`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link), then:
+
+- **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. The loop can snap to bar lines and marks.
+- **Speed and pitch**: 25% to 150% with the pitch unchanged, up to an octave of pitch shift either way, and fine tuning in cents. Signalsmith Stretch (MIT, in `assets/js/vendor/`) does the stretching and loops with no gap.
+- **Hear**: one stereo side, mono, or the centre removed; a band filter for the bass, the middle or the top.
+- **Check a note**: click a piano key to hear it. The note hint lights the keys that sound at the playhead (`spectrum.js`); it weighs a key up when its overtones sound too, so a note with a weak fundamental shows on its own key. It is a hint.
+- **Practice**: a silence after each repeat to play the phrase back, and a trainer that raises the speed every few repeats.
+- **Marks, notes and bars**: name a spot, write what you heard, loop from one mark to the next, copy or save the notes as text. Tap `B` on downbeats for bar lines and the tempo.
+
+Sessions are kept in the browser (IndexedDB), the audio file with them, so the page opens where you left it. Nothing is uploaded.
+
+With a YouTube link there is no waveform, no pitch shift, no filter and no note hint, the speed has fixed steps, and the loop is less exact: the video plays in YouTube's own frame, and the page can only watch its clock.
+
+The code is in `assets/js/transcribe/`. `core.js`, `peaks.js` and `spectrum.js` are pure and tested (`test/transcribe.test.mjs`). `engine.js`, `youtube.js`, `timeline.js`, `store.js` and `transcribe.js` need a browser.
+
+**Not tested:** a real YouTube video (the page was run against a stand-in for YouTube's player), a real recording by ear, Safari, Firefox, a phone. Long files use a lot of memory: about 40 MB a minute.
 
 ## Now playing
 

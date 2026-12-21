@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcribe | Adel Mostafavi</title>
+<meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward, check a note, mark sections and keep notes. Runs in the browser; files stay on your device.">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css?v=20261221a">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20261221a">
+</head>
+<body>
+<div class="moire soft" aria-hidden="true"><i></i><i></i></div>
+<div class="page tr-page">
+  <a class="name-tab" href="index.html">Adel Mostafavi</a>
+  <main class="tr">
+    <header class="chip">
+      <p class="back"><a href="index.html">&larr; Home</a></p>
+      <h1>Transcribe</h1>
+      <p class="meta">Slow a recording down, loop a phrase, find the notes by ear and write down what you hear. Your files stay on this device.</p>
+    </header>
+
+    <section class="chip src" aria-label="Recording">
+      <div class="row">
+        <label class="btn go filebtn">Open a recording<input type="file" id="file" accept="audio/*,video/*"></label>
+        <span class="meta">or drop a file anywhere</span>
+        <input id="ytUrl" type="url" placeholder="or paste a YouTube link" aria-label="YouTube link">
+        <button class="btn" id="ytLoad" type="button">Load video</button>
+      </div>
+      <p id="status" role="status"></p>
+      <div class="row" id="recent" aria-label="Recent sessions"></div>
+    </section>
+
+    <section class="chip stage" aria-label="Timeline">
+      <div id="video" hidden></div>
+      <div class="titlebar"><strong id="title">Loading</strong><span id="kind"></span></div>
+      <canvas id="over" aria-label="The whole recording. Drag to move the view."></canvas>
+      <canvas id="wave" tabindex="0" aria-label="Waveform. Click to move the playhead. Drag to set the loop. Drag a loop edge to adjust it."></canvas>
+      <div class="under">
+        <span class="num" id="clock">0:00.00</span>
+        <div class="row">
+          <button class="btn sm" id="zoomOut" type="button" aria-label="Zoom out">&minus;</button>
+          <button class="btn sm" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          <button class="btn sm" id="zoomFit" type="button">All</button>
+          <button class="btn sm" id="zoomLoop" type="button">Loop</button>
+        </div>
+        <span class="num meta" id="dur">0:00.00</span>
+      </div>
+      <canvas id="piano" aria-label="Piano keys. Click a key to hear that note."></canvas>
+      <div class="row files-only">
+        <button class="btn sm" id="hint" type="button" aria-pressed="false">Note hint</button>
+        <span id="heard" class="num"></span>
+      </div>
+      <p class="hint">Click a key to hear the note and check your guess. The note hint lights the keys that sound at the playhead. It is a hint, so trust your ear first.</p>
+    </section>
+
+    <div class="cols">
+      <section class="chip" aria-labelledby="h-loop">
+        <h2 id="h-loop">Loop</h2>
+        <div class="row">
+          <span class="pt"><button class="btn sm" id="setA" type="button">A</button><button class="btn sm" data-n="a" data-d="-1" type="button" aria-label="Loop start earlier">&minus;</button><span class="num" id="aOut">0:00.00</span><button class="btn sm" data-n="a" data-d="1" type="button" aria-label="Loop start later">+</button></span>
+          <span class="pt"><button class="btn sm" id="setB" type="button">B</button><button class="btn sm" data-n="b" data-d="-1" type="button" aria-label="Loop end earlier">&minus;</button><span class="num" id="bOut">0:00.00</span><button class="btn sm" data-n="b" data-d="1" type="button" aria-label="Loop end later">+</button></span>
+        </div>
+        <div class="row">
+          <button class="btn sm" id="prevPh" type="button">&larr; Phrase</button>
+          <button class="btn sm" id="nextPh" type="button">Phrase &rarr;</button>
+          <button class="btn sm" id="half" type="button">Half</button>
+          <button class="btn sm" id="dbl" type="button">Double</button>
+          <label><input type="checkbox" id="snap"> Snap to bars and marks</label>
+        </div>
+        <p class="hint"><span class="num" id="lenOut"></span> <span class="num" id="reps"></span><br>Minus and plus move a point by 10 ms. Hold Shift for 100 ms. Phrase moves the loop on by its own length.</p>
+      </section>
+
+      <section class="chip" aria-labelledby="h-speed">
+        <h2 id="h-speed">Speed and pitch</h2>
+        <div class="row">
+          <input type="range" id="rate" min="0.25" max="1.5" step="0.05" value="1" aria-label="Speed">
+          <span class="num big" id="rateOut">100%</span>
+        </div>
+        <div class="row">
+          <button class="btn sm" data-rate="0.5" type="button">50</button><button class="btn sm" data-rate="0.6" type="button">60</button><button class="btn sm" data-rate="0.7" type="button">70</button><button class="btn sm" data-rate="0.8" type="button">80</button><button class="btn sm" data-rate="0.9" type="button">90</button><button class="btn sm" data-rate="1" type="button">100</button>
+        </div>
+        <p class="files-note meta">YouTube plays at fixed speeds. For pitch, filters and the note hint, open an audio file.</p>
+        <div class="row files-only" style="margin-top:16px">
+          <span class="meta">Pitch</span>
+          <button class="btn sm" id="semDown" type="button" aria-label="Down a semitone">&minus;</button>
+          <span class="num big" id="pitchOut" style="text-align:center">0</span>
+          <button class="btn sm" id="semUp" type="button" aria-label="Up a semitone">+</button>
+          <button class="btn sm" id="octave" type="button">Octave up</button>
+          <button class="btn sm" id="pitchReset" type="button">Reset</button>
+        </div>
+        <div class="row files-only">
+          <span class="meta">Fine tune</span>
+          <input type="range" id="cents" min="-50" max="50" step="1" value="0" aria-label="Fine tune in cents">
+        </div>
+        <p class="hint">Speed does not change the pitch. Octave up makes a bass line easier to hear. Fine tune fixes a recording that is not at concert pitch.</p>
+      </section>
+
+      <section class="chip" aria-labelledby="h-hear">
+        <h2 id="h-hear">Hear</h2>
+        <div class="files-only">
+          <div class="row" role="group" aria-label="Channels">
+            <button class="btn sm" data-mode="stereo" type="button">Stereo</button><button class="btn sm" data-mode="left" type="button">Left</button><button class="btn sm" data-mode="right" type="button">Right</button><button class="btn sm" data-mode="mono" type="button">Mono</button><button class="btn sm" data-mode="side" type="button">Centre out</button>
+          </div>
+          <div class="row" role="group" aria-label="Focus">
+            <button class="btn sm" data-band="20,20000" type="button">Full</button><button class="btn sm" data-band="30,350" type="button">Bass</button><button class="btn sm" data-band="200,2500" type="button">Middle</button><button class="btn sm" data-band="1500,20000" type="button">Top</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="meta">Volume</span>
+          <input type="range" id="vol" min="0" max="1.5" step="0.01" value="1" aria-label="Volume">
+        </div>
+        <p class="hint">Left or Right picks one side of an old stereo record, where the horn and the piano sit apart. Centre out removes what is in the middle. Bass, Middle and Top filter out the rest of the band.</p>
+      </section>
+
+      <section class="chip" aria-labelledby="h-prac">
+        <h2 id="h-prac">Practice</h2>
+        <div class="row">
+          <label>Silence after each repeat
+            <select id="gap">
+              <option value="0">None</option><option value="-1">As long as the loop</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="4">4 seconds</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="trOn"> Speed up 5% every</label>
+          <input type="number" id="trEvery" min="1" max="32" value="4" aria-label="Repeats per step">
+          <span class="meta">repeats, up to</span>
+          <input type="number" id="trTarget" min="30" max="150" step="5" value="100" aria-label="Target speed in percent">
+          <span class="meta">%</span>
+        </div>
+        <p class="hint">Use the silence to sing or play the phrase back before it comes again.</p>
+      </section>
+    </div>
+
+    <section class="chip" aria-labelledby="h-marks">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-marks" style="margin:0">Marks and notes</h2>
+        <div class="row"><button class="btn sm" id="addMark" type="button">Mark here</button><button class="btn sm" id="copy" type="button">Copy notes</button><button class="btn sm" id="download" type="button">Save as text</button></div>
+      </div>
+      <div id="marks"></div>
+      <p class="hint" id="noMarks">No marks yet. Press <kbd>M</kbd> while you listen to mark the head, a chorus or a lick to keep.</p>
+    </section>
+
+    <section class="chip" aria-labelledby="h-bars">
+      <h2 id="h-bars">Bars</h2>
+      <div class="row">
+        <button class="btn sm" id="tapBar" type="button">Tap a bar line</button>
+        <label>Beats in a bar <select id="beats"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></label>
+        <button class="btn sm" id="barUndo" type="button">Undo last</button>
+        <button class="btn sm" id="barClear" type="button">Clear</button>
+        <span class="num" id="barInfo"></span>
+      </div>
+      <p class="hint">While it plays, press <kbd>B</kbd> on every downbeat. The bar lines show on the waveform, the loop can snap to them, and you get the tempo.</p>
+    </section>
+
+    <details class="chip">
+      <summary>Keyboard</summary>
+      <div class="keys">
+        <span><kbd>Space</kbd> play or pause</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> back or forward 2 s (Shift: 0.2 s)</span>
+        <span><kbd>[</kbd> <kbd>]</kbd> set loop start, end</span><span><kbd>L</kbd> loop on or off</span>
+        <span><kbd>R</kbd> back to the loop start</span><span><kbd>,</kbd> <kbd>.</kbd> previous, next phrase</span>
+        <span><kbd>-</kbd> <kbd>=</kbd> slower, faster</span><span><kbd>M</kbd> mark here</span>
+        <span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous, next mark</span><span><kbd>B</kbd> tap a bar line</span>
+        <span><kbd>Z</kbd> zoom to the loop</span><span><kbd>A</kbd> show all</span>
+        <span><kbd>H</kbd> note hint</span><span><kbd>Ctrl</kbd> + wheel, or pinch: zoom</span>
+      </div>
+    </details>
+  </main>
+
+  <div class="dock" role="toolbar" aria-label="Playback">
+    <button class="btn wide" id="back" type="button" aria-label="Back 2 seconds">&minus;2s</button>
+    <button class="btn go" id="play" type="button">Play</button>
+    <button class="btn wide" id="fwd" type="button" aria-label="Forward 2 seconds">+2s</button>
+    <span class="sep"></span>
+    <button class="btn" id="loop" type="button" aria-pressed="true">Loop</button>
+    <span class="sep"></span>
+    <button class="btn sm" id="slower" type="button" aria-label="Slower">&minus;</button>
+    <span class="num" id="dockRate">100%</span>
+    <button class="btn sm" id="faster" type="button" aria-label="Faster">+</button>
+    <span class="num" id="dockClock">0:00.00</span>
+  </div>
+</div>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20261221a"></script>
+</body>
+</html>

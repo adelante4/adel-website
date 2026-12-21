@@ -13,6 +13,7 @@ Personal site with a jazz practice metronome. Plain HTML, CSS and ES modules. No
 ## Where things are
 
 - `metronome.html`: the metronome page. All its code is in `assets/js/metronome/`, styles in `assets/css/metronome.css`.
+- `transcribe.html`: the transcribe page (slow down, loop, pitch, marks). Code in `assets/js/transcribe/`, styles in `assets/css/transcribe.css`. `core.js`, `peaks.js` and `spectrum.js` are pure and tested; the rest needs a browser. `assets/js/vendor/` holds third-party code, unchanged.
 - `index.html`, `notes.html`, `post.html`, `about.html`, `listening.html`: the rest of the site. `worker/` is a Cloudflare Worker for the "now playing" chip (own `package.json` and tests).
 - `tools/`: scripts that generate committed files (sample sets, `top100.js`, the MPC template, `offline-manifest.json`). Python scripts need numpy and scipy and local clones of the sample libraries named in `README.md`.
 - `test/helpers/`: a synthetic guitar (`synth.mjs`) and a bench (`bench.mjs`) for the listening code.
