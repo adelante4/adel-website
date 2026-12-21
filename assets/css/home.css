@@ -17,6 +17,8 @@
 .s2 { left: 56%; top: 26%; width: clamp(110px, 16vw, 180px); background: var(--accent); animation: bob 12s ease-in-out -4s infinite; }
 .s3 { left: 34%; top: 66%; width: clamp(100px, 13vw, 150px); background: var(--bg); border: 2px solid var(--ink); animation: bob 10s ease-in-out -7s infinite; }
 .s3 strong { font-size: 18px; }
+.s4 { left: 53%; top: 68%; width: clamp(100px, 13vw, 150px); background: var(--bg); border: 2px dashed var(--ink); animation: bob 11s ease-in-out -2s infinite; }
+.s4 strong { font-size: 16px; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 

@@ -1,0 +1,177 @@
+// Pure logic for the transcribe page: loop points, marks, bars, speed steps, the speed trainer, the timeline view, time text and YouTube ids.
+
+// Seconds as m:ss.cc.
+export function fmt(t) {
+  t = Math.max(0, t || 0);
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  return `${m}:${s < 10 ? "0" : ""}${s.toFixed(2)}`;
+}
+
+// The video id in a YouTube link, or null.
+export function youtubeId(text) {
+  const s = String(text || "").trim();
+  const m = s.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})(?![\w-])/);
+  if (m) return m[1];
+  return /^[\w-]{11}$/.test(s) ? s : null;
+}
+
+// Moves one loop point to t. The points swap when they cross, so a is always the earlier one.
+export function setPoint(loop, which, t, dur) {
+  const next = { ...loop, [which]: Math.max(0, Math.min(dur, t)) };
+  if (next.b < next.a) [next.a, next.b] = [next.b, next.a];
+  return next;
+}
+
+// Sets a loop point from the playhead, the way the A and B keys do. A start at or past the end begins a new loop,
+// which has no length until B is set. An end before the start becomes the start.
+export function markPoint(loop, which, t, dur) {
+  t = Math.max(0, Math.min(dur, t));
+  if (which === "a" && t >= loop.b) return { ...loop, a: t, b: t };
+  return setPoint(loop, which, t, dur);
+}
+
+// A bar line added at t, unless one is already within a quarter of a second (a double tap).
+export function addBar(bars, t) {
+  return bars.some((b) => Math.abs(b - t) < 0.25) ? bars : [...bars, t].sort((x, y) => x - y);
+}
+
+export const hasLoop = (loop) => loop.b > loop.a;
+
+// Where to jump when playback at time t has reached the end of the loop, or null to keep playing.
+export function loopJump(t, loop) {
+  return loop.on && hasLoop(loop) && t >= loop.b ? loop.a : null;
+}
+
+// Where Play starts from: the loop start when the playhead is outside the loop, else where it is.
+export function playFrom(t, loop) {
+  return loop.on && hasLoop(loop) && (t >= loop.b || t < loop.a - 0.01) ? loop.a : t;
+}
+
+// The nearest speed the player allows. A file plays at any speed in 5% steps; YouTube gives a fixed list.
+export function snapRate(r, rates) {
+  if (rates && rates.length) return rates.reduce((p, c) => (Math.abs(c - r) < Math.abs(p - r) ? c : p));
+  return Math.max(0.25, Math.min(1.5, Math.round(r * 20) / 20));
+}
+
+// One step slower (dir -1) or faster (dir 1).
+export function stepRate(r, dir, rates) {
+  if (rates && rates.length) {
+    const sorted = [...rates].sort((x, y) => x - y);
+    const i = sorted.indexOf(snapRate(r, sorted));
+    return sorted[Math.max(0, Math.min(sorted.length - 1, i + dir))];
+  }
+  return snapRate(r + dir * 0.05);
+}
+
+export const sortMarks = (marks) => [...marks].sort((x, y) => x.t - y.t);
+
+// The next mark after t (dir 1) or the one before it (dir -1). Going back within 0.6 s of a mark skips to the one before.
+export function neighbour(marks, t, dir) {
+  const m = sortMarks(marks);
+  return (dir > 0 ? m.find((k) => k.t > t + 0.05) : m.filter((k) => k.t < t - 0.6).pop()) || null;
+}
+
+// The loop that covers one mark: from it to the next mark, or to the end.
+export function markLoop(marks, id, dur) {
+  const m = sortMarks(marks);
+  const i = m.findIndex((k) => k.id === id);
+  if (i < 0) return null;
+  return { a: m[i].t, b: m[i + 1] ? m[i + 1].t : dur, on: true };
+}
+
+// The loop with a quarter of its length on each side: what "zoom to loop" shows.
+export function loopView(loop, dur) {
+  if (!hasLoop(loop)) return [0, dur || 1];
+  const pad = (loop.b - loop.a) * 0.25;
+  return [Math.max(0, loop.a - pad), Math.min(dur, loop.b + pad)];
+}
+
+// Keeps a view inside the recording and at least 50 ms wide.
+export function clampView([v0, v1], dur) {
+  const d = dur || 1;
+  const w = Math.max(Math.min(0.05, d), Math.min(d, v1 - v0));
+  const s = Math.max(0, Math.min(d - w, v0));
+  return [s, s + w];
+}
+
+// Zooms a view by factor f (below 1 zooms in) and keeps time t under the same pixel.
+export function zoomAt([v0, v1], t, f, dur) {
+  const k = (t - v0) / (v1 - v0);
+  const w = (v1 - v0) * f;
+  return clampView([t - k * w, t - k * w + w], dur);
+}
+
+// While playing, turns the page when the playhead leaves the view. Returns the same view when nothing moves.
+export function followView(view, t, dur) {
+  const [v0, v1] = view;
+  if (t >= v0 && t <= v1) return view;
+  const w = v1 - v0;
+  return clampView([t - w * 0.1, t + w * 0.9], dur);
+}
+
+// Half or double the loop (f 0.5 or 2). The start stays.
+export function scaleLoop(loop, f, dur) {
+  if (!hasLoop(loop)) return loop;
+  return { ...loop, b: Math.min(dur, loop.a + Math.max(0.05, (loop.b - loop.a) * f)) };
+}
+
+// Moves the loop one loop-length on (dir 1) or back (dir -1): the next phrase.
+export function shiftLoop(loop, dir, dur) {
+  if (!hasLoop(loop)) return loop;
+  const len = loop.b - loop.a;
+  const a = Math.max(0, Math.min(dur - len, loop.a + dir * len));
+  return { ...loop, a, b: a + len };
+}
+
+// t moved to the nearest of the points when one is within tol seconds.
+export function snapTime(t, points, tol) {
+  let best = t, d = tol;
+  for (const p of points) if (Math.abs(p - t) <= d) { d = Math.abs(p - t); best = p; }
+  return best;
+}
+
+// The speed trainer: after every `every` repeats the speed goes up one step, until the target.
+export function trainerRate(rate, reps, tr) {
+  if (!tr || !tr.on || reps <= 0 || reps % tr.every !== 0 || rate >= tr.target) return rate;
+  return Math.min(tr.target, Math.round((rate + tr.step) * 100) / 100);
+}
+
+// Tempo from tapped bar lines: the median bar length, as beats a minute. Null with fewer than two bars.
+export function tempoOf(bars, beats = 4) {
+  const b = [...bars].sort((x, y) => x - y);
+  const gaps = b.slice(1).map((x, i) => x - b[i]).filter((g) => g > 0.2).sort((x, y) => x - y);
+  if (!gaps.length) return null;
+  return (60 * beats) / gaps[gaps.length >> 1];
+}
+
+// A pitch shift as text: "+2", "-1 +15c", "0".
+export function pitchText(semis, cents) {
+  const s = semis > 0 ? `+${semis}` : `${semis}`;
+  return cents ? `${s} ${cents > 0 ? "+" : ""}${cents}c` : s;
+}
+
+// The marks as plain text, one per line, notes indented under each.
+export function notesText(marks) {
+  return sortMarks(marks)
+    .map((k) => `${fmt(k.t)}  ${k.label}${k.note ? "\n    " + k.note.replace(/\n/g, "\n    ") : ""}`)
+    .join("\n");
+}
+
+// A new session: loop, speed, pitch, what you hear, practice aids.
+export const DEFAULTS = Object.freeze({
+  a: 0, b: 0, on: true, rate: 1, semis: 0, cents: 0, gap: 0, snap: false, hint: false,
+  mode: "stereo", lo: 20, hi: 20000, vol: 1, beats: 4,
+  trainer: Object.freeze({ on: false, every: 4, step: 0.05, target: 1 }),
+});
+
+// A saved session read back, with anything missing or broken replaced by the defaults.
+export function restore(saved, defaults = {}) {
+  const s = { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], ...defaults, ...(saved && typeof saved === "object" ? saved : {}) };
+  if (!Array.isArray(s.marks)) s.marks = [];
+  s.marks = s.marks.filter((k) => k && Number.isFinite(k.t)).map((k, i) => ({ id: k.id ?? i + 1, t: k.t, label: String(k.label ?? ""), note: String(k.note ?? "") }));
+  s.bars = (Array.isArray(s.bars) ? s.bars : []).filter(Number.isFinite).sort((x, y) => x - y);
+  s.trainer = { ...DEFAULTS.trainer, ...(s.trainer && typeof s.trainer === "object" ? s.trainer : {}) };
+  for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol", "beats"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];
+  return s;
+}
