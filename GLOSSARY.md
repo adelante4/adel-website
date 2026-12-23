@@ -38,3 +38,25 @@ The bars before the form starts, in which only the click plays.
 
 **Play bar**:
 A bar counted from the end of the count-in. **Form bar** is the same bar counted within the form, starting again every chorus.
+
+## Licks
+
+**Lick**:
+A short line the player saved, with its chords, its rhythm and its tempo. It has one key, and the page can move it to any other.
+_Avoid_: phrase (a part of a take between two rests), figure (a run of intervals that came back in a take)
+
+**Lick book**:
+All saved licks, how each one goes in each key, and the days of practice. It stays in the browser.
+
+**Place**:
+A spot in a form where the chords of a lick come back, in any key.
+
+**Call**:
+A place in one chorus where the page asks for a lick. The strip above the transport shows it, and two knocks announce it.
+_Avoid_: task, prompt, cue
+
+**Practice form**:
+The small form that plays when the player practises one lick: the lick, a rest, and again. The tune is kept and comes back after it.
+
+**Form game**:
+The band plays with the chart hidden, and the player taps where each section starts.

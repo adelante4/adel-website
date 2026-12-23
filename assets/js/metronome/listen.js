@@ -1,18 +1,22 @@
 // The Listen section: microphone on, notes timed against the band while you play, a report when you stop.
 // Browser side. The hearing is in ear.js, the numbers in timefeel.js, the reading of them in coach.js.
-import { createEar } from "./ear.js?v=20261221a";
-import { openMic } from "./mic.js?v=20261221a";
-import { probeSignal } from "./latency.js?v=20261221a";
-import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261221a";
-import { coach, coachNotes, SOURCES } from "./coach.js?v=20261221a";
-import { analyzeHarmony, inside } from "./harmonymap.js?v=20261221a";
-import { findLicks } from "./licks.js?v=20261221a";
-import { noteName } from "./analysis.js?v=20261221a";
-import { bandFeel } from "./groove.js?v=20261221a";
+import { createEar } from "./ear.js?v=20261223a";
+import { openMic } from "./mic.js?v=20261223a";
+import { probeSignal } from "./latency.js?v=20261223a";
+import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261223a";
+import { coach, coachNotes, SOURCES } from "./coach.js?v=20261223a";
+import { analyzeHarmony, inside } from "./harmonymap.js?v=20261223a";
+import { findLicks } from "./licks.js?v=20261223a";
+import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261223a";
+import { phraseFrom } from "./places.js?v=20261223a";
+import { onGrid } from "./lickchords.js?v=20261223a";
+import { noteName } from "./analysis.js?v=20261223a";
+import { bandFeel } from "./groove.js?v=20261223a";
 
 const CAL = "adelListenDelay";
 const TAKES = "adelListenTakes";
 const LINES = "adelListenLines"; // the notes of earlier takes, so a lick is known when it comes back
+const KEEP = 45; // seconds of sound kept for a second reading
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -34,15 +38,20 @@ const store = (key, value) => {
 };
 
 /**
- * @param {{audio:object, transport:object, getState:()=>object, applyPatch:(patch:object)=>void, notice:(t:string)=>void}} o
+ * @param {{audio:object, transport:object, getState:()=>object, applyPatch:(patch:object)=>void, notice:(t:string)=>void,
+ *   player:object, onNote:(note:{beat:number, midi:number|null})=>void, saveLick:(draft:object)=>void, lickRows:()=>HTMLElement|null}} o
+ *   `onNote` gets each note of a take, `saveLick` a phrase to keep, and `lickRows` says how the saved licks came out.
  */
-export function initListen({ audio, transport, getState, applyPatch, notice }) {
+export function initListen({ audio, transport, getState, applyPatch, notice, player, onNote, saveLick, lickRows }) {
   let mic = null;
   let ear = null;
   let cal = load(CAL, null); // { ms, at }
   let notes = [];
   let taking = false;
   let measuring = false;
+  let opening = null; // the microphone is being asked for
+  let heard = []; // the newest sound without the band: { at (audio-clock frame), x }
+  let tapped = null; // gets every block of sound, for "Add a lick"
   let meterAt = 0;
   let lastResult = null;
 
@@ -131,8 +140,14 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     ui.chipMic.title = `${mic.label}. ${st.mode === "speakers" ? "The page subtracts its own band from what the microphone hears." : ""}`;
   }
 
+  function onClean(x, at) {
+    heard.push({ at, x });
+    while (heard.length && at - heard[0].at > KEEP * audio.ctx.sampleRate) heard.shift();
+  }
+
   function onBlock(b) {
     if (!ear) return;
+    tapped?.(b.mic, audio.ctx.sampleRate);
     const found = ear.push(b.mic, b.ref, b.start);
     const now = performance.now();
     if (now - meterAt > 80) {
@@ -158,6 +173,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
       const beat = transport.beatAt(n.t - rt.seconds);
       if (!(beat >= 0)) continue;
       notes.push({ beat, level: n.level, midi: n.midi, precise: n.precise, t: n.t });
+      onNote({ beat, midi: n.midi });
       const d = beat - Math.round(beat);
       const ms = (d * 60000) / transport.bpmAt(beat);
       ui.count.textContent = String(notes.length);
@@ -168,11 +184,15 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     }
   }
 
-  async function micOn() {
+  function micOn() {
+    opening ??= openIt().finally(() => (opening = null));
+    return opening;
+  }
+  async function openIt() {
     try {
       const ctx = await audio.resume();
       audio.setRecording(true);
-      ear = createEar({ rate: ctx.sampleRate, hint: cal ? cal.ms / 1000 : null });
+      ear = createEar({ rate: ctx.sampleRate, hint: cal ? cal.ms / 1000 : null, onClean });
       mic = await openMic(ctx, audio.output, onBlock, { source: window.__benchMic || null });
       ui.mic.setAttribute("aria-pressed", "true");
       ui.mic.textContent = "Turn microphone off";
@@ -185,6 +205,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
       mic = null;
       notice(err instanceof Error ? err.message : "The microphone could not be opened.");
     }
+    return mic !== null;
   }
 
   function micOff() {
@@ -192,6 +213,8 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     mic = null;
     ear = null;
     taking = false;
+    tapped = null;
+    heard = [];
     audio.setRecording(false);
     ui.mic.setAttribute("aria-pressed", "false");
     ui.mic.textContent = "Turn microphone on";
@@ -236,10 +259,10 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     if (st && st.roundTrip !== null) {
       cal = { ms: Math.round(st.roundTrip * 10000) / 10, at: Date.now() };
       store(CAL, cal);
-      if (mic) ear = createEar({ rate: ctx.sampleRate, hint: cal.ms / 1000 });
+      if (mic) ear = createEar({ rate: ctx.sampleRate, hint: cal.ms / 1000, onClean });
       showDelay();
     } else {
-      if (mic) ear = createEar({ rate: ctx.sampleRate, hint: cal ? cal.ms / 1000 : null });
+      if (mic) ear = createEar({ rate: ctx.sampleRate, hint: cal ? cal.ms / 1000 : null, onClean });
       ui.delay.textContent = "Did not hear the sweep. Turn up the volume, hold closer";
       ui.chipDelay.dataset.ok = "warn";
       ui.measure.hidden = false;
@@ -433,31 +456,21 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     return tbl;
   }
 
-  let playing = null;
-  async function hear(lick, bpm, sound) {
-    if (transport.running) {
-      notice("Stop the band to hear the lick.");
-      return;
-    }
-    const ctx = await audio.resume();
-    if (playing) playing.stop();
-    const run = audio.createRun({ click: 0, chords: 0.8, bass: 0, groove: 0 });
-    playing = run;
-    const spb = 60 / bpm;
-    const t0 = ctx.currentTime + 0.08;
-    lick.example.forEach((midi, i) => {
-      const at = lick.exampleBeats[i] * spb;
-      const next = i + 1 < lick.example.length ? lick.exampleBeats[i + 1] * spb : at + spb;
-      audio.chord(run, t0 + at, [midi], Math.min(1.2, Math.max(0.12, (next - at) * 0.95)), 0.8, sound);
-    });
-    const total = lick.exampleBeats[lick.exampleBeats.length - 1] * spb + 1.6;
-    setTimeout(() => {
-      if (playing === run) playing = null;
-      run.stop();
-    }, total * 1000);
+  function hear(lick, bpm, sound) {
+    player.play(lick.example.map((midi, i) => ({ midi, beat: lick.exampleBeats[i] })), { bpm, sound });
+  }
+  /** Opens a phrase of the take in the Licks section, with the chords the band played under it. */
+  function keep(lick, { bpm, form, beats, countIn, chordsOn }) {
+    const at = lick.exampleAt;
+    const played = lick.example.map((midi, i) => ({ midi, beat: (at ?? 0) + lick.exampleBeats[i] }));
+    const found = at === null || !chordsOn ? null : phraseFrom(played, form, beats, countIn);
+    const notes = found?.notes ?? played.map((n, i) => ({ ...n, dur: Math.min(1, (played[i + 1]?.beat ?? n.beat + 1) - n.beat) }));
+    const grid = onGrid(notes.map((n) => n.beat));
+    saveLick({ notes: notes.map((n, i) => ({ ...n, beat: grid[i] })), over: found?.over ?? null, bpm, beats });
   }
 
-  function lickCard(lick, flats, bpm, sound) {
+  function lickCard(lick, flats, result) {
+    const { bpm, sound } = result;
     const card = el("div", "lr-lick");
     const W = 220;
     const H = 64;
@@ -495,8 +508,11 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     btn.type = "button";
     btn.addEventListener("click", () => hear(lick, bpm, sound));
     head.append(btn);
+    const add = el("button", "btn small", "Save to my licks");
+    add.type = "button";
+    add.addEventListener("click", () => keep(lick, result));
     card.append(head, svg, el("p", "lr-names", names));
-    card.append(el("p", "note", `${lick.here} in this take${lick.takes > 1 ? `, also in ${lick.takes - 1} earlier take${lick.takes > 2 ? "s" : ""}` : ""}${where.length ? `. It ${where.join(", ")}.` : "."}`));
+    card.append(el("p", "note", `${lick.here} in this take${lick.takes > 1 ? `, also in ${lick.takes - 1} earlier take${lick.takes > 2 ? "s" : ""}` : ""}${where.length ? `. It ${where.join(", ")}.` : "."}`), add);
     return card;
   }
 
@@ -562,6 +578,24 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     return box;
   }
 
+  /** The colour notes that are missing from the takes kept so far, with the sound of the first one to try. */
+  function coloursOf(result) {
+    const report = colourReport(result.colours);
+    const first = firstMissing(report);
+    if (!first) return null;
+    const box = el("div", "lr-drill");
+    const words = report.filter((r) => r.missing.length).map((r) => `${r.missing.join(", ")} on ${CLASS_WORDS[r.cls]} chords`);
+    const root = result.h.rows.find((r) => r.slot.cls === first.cls)?.slot.root ?? 0;
+    const sound = colourSound(first.cls, first.degree, root);
+    box.append(el("span", "lr-k", "Notes you almost never play"), el("b", null, `The ${first.degree} on ${CLASS_WORDS[first.cls]} chords`));
+    box.append(el("p", "note", `On ${sound.chord} it is ${noteName(sound.colour, result.h.flats)}. End a phrase on it in your next chorus.${words.length > 1 || report.some((r) => r.missing.length > 1) ? ` All of them: ${words.join("; ")}.` : ""}`));
+    const b = el("button", "btn small", "Hear it on the chord");
+    b.type = "button";
+    b.addEventListener("click", () => player.chord(sound.notes, result.sound));
+    box.append(b);
+    return box;
+  }
+
   function chordsPanel(result) {
     const { h, n, beats, chordsOn } = result;
     const box = el("div", "lr-panel");
@@ -582,6 +616,8 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     fig.append(legend);
     box.append(fig);
     box.append(findingsOf(n.findings.filter((f) => f.id !== "lick" && f.id !== "coverage"), "What it means"));
+    const missing = coloursOf(result);
+    if (missing) box.append(missing);
     const det = el("details", "lr-more");
     det.append(el("summary", null, "Every note, by what it is in the chord"));
     det.append(kindsTable(h));
@@ -592,15 +628,17 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
   }
 
   function licksPanel(result) {
-    const { h, L, n, bpm, sound } = result;
+    const { h, L, n } = result;
     const box = el("div", "lr-panel");
+    const mine = lickRows();
+    if (mine) box.append(el("h4", "lr-sub", "Licks from your lick book"), mine, el("h4", "lr-sub", "Figures that came back"));
     const shown = [...L.licks.filter((l) => l.shape === "lick").slice(0, 4), ...L.licks.filter((l) => l.shape !== "lick").slice(0, 1)];
     if (!shown.length) {
       box.append(empty("No licks yet", L.notes < 12 ? "Not enough single notes to look for licks." : "No figure of four notes or more came back in this take or the ones before it. Licks show up once you repeat an idea, in any key."));
       return box;
     }
     const wrap = el("div", "lr-licks");
-    for (const l of shown) wrap.append(lickCard(l, h ? h.flats : true, bpm, sound));
+    for (const l of shown) wrap.append(lickCard(l, h ? h.flats : true, result));
     box.append(wrap);
     const lickNotes = n.findings.filter((f) => f.id === "lick" || f.id === "coverage");
     if (lickNotes.length) box.append(findingsOf(lickNotes, "What it means"));
@@ -624,6 +662,16 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     const { c, n, L, rt } = result;
     const box = el("div", "lr-panel");
     const tiles = [...(c.enough ? timeCards(c).slice(0, 2) : []), ...(n && n.enough && result.chordsOn ? n.headline.filter((x) => x.label !== "Repeated").slice(0, 1) : [])];
+    const saved = lickRows();
+    if (saved) {
+      const top = el("div", "lr-top");
+      const more = el("button", "ls-link", "More in Licks");
+      more.type = "button";
+      more.addEventListener("click", () => selectTab("Licks"));
+      const good = saved.querySelectorAll(".lk-result.ok2").length;
+      top.append(el("b", null, good === saved.children.length ? "Your licks came out" : `${good} of ${saved.children.length} licks from your lick book came out`), more);
+      box.append(top);
+    }
     const lickCount = L.licks.filter((l) => l.shape === "lick").length;
     if (lickCount) tiles.push({ label: "Licks", value: String(lickCount), note: lickCount === 1 ? "figure that came back" : "figures that came back" });
     if (tiles.length) box.append(cardsOf(tiles));
@@ -732,16 +780,18 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
     const mine = { id: "now", notes: notes.map((x) => ({ beat: x.beat, midi: x.midi === null ? null : Math.round(x.midi - h.tuningCents / 100) })), context };
     const L = findLicks([...earlier, mine]);
     const n = coachNotes(h, L, { beats });
+    // The seventh number of a kept note is its chord type. Takes from before that have none.
+    const colours = [...load(LINES, []).flatMap((k) => k.notes.map((x) => ({ cls: x[6], degree: x[5] }))), ...(chordsOn ? h.rows.map((r) => ({ cls: r.slot.cls, degree: r.degree })) : [])];
     if (h.notes >= 12) {
       const kept = h.rows.map((r) => {
         const cx = context({ beat: r.beat });
-        return [Math.round(r.beat * 100) / 100, r.midi, cx.beatInBar, cx.onBeat ? 1 : 0, cx.numeral, cx.degree];
+        return [Math.round(r.beat * 100) / 100, r.midi, cx.beatInBar, cx.onBeat ? 1 : 0, cx.numeral, cx.degree, chordsOn ? r.slot.cls : null];
       });
       const lines = [...load(LINES, []), { at: Date.now(), notes: kept }].slice(-25);
       while (lines.length > 1 && lines.reduce((sum, k) => sum + k.notes.length, 0) > 5000) lines.shift();
       store(LINES, lines);
     }
-    const result = { t, p, c, rt, bpm, beats, notes, h, L, n, chordsOn, sound: state.harmony.sound };
+    const result = { t, p, c, rt, bpm, beats, notes, h, L, n, chordsOn, colours, sound: state.harmony.sound, form: state.harmony.form, countIn: state.practice.countIn };
     lastResult = result;
     render(result);
     return result;
@@ -769,11 +819,41 @@ export function initListen({ audio, transport, getState, applyPatch, notice }) {
         setState("taking");
       }
     },
-    /** The band stops (call before the transport is stopped): the take is read. */
-    onStop() {
+    /** Turns the microphone on. Answers whether it is on. */
+    open: () => (mic ? Promise.resolve(true) : micOn()),
+    close: () => mic && micOff(),
+    /** Gives every block of sound to `fn(samples, rate)`, until it is called with null. */
+    tap(fn) {
+      tapped = fn;
+    },
+    /** The sound between two beats of this take, for a second reading (reread.js). Null when it is not there. */
+    piece(from, to) {
+      if (!heard.length || !transport.running) return null;
+      const { sampleRate: rate } = audio.ctx;
+      const back = roundTrip().seconds;
+      const a = Math.max(heard[0].at, Math.round((transport.timeOf(from) + back) * rate));
+      const end = heard[heard.length - 1];
+      const b = Math.min(end.at + end.x.length, Math.round((transport.timeOf(to) + back) * rate));
+      if (b - a < rate / 2) return null;
+      const samples = new Float32Array(b - a);
+      for (const { at, x } of heard) {
+        const skip = Math.max(0, a - at);
+        const part = x.subarray(skip, Math.max(skip, b - at));
+        if (part.length) samples.set(part, at + skip - a);
+      }
+      const t0 = a / rate - back;
+      const beats = transport.beatAt;
+      // The transport forgets the take when it stops, so the beats are worked out for this take now.
+      const first = beats(t0);
+      const pace = (beats(b / rate - back) - first) / ((b - a) / rate);
+      return { samples, rate, beatAt: (seconds) => first + seconds * pace };
+    },
+    /** The band stops (call before the transport is stopped): the take is read. A drill is not a solo, so it is not kept. */
+    onStop({ drill = false } = {}) {
       if (!taking) return null;
       taking = false;
       setState("ready");
+      if (drill) return null;
       return finish();
     },
     /** For the bench: the last report and the ear's view of the room. */

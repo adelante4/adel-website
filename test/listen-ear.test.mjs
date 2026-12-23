@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tone, pluck, midiHz, noise, mixInto, fakeBand, roomIR, convolve, smallSpeaker } from "./helpers/synth.mjs";
 import { rate, listen, score, line } from "./helpers/bench.mjs";
+import { createEchoModel } from "../assets/js/metronome/echo.js";
 
 test("ear: a clean plucked line. Every note found, starts within a millisecond, pitches right", () => {
   const { mic, truth } = line(30, { seed: 2 });
@@ -106,6 +107,34 @@ test("ear: a bare click with the player on every beat. The click is not counted,
   // A note that lands right on a loud click can be taken for the click. About one in seven is lost this way.
   assert.ok(s.missed <= 6, `missed ${s.missed}`);
   assert.ok(Math.abs(s.mean) < 1, `bias ${s.mean.toFixed(2)}`);
+});
+
+test("echo: a pure click says little about the room. The answer never adds sound that was not there", () => {
+  const seconds = 12;
+  const start = 4 * rate;
+  const ref = new Float32Array(seconds * rate);
+  for (let b = 0; b < 8; b++) {
+    for (let i = 0; i < 2400; i++) ref[Math.round(b * 0.5 * rate) + i] = 0.5 * Math.sin((2 * Math.PI * 1500 * i) / rate) * Math.sin((Math.PI * i) / 2400) ** 2;
+  }
+  ref.set(fakeBand(seconds - 4, rate, 120).subarray(0, ref.length - start), start);
+  // The room is quiet, but not silent. The band is hardly heard.
+  const mic = noise(ref.length, 3, 0.004);
+  for (let i = 100; i < mic.length; i++) mic[i] += 0.02 * ref[i - 100];
+  const model = createEchoModel({ rate });
+  const echo = new Float64Array(model.part);
+  let worst = 0;
+  for (let end = model.F; end <= ref.length; end += model.part) {
+    const heard = mic.subarray(end - model.part, end);
+    model.step(ref.subarray(end - model.F, end), heard, echo);
+    let left = 0;
+    let had = 0;
+    for (let i = 0; i < heard.length; i++) {
+      left += (heard[i] - echo[i]) ** 2;
+      had += heard[i] ** 2;
+    }
+    worst = Math.max(worst, left / had);
+  }
+  assert.ok(worst < 4, `${worst.toFixed(1)} times the sound`);
 });
 
 test("ear: notes that ring on over each other are still named right, octave included", () => {

@@ -15,18 +15,19 @@
 //   4. A start that the band's own signal explains (a drum hit that was not fully removed) is dropped.
 //   5. The pitch is read from the cleaned waveform just after the start (pitch.js).
 // Pure code, no Web Audio, so all of it is tested under Node with synthetic guitars and rooms.
-import { createFFT, hann } from "./fft.js?v=20261221a";
-import { createEchoModel } from "./echo.js?v=20261221a";
-import { createDelayTracker } from "./latency.js?v=20261221a";
-import { detectPitch, detectNewPitch, hzToMidi } from "./pitch.js?v=20261221a";
+import { createFFT, hann } from "./fft.js?v=20261223a";
+import { createEchoModel } from "./echo.js?v=20261223a";
+import { createDelayTracker } from "./latency.js?v=20261223a";
+import { detectPitch, detectNewPitch, hzToMidi } from "./pitch.js?v=20261223a";
 
 const db = (x) => 10 * Math.log10(Math.max(x, 1e-20));
 
 /**
  * @param {{rate:number, delay?:number|null, onDelay?:(r:object)=>void}} o
  *   delay: the round trip in seconds when already measured. The ear keeps checking it against what it hears.
+ *   onClean: gets the sound with the band taken out, piece by piece, and the audio-clock frame of its first sample.
  */
-export function createEar({ rate, size = 1024, hop = 256, delay = null, hint = null, minGap = 0.05, sensitivity = 1, probe = null } = {}) {
+export function createEar({ rate, size = 1024, hop = 256, delay = null, hint = null, minGap = 0.05, sensitivity = 1, probe = null, onClean = null } = {}) {
   const fft = createFFT(size);
   const win = hann(size);
   const half = size >> 1;
@@ -589,7 +590,9 @@ export function createEar({ rate, size = 1024, hop = 256, delay = null, hint = n
       }
       written += mic.length;
       if (ref) trackDelay(mic, ref);
+      const from = cleanEnd;
       cleanUp(written);
+      if (onClean && cleanEnd > from) onClean(Float32Array.from({ length: cleanEnd - from }, (_, i) => clean[(from + i) & MASK]), base + from);
     while (frame * hop + size <= cleanEnd) doFrame();
       settle();
       return out.splice(0);

@@ -118,7 +118,7 @@ Every average carries its standard error. A statement is only made when the aver
 **How it hears** (all pure code, tested under Node with synthetic guitars):
 - `ear.js` finds note starts from energy rising in many bands at once, then places the exact moment in the waveform, and reads the pitch (`pitch.js`).
 - `latency.js` measures the round trip through speaker, room and microphone, from a test sweep or from the band itself as it plays.
-- `echo.js` learns the room and subtracts the page's own band from the microphone when you use speakers.
+- `echo.js` learns the room and subtracts the page's own band from the microphone when you use speakers. An answer that makes the sound louder is wrong, so the model starts again.
 - `timefeel.js` turns notes into the numbers, `coach.js` into findings and drills, `listen.js` and `mic.js` wire the page.
 
 **Measured accuracy** (synthetic plucked guitar, known answers; `npm test` and `tools/listen-live.cjs`):
@@ -156,4 +156,35 @@ The same take is also read for its notes. Single notes only: chords and double s
 | Pitch when notes ring on over each other | right note and octave on at least 97% |
 | Whole page in Chromium, a written chorus played six times over a ii-V-I | all 120 notes read; landing notes, 7th-to-3rd resolutions and the per-bar shares all as written; the chorus found as one lick |
 
+**Notes you almost never play** (`colours.js`): over the kept takes, the Chords tab names a colour note (9th, 11th, 13th and the altered ones) that makes less than 1.5% of your notes on a chord type, and plays it on the chord. It says nothing below 60 notes on that chord type.
+
 **Not tested:** a real guitar. Bends, slides, vibrato and hammer-ons have no pluck to find and may be missed or read a little off.
+
+## Licks: the lick book
+
+**Add a lick.** Press the button and play the lick once, with the band stopped. The page starts at your first note and stops when you stop. It writes the lick as tab, suggests the chords, and lets you hear the tab next to your own guitar. If a note is wrong, tap it in the tab and pick the right place on the neck. Without a microphone, tap the whole lick on the neck. A figure in a Listen report has a "Save to my licks" button, which takes the chords the band played under it.
+
+**Calls.** When the band plays a tune, the page finds the places where a lick fits, in any key, and calls for it: a strip above Start shows the lick, its key, the chords and the bars that are left, and two knocks come before it. Choose off, once or twice a chorus, or every place.
+
+**Check.** With the microphone on, the page says if the lick came out: yes, almost (some notes, or another key) or not there. It also finds a lick that you played without a call. With the microphone off, you answer after you stop.
+
+**Practise it.** The band plays a small form with the lick in one key, or a form through all twelve keys in fourths. Your tune is kept, also over a reload, and one button brings it back. Each lick shows its twelve keys: how often it came out, and the fastest tempo.
+
+**Practise next.** A lick starts at half its tempo, then 75%, then full, then the next key in fourths. When it comes out it comes back after more days; when it does not, it comes back the same day.
+
+**The form game** (Tune section). The chart hides, the band plays two to four choruses, and you tap when a new section starts.
+
+How it works:
+- `line.js` reads the recorded lick, `lickchords.js` finds its beats and its chords, `fretboard.js` puts it on the neck.
+- `places.js` finds the places and plans the calls, `lickcheck.js` compares what you played with the lick, `book.js` keeps the licks and decides what is next.
+- `reread.js` reads a lick that did not come out a second time, in the background, from the sound without the band.
+- `formgame.js` scores the taps. `lickroom.js`, `lickeditor.js` and `formgameview.js` wire the page.
+
+| Case | Result |
+| --- | --- |
+| Notes of a line played alone, sampled guitars, 70 recordings | 1% to 4% of the notes wrong |
+| Rhythm of a line played alone, straight to hard swing | right in 97% of simulated lines of eighths, 88% with many long notes |
+| Licks in simulated solos, clean signal | 46 of 48 calls judged right, no false finds |
+| Whole page in Chromium, band in the microphone at four levels, a lick four times (one with six notes left out) | the three full ones came out, the short one did not |
+
+**Not tested:** a real guitar, a real room, a phone. The chords are a guess: a short line fits many chords, so the page shows several.

@@ -6,12 +6,12 @@
 //
 // A smooth tempo change (retempo) moves the anchor to the first beat not yet handed out,
 // so the beat that was already queued keeps its time and the next one follows at the new tempo.
-import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20261221a";
-import { generateEvents } from "./pattern.js?v=20261221a";
-import { ladderMap } from "./overlay.js?v=20261221a";
-import { generateHarmony } from "./comping.js?v=20261221a";
-import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20261221a";
-import { generateBass } from "./bassline.js?v=20261221a";
+import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20261223a";
+import { generateEvents } from "./pattern.js?v=20261223a";
+import { ladderMap } from "./overlay.js?v=20261223a";
+import { generateHarmony } from "./comping.js?v=20261223a";
+import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20261223a";
+import { generateBass } from "./bassline.js?v=20261223a";
 
 /**
  * What the transport pulled, made ready to play: one list in which every event names its layer
@@ -23,6 +23,8 @@ export function routeEvents(pulled, setup) {
   const { pattern, practice, harmony, bass, groove, mix } = setup;
   const clickOff = mix?.click === 0;
   return [
+    // A knock before a lick is always heard, like the count-in.
+    ...(pulled.knocks ?? []).map((e) => ({ ...e, part: "click", kind: "accent", gain: 0.9, sound: "woodblock", bus: "count" })),
     ...pulled.clicks.map((e) => ({ ...e, part: "click", sound: pattern.sound, bus: clickOff && e.bar < practice.countIn ? "count" : "main" })),
     ...pulled.chords.map((e) => ({ ...e, part: "chords", sound: harmony.sound })),
     ...pulled.bass.map((e) => ({ ...e, part: "bass", sound: bass.sound })),
@@ -35,8 +37,11 @@ export function dueEvents(events, now, late = 0.03) {
   return events.filter((e) => e.time >= now - late).map((e) => (e.time < now ? { ...e, time: now } : e));
 }
 
-/** @param {() => {pattern: import("./pattern.js").Pattern, practice: import("./overlay.js").Practice}} getConfig */
-export function createTransport(getConfig) {
+/**
+ * @param {() => {pattern: import("./pattern.js").Pattern, practice: import("./overlay.js").Practice}} getConfig
+ * @param {(from:number, to:number) => number[]} [getKnocks]  beats where the page knocks to call for a lick
+ */
+export function createTransport(getConfig, getKnocks = null) {
   let tl = null;
   let anchor = null; // { ctxTime, beat }
   let cursor = 0; // beats before this have been handed out
@@ -63,6 +68,8 @@ export function createTransport(getConfig) {
     stop() {
       anchor = null;
     },
+    /** When a beat sounds, on the audio clock. */
+    timeOf: (beat) => ctxTimeOfBeat(beat),
     /** Apply a tempo change without a gap or a jump. */
     retempo() {
       if (!anchor) return;
@@ -106,8 +113,9 @@ export function createTransport(getConfig) {
       const drums = groove && groove.style !== "off"
         ? generateGroove(groove, pattern, practice, cursor, horizon).map(at).map((e) => late(e, DRUM_POCKET[e.voice] ?? 0))
         : [];
+      const knocks = getKnocks ? getKnocks(cursor, horizon).map((beat) => at({ beat })) : [];
       cursor = horizon;
-      return { clicks, chords: chords.map((e) => late(e, 4)), bass: bassNotes.map((e) => late(e, 10)), drums };
+      return { clicks, chords: chords.map((e) => late(e, 4)), bass: bassNotes.map((e) => late(e, 10)), drums, knocks };
     },
     /** Clicks only. */
     pull(nowCtx, lookahead) {

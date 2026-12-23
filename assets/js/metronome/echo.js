@@ -24,7 +24,10 @@
 // (In the literature: an overlap-save, constrained frequency-domain adaptive filter, with Polyak-Ruppert
 // averaging of the iterates.)
 // Pure code, no Web Audio.
-import { createFFT, nextPow2 } from "./fft.js?v=20261221a";
+import { createFFT, nextPow2 } from "./fft.js?v=20261223a";
+
+/** An answer that leaves this many times more energy than it was given is wrong. A little more is normal while it learns. */
+const SANE = 3;
 
 /**
  * @param {{rate:number, tail?:number, part?:number}} o
@@ -51,6 +54,7 @@ export function createEchoModel({ rate, tail = 0.12, part = 2048, step = 0.35, m
   let count = 0; // steps in the average
   let leftQuick = 0; // smoothed leftover energy of each layer
   let leftSteady = 0;
+  let leftNone = 0; // the same with nothing subtracted: a layer that leaves more than this has learned noise
 
   return {
     F,
@@ -78,6 +82,7 @@ export function createEchoModel({ rate, tail = 0.12, part = 2048, step = 0.35, m
       count = 0;
       leftQuick = 0;
       leftSteady = 0;
+      leftNone = 0;
     },
     /**
      * One step, for the newest `part` samples.
@@ -110,14 +115,32 @@ export function createEchoModel({ rate, tail = 0.12, part = 2048, step = 0.35, m
       fft.inverse(are, aim);
       let eq = 0;
       let es = 0;
+      let em = 0;
       for (let i = 0; i < part; i++) {
         quick[i] = mic[i] - are[off + i];
         eq += quick[i] * quick[i];
         const s = mic[i] - echo[i];
         es += s * s;
+        em += mic[i] * mic[i];
       }
       leftQuick = 0.9 * leftQuick + eq;
       leftSteady = 0.9 * leftSteady + es;
+      leftNone = 0.9 * leftNone + em;
+      // A click says little about most frequencies, and noise in the room can look like a very loud echo there. The
+      // echo is a part of what the microphone hears, so an answer that makes the sound louder is wrong: start again.
+      if (leftSteady > SANE * leftNone) {
+        Are.fill(0);
+        Aim.fill(0);
+        count = 0;
+        leftSteady = leftNone;
+      }
+      if (es > SANE * em) echo.fill(0);
+      if (leftQuick > SANE * leftNone) {
+        Hre.fill(0);
+        Him.fill(0);
+        leftQuick = leftNone;
+        return;
+      }
       // The quick learner's leftover, placed where it sits in the long frame, matched against the band's signal.
       are.fill(0, 0, off);
       for (let i = 0; i < part; i++) are[off + i] = quick[i];

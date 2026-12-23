@@ -5,9 +5,9 @@
 // (picked up on the next pull) or "restart" (the bar structure changed). `notice` is a line to
 // show the player. The rules that tie choices together live here, once: a new meter resets
 // accents and chances, and a groove only plays in its own meter.
-import { parseMeter } from "./meter.js?v=20261221a";
-import { defaultLevels } from "./share.js?v=20261221a";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261221a";
+import { parseMeter } from "./meter.js?v=20261223a";
+import { defaultLevels } from "./share.js?v=20261223a";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261223a";
 
 /** Puts a pattern in a new meter: accents go back to the meter's default, every chance to 1. */
 function meterTo(pattern, beats, den) {
@@ -109,4 +109,21 @@ export function applyDrill(setup, patch) {
   const s = structuredClone(setup);
   for (const key of Object.keys(patch)) s[key] = { ...s[key], ...structuredClone(patch[key]) };
   return { setup: s, kind: "restart" };
+}
+
+/**
+ * A lick to practise: a small form with the lick in it, at a tempo, with one bar of count-in. The gap trainer, the
+ * ladder and trade fours are off, so the band is there each time. `undo` brings the whole setup back.
+ */
+export function practiseLick(setup, { form, beats, bpm }) {
+  const s = structuredClone(setup);
+  if (s.pattern.beats !== beats || s.pattern.den !== 4) meterTo(s.pattern, beats, 4);
+  s.pattern.bpm = bpm;
+  s.harmony.form = form.map((bar) => [...bar]);
+  s.harmony.on = true;
+  s.bass.on = true;
+  s.practice = { ...s.practice, gap: null, ladder: null, trade: 0, countIn: Math.max(1, s.practice.countIn) };
+  if (s.groove.style !== "off" && !grooveFits(s.pattern, s.groove.style)) s.groove.style = "off";
+  const before = structuredClone(setup);
+  return { setup: s, kind: "restart", undo: () => ({ setup: structuredClone(before), kind: "restart" }) };
 }

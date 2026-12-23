@@ -176,6 +176,8 @@ export function findLicks(takes, { minLen = 3, maxLen = 8, coverLen = 4 } = {}) 
       takes: new Set(e.at.map((a) => a.take)).size,
       example: example.map((n) => n.midi),
       exampleBeats: example.map((n) => n.beat - example[0].beat),
+      // Where the example starts in the newest take, or null when it comes from an earlier one.
+      exampleAt: here.length ? example[0].beat : null,
       startBeat: top(count((c) => c.beatInBar)),
       onBeat: ctx.length ? ctx.filter((c) => c.onBeat).length / ctx.length : null,
       over: top(count((c) => c.numeral)),

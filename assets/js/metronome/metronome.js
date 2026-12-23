@@ -5,29 +5,32 @@
 // transport. Most changes are read by the click generator on its next pull, so they take
 // effect within a fraction of a second. A tempo change calls retempo() so the beat does not
 // jump; a change to the bar structure restarts the run so the bar count stays honest.
-import { createAudio } from "./audio.js?v=20261221a";
-import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20261221a";
-import { barPlays } from "./overlay.js?v=20261221a";
-import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20261221a";
-import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20261221a";
-import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20261221a";
-import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20261221a";
-import { COMP_STYLES } from "./comping.js?v=20261221a";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261221a";
-import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20261221a";
-import { KEYS, BASSES, KITS } from "./instruments.js?v=20261221a";
-import { BAND_STYLES } from "./bands.js?v=20261221a";
-import * as edits from "./edits.js?v=20261221a";
-import { formPosition, ladderStep } from "./position.js?v=20261221a";
-import { createTuneView } from "./tune.js?v=20261221a";
-import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20261221a";
-import { initRooms } from "./rooms.js?v=20261221a";
-import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20261221a";
-import { initExport } from "./export.js?v=20261221a";
-import { initListen } from "./listen.js?v=20261221a";
-import { TOP_100 } from "./top100.js?v=20261221a";
-import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20261221a";
-import { MAX_FORM_BARS } from "./share.js?v=20261221a";
+import { createAudio } from "./audio.js?v=20261223a";
+import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20261223a";
+import { barPlays } from "./overlay.js?v=20261223a";
+import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20261223a";
+import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20261223a";
+import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20261223a";
+import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20261223a";
+import { COMP_STYLES } from "./comping.js?v=20261223a";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261223a";
+import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20261223a";
+import { KEYS, BASSES, KITS } from "./instruments.js?v=20261223a";
+import { BAND_STYLES } from "./bands.js?v=20261223a";
+import * as edits from "./edits.js?v=20261223a";
+import { formPosition, ladderStep } from "./position.js?v=20261223a";
+import { createTuneView } from "./tune.js?v=20261223a";
+import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20261223a";
+import { initRooms } from "./rooms.js?v=20261223a";
+import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20261223a";
+import { initExport } from "./export.js?v=20261223a";
+import { initListen } from "./listen.js?v=20261223a";
+import { createLinePlayer } from "./lineplayer.js?v=20261223a";
+import { initLickRoom } from "./lickroom.js?v=20261223a";
+import { initFormGame } from "./formgameview.js?v=20261223a";
+import { TOP_100 } from "./top100.js?v=20261223a";
+import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20261223a";
+import { MAX_FORM_BARS } from "./share.js?v=20261223a";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "adelMetronome";
@@ -63,7 +66,7 @@ let mode = "accent"; // what the beat bars set: "accent" or "chance"
 
 // ---- audio and transport ----
 const audio = createAudio();
-const transport = createTransport(() => state);
+const transport = createTransport(() => state, (from, to) => licks?.knocks(from, to) ?? []);
 const tapper = createTapTempo();
 let run = null;
 let timer = null;
@@ -83,6 +86,7 @@ function tick() {
 
 async function start() {
   if (transport.running) return;
+  player.stop();
   try {
     await audio.resume();
     // Recorded voices load first, but a slow connection never blocks the start for long.
@@ -95,6 +99,7 @@ async function start() {
   run.setDust(state.groove.dust, state.mix.groove);
   transport.start(audio.ctx.currentTime, 0.08);
   listen?.onStart();
+  licks?.onStart();
   timer = setInterval(tick, 25);
   tick();
   setPlaying(true);
@@ -102,8 +107,15 @@ async function start() {
   raf = requestAnimationFrame(frame);
 }
 
+/** The beat you hear now. */
+const beatNow = () => transport.beatAt(audio.ctx.currentTime - audio.outputLatency());
+
 function stop() {
-  listen?.onStop();
+  if (!transport.running) return;
+  const game = formGame.on;
+  const drill = licks.onStop(beatNow());
+  listen.onStop({ drill: drill || game });
+  formGame.onStop();
   clearInterval(timer);
   timer = null;
   cancelAnimationFrame(raf);
@@ -323,6 +335,7 @@ function renderBars() {
 function renderAll() {
   renderEverything();
   rooms.sync();
+  licks.sync();
 }
 
 function renderEverything() {
@@ -569,7 +582,7 @@ function frame() {
   if (!transport.running) return;
   const p = state.pattern;
   const pr = state.practice;
-  const beat = transport.beatAt(audio.ctx.currentTime - audio.outputLatency());
+  const beat = beatNow();
   if (beat >= 0) {
     const whole = Math.floor(beat);
     const slot = whole % (p.beats * p.bars);
@@ -590,17 +603,23 @@ function frame() {
     if (pr.ladder && bar >= pr.countIn) parts.push(`step ${ladderStep(pr, bar)} of ${pr.ladder.rungs}`);
     $("status").textContent = parts.join(", ");
   }
+  licks.follow(beat);
+  formGame.follow(beat);
+  // The form game stops the band at its end.
+  if (!transport.running) return;
   raf = requestAnimationFrame(frame);
 }
 
-function notice(text, undo = null) {
+function notice(text, undo = null, label = "Undo") {
   const el = $("notice");
   el.textContent = text;
+  // Lower on the page, the line comes along at the top of the screen.
+  el.classList.toggle("toast", el.parentElement.getBoundingClientRect().bottom < 60);
   if (undo) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "btn small undo";
-    b.textContent = "Undo";
+    b.textContent = label;
     b.addEventListener("click", () => {
       undo();
       el.textContent = "";
@@ -639,9 +658,47 @@ const tuneView = createTuneView({
 function applyPatch(patch) {
   apply(edits.applyDrill(state, patch));
 }
-var listen = initListen({ audio, transport, getState: () => state, applyPatch, notice });
+var player = createLinePlayer({ audio, transport, notice });
+var listen = initListen({
+  audio, transport, getState: () => state, applyPatch, notice, player,
+  onNote: (n) => licks.onNote(n),
+  saveLick: (draft) => licks.save(draft),
+  lickRows: () => licks.resultRows(),
+});
+var licks = initLickRoom({
+  transport, listen, player, apply, library, notice,
+  getState: () => state,
+  getTune: () => ({ name: tuneName, mine: currentMine }),
+  setTune: (t) => {
+    tuneName = t.name;
+    currentMine = t.mine;
+    sel.bar = 0;
+    sel.k = 0;
+    $("preset-note").textContent = "";
+  },
+  startBand: start,
+  stopBand: stop,
+  loadTune: (id) => {
+    $("preset").value = id;
+    $("preset").dispatchEvent(new Event("change"));
+    // The page calls for a lick over chords, so they must sound.
+    state.harmony.on = true;
+    state.bass.on = true;
+    commit();
+    $("tune").scrollIntoView({ block: "start", behavior: "smooth" });
+  },
+});
+var formGame = initFormGame({
+  transport, notice, beatNow,
+  getState: () => state,
+  getTuneName: () => tuneName,
+  startBand: start,
+  stopBand: stop,
+  onQuiet: (on) => licks.quiet(on),
+  onDone: () => licks.practisedToday(),
+});
 // For the listening bench (tools/listen-live.cjs): a way in for a simulated player. Only with ?bench in the address.
-if (new URLSearchParams(location.search).has("bench")) window.__bench = { audio, transport, listen, getState: () => state, applyPatch };
+if (new URLSearchParams(location.search).has("bench")) window.__bench = { audio, transport, listen, licks, formGame, getState: () => state, applyPatch };
 const rooms = initRooms({ getState: () => state, apply, getTuneName: () => tuneName });
 
 // ---- wiring ----
@@ -788,6 +845,7 @@ fillSelect($("chord-quality"), QUALITIES.map((q) => q.id), (id) => QUALITIES.fin
       : STANDARDS.includes(p) || MY_STANDARDS.includes(p) || TOP_100.includes(p)
         ? `${p.name}: typical changes, ${p.form.length} bars. Check them against your own chart.`
         : "";
+    licks.newTune();
     apply(edits.loadChart(state, p));
   });
 }
@@ -860,6 +918,7 @@ const writeNote = (text) => ($("write-note").textContent = text);
 $("write-apply").addEventListener("click", () => {
   const r = textToForm($("write-text").value);
   if (r.error) return writeNote(r.error);
+  licks.newTune();
   state.harmony.form = r.form;
   sel.bar = 0;
   sel.k = 0;
@@ -869,6 +928,7 @@ $("write-apply").addEventListener("click", () => {
   writeNote(`${r.form.length} bar${r.form.length === 1 ? "" : "s"} set.`);
 });
 $("tune-new").addEventListener("click", () => {
+  licks.newTune();
   state.harmony.form = [["Cmaj7"], ["Cmaj7"], ["Cmaj7"], ["Cmaj7"]];
   sel.bar = 0;
   sel.k = 0;

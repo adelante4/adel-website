@@ -1,11 +1,11 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261221a";
-import { buildPeaks, columns } from "./peaks.js?v=20261221a";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261221a";
-import { createEngine } from "./engine.js?v=20261221a";
-import { createYouTube } from "./youtube.js?v=20261221a";
-import { createTimeline } from "./timeline.js?v=20261221a";
-import * as store from "./store.js?v=20261221a";
+import * as C from "./core.js?v=20261223a";
+import { buildPeaks, columns } from "./peaks.js?v=20261223a";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261223a";
+import { createEngine } from "./engine.js?v=20261223a";
+import { createYouTube } from "./youtube.js?v=20261223a";
+import { createTimeline } from "./timeline.js?v=20261223a";
+import * as store from "./store.js?v=20261223a";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];

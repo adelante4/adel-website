@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Metronome">
 <meta name="description" content="A practice metronome with odd meters, swing, chance, gap trainer and tempo ladder. Runs in the browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261221a">
-<link rel="stylesheet" href="assets/css/metronome.css?v=20261221a">
+<link rel="stylesheet" href="assets/css/site.css?v=20261223a">
+<link rel="stylesheet" href="assets/css/metronome.css?v=20261223a">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -52,6 +52,7 @@
         </div>
         <input class="share-url" id="share-url" type="text" readonly aria-label="Setup link" hidden>
         <p class="note" id="notice" role="status" aria-live="polite"></p>
+        <button class="btn small today" id="today" type="button" hidden></button>
         <p class="hint">Space starts and stops. T taps the tempo. Your setup is saved on this device.</p>
       </div>
     </section>
@@ -264,6 +265,31 @@
       </details>
     </section>
 
+    <section class="block" id="licks" aria-labelledby="h-licks">
+      <h2 id="h-licks">Licks</h2>
+      <p class="lede">Play a lick once and the page writes it as tab. Then the band calls for it where it fits, until you have it in all twelve keys.</p>
+      <button class="btn lk-main" id="lick-add" type="button">Add a lick</button>
+      <div class="panel" id="lick-editor" hidden></div>
+      <div class="panel" id="lick-result" role="group" aria-label="How your licks went" hidden></div>
+      <div class="lr-drill primary" id="lick-next" hidden></div>
+      <div id="lick-list" class="lk-list"></div>
+      <div class="field" id="lick-calls-field" hidden>
+        <span class="label" id="lick-calls-label">When the band plays a tune, call for my licks</span>
+        <div class="segs" id="lick-calls" role="group" aria-labelledby="lick-calls-label"></div>
+        <button class="btn small" id="lick-knock" type="button" aria-pressed="true">Two knocks before each call</button>
+        <p class="note" id="lick-fit" role="status" aria-live="polite"></p>
+      </div>
+      <details class="more" id="more-licks">
+        <summary>How licks work</summary>
+        <div class="listen-about">
+          <p class="note"><b>Add.</b> Play one note at a time, with the band stopped. The page starts at your first note and stops when you stop. If a note is wrong, tap it in the tab and pick the right place on the neck.</p>
+          <p class="note"><b>Call.</b> While the band plays, the strip above Start shows the next lick, its key, and how many bars you have. You hear two knocks, then you play. You can start a little early or late.</p>
+          <p class="note"><b>Check.</b> With the microphone on, the page says if the lick came out. One wrong note in five is still a yes. With the microphone off, you answer after you stop.</p>
+          <p class="note"><b>Come back.</b> A lick starts slowly, then gets faster, then moves through the keys in fourths. When it goes well, it comes back after more days. Your licks stay in this browser, on this device.</p>
+        </div>
+      </details>
+    </section>
+
     <section class="block" id="tune" aria-labelledby="h-tune">
       <h2 id="h-tune">Tune</h2>
       <p class="lede">The chords the band follows. Pick a tune, or write your own.</p>
@@ -286,6 +312,7 @@
         <div class="segs" id="lens" role="group" aria-labelledby="lens-label"></div>
         <p class="note" id="lens-note"></p>
       </div>
+      <div class="form-hidden">The chart is hidden. Listen for the form.</div>
       <div class="form-strip" id="form-strip" role="group" aria-label="Song form" hidden></div>
       <div class="form" id="form" role="group" aria-label="Chord form"></div>
       <div class="editor" id="chord-editor" hidden>
@@ -300,6 +327,12 @@
           <button class="btn small" id="bar-add" type="button">Add bar</button>
           <button class="btn small" id="bar-remove" type="button">Remove bar</button>
         </div>
+      </div>
+      <div class="field">
+        <span class="label">Do you hear the form?</span>
+        <p class="note">The chart hides and the band plays. Tap when a new section starts.</p>
+        <button class="btn small" id="form-go" type="button">Play the form game</button>
+        <div class="panel" id="form-result" role="group" aria-label="How the form game went" hidden></div>
       </div>
       <details class="more" id="more-write">
         <summary>Write chords as text, and save</summary>
@@ -374,6 +407,11 @@
     </section>
   </main>
 
+  <div class="call" id="call" role="group" aria-label="The next lick" hidden></div>
+  <div class="call form-tap" id="form-tap" role="group" aria-label="Form game" hidden>
+    <button class="btn" id="form-tap-go" type="button">Tap here</button>
+    <p class="note" id="form-tap-left" role="status" aria-live="polite"></p>
+  </div>
   <div class="transport" role="group" aria-label="Transport">
     <button class="btn go" id="start" type="button" aria-pressed="false">Start</button>
     <button class="btn" id="bpm-down" type="button" aria-label="Slower">&minus;</button>
@@ -382,6 +420,6 @@
     <button class="btn" id="tap" type="button">Tap</button>
   </div>
 </div>
-<script type="module" src="assets/js/metronome/metronome.js?v=20261221a"></script>
+<script type="module" src="assets/js/metronome/metronome.js?v=20261223a"></script>
 </body>
 </html>
