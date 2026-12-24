@@ -27,6 +27,20 @@
   const date = document.getElementById("date");
   const body = document.getElementById("body");
 
+  // An interactive post also has posts/<slug>.css and posts/<slug>.js, which exports mount(body).
+  async function addParts(name) {
+    document.querySelector(".article").classList.add("wide");
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = `posts/${name}.css`;
+    await new Promise((done) => {
+      css.onload = css.onerror = done;
+      document.head.append(css);
+    });
+    // A part that fails leaves the text readable.
+    await import(`./posts/${name}.js`).then((m) => m.mount(body)).catch(console.error);
+  }
+
   if (!post) {
     title.textContent = "Not found";
     body.textContent = "There is no note with that name.";
@@ -37,7 +51,10 @@
     // Post content lives in posts/<slug>.html as an HTML fragment.
     fetch(`posts/${encodeURIComponent(post.slug)}.html`)
       .then((r) => (r.ok ? r.text() : Promise.reject()))
-      .then((html) => { body.innerHTML = html; })
+      .then((html) => {
+        body.innerHTML = html;
+        if (post.interactive) return addParts(post.slug);
+      })
       .catch(() => { body.textContent = "This note is not written yet."; });
   }
 </script>
