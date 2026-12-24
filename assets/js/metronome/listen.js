@@ -1,17 +1,17 @@
 // The Listen section: microphone on, notes timed against the band while you play, a report when you stop.
 // Browser side. The hearing is in ear.js, the numbers in timefeel.js, the reading of them in coach.js.
-import { createEar } from "./ear.js?v=20261224b";
-import { openMic } from "./mic.js?v=20261224b";
-import { probeSignal } from "./latency.js?v=20261224b";
-import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261224b";
-import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261224b";
-import { analyzeHarmony, inside } from "./harmonymap.js?v=20261224b";
-import { findLicks } from "./licks.js?v=20261224b";
-import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261224b";
-import { phraseFrom } from "./places.js?v=20261224b";
-import { onGrid } from "./lickchords.js?v=20261224b";
-import { noteName } from "./analysis.js?v=20261224b";
-import { bandFeel } from "./groove.js?v=20261224b";
+import { createEar } from "./ear.js?v=20261224c";
+import { openMic } from "./mic.js?v=20261224c";
+import { probeSignal } from "./latency.js?v=20261224c";
+import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261224c";
+import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261224c";
+import { analyzeHarmony, inside } from "./harmonymap.js?v=20261224c";
+import { findLicks } from "./licks.js?v=20261224c";
+import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261224c";
+import { phraseFrom } from "./places.js?v=20261224c";
+import { onGrid } from "./lickchords.js?v=20261224c";
+import { noteName } from "./analysis.js?v=20261224c";
+import { bandFeel } from "./groove.js?v=20261224c";
 
 const CAL = "adelListenDelay";
 const TAKES = "adelListenTakes";
@@ -172,7 +172,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
       if (st.mode === "speakers" && st.lockedAt !== null && n.t < st.lockedAt + 1) continue;
       const beat = transport.beatAt(n.t - rt.seconds);
       if (!(beat >= 0)) continue;
-      notes.push({ beat, level: n.level, midi: n.midi, precise: n.precise, t: n.t });
+      notes.push({ beat, level: n.level, midi: n.midi, precise: n.precise, t: n.t, known: rt.source !== "estimate" });
       onNote({ beat, midi: n.midi });
       const d = beat - Math.round(beat);
       const ms = (d * 60000) / transport.bpmAt(beat);
@@ -822,6 +822,15 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     /** Turns the microphone on. Answers whether it is on. */
     open: () => (mic ? Promise.resolve(true) : micOn()),
     close: () => mic && micOff(),
+    /** The round trip in force: { seconds, source, at }. With source "estimate", ahead and behind are not known. */
+    get delay() {
+      return { ...roundTrip(), at: cal ? cal.at : null };
+    },
+    /** The notes of the take so far. */
+    get notes() {
+      return notes;
+    },
+    measure,
     /** Gives every block of sound to `fn(samples, rate)`, until it is called with null. */
     tap(fn) {
       tapped = fn;
