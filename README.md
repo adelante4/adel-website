@@ -180,11 +180,11 @@ The same take is also read for its notes. Single notes only: chords and double s
 
 ```
 apt-get install pulseaudio pulseaudio-utils ffmpeg
-NODE_PATH=$(npm root -g) node tools/player/run.mjs              # all scenes, about ten minutes
+NODE_PATH=$(npm root -g) node tools/player/run.mjs              # all scenes, about half an hour
 NODE_PATH=$(npm root -g) node tools/player/run.mjs steady lick  # some of them
 ```
 
-It needs Linux and Playwright, and is not part of `npm test`. Each line of the output puts what was played next to what the page says. A run in which the machine stuttered is thrown out and played again, up to three times; `JOBS=1` helps on a small machine. Some checks fail today, for the known limits below. The guitars are fetched on first use (tonejs-instruments, CC BY 3.0) and are not in this repo.
+It needs Linux and Playwright, and is not part of `npm test`. Each line of the output puts what was played next to what the page says. Each player has a browser, a sound card and a copy of the site of its own. A run in which the machine stuttered is thrown out and played again, up to three times; `JOBS=1` helps on a small machine. Some checks fail today, for the known limits below. The guitars are fetched on first use (tonejs-instruments, CC BY 3.0) and are not in this repo.
 
 What it stands on, and how that was checked:
 
@@ -196,7 +196,7 @@ What it stands on, and how that was checked:
 
 That last one matters for the coach. It used to count single notes, and told 47% of those drummers that their phrases "lean and come home", though they only kept time. Now a habit must come back phrase after phrase or bar after bar, and it says so to 1%. `node tools/player/false-claims.mjs` counts such claims for simulated players without any habit.
 
-What the page gets right and wrong with this player (one player, seed 1):
+What the page gets right and wrong with this player (one player, seed 1), 24 December 2026:
 
 | Scene | Result |
 | --- | --- |
@@ -206,9 +206,21 @@ What the page gets right and wrong with this player (one player, seed 1):
 | Phrases that lean 70 ms | the leans are found, and no beat of the bar is accused |
 | A steady player (seeds 1 and 2) | told of no habit |
 | A line over chords | right on the electric guitar, chord tones up to 27 points off on the nylon |
-| Metronome, tempo ladder, Add a lick, form game, Transcribe | right |
+| Add a lick, form game | right |
+| The metronome: meters, 2 & 4, upbeats, triplets, swing, chance, freeze, human feel, tap tempo, tempo ladder | right |
+| Gap trainer and trade fours, bar by bar | right |
+| 5/8, 7/8, 9/8, 11/8 and 5/4 grooves; Rupak, Jhaptal, Keharwa and Dadra | the bar, the groups and the open strokes are right |
+| Teental | the strokes of the third group come one matra early |
+| Drum styles, fills, intensity; walking bass and 20 bass styles; chords in all keys and 28 comping rhythms; 20 band styles | right |
+| Every sound: 21 chord instruments, 12 basses, 10 kits, 7 clicks | right, except the vibraphone: its lowest notes, up to C#4, are a semitone flat |
+| Calls for a lick during a tune; practising it in one key and in all twelve | every answer right: the lick, other notes, silence |
+| 130 tunes under all lenses; keys, editing, saving; the share link | right. A new visitor's Auto metronome is On after the page is opened again |
+| Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
+| Transcribe: loop, silence, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: no other file opens after a mono one; the speed trainer counts one repeat several times; the name of a clicked piano key goes away at once; low notes are up to 14 cents sharp |
+| Offline | after the second visit everything plays; after the first visit the page does not open |
+| All pages at computer and phone size | right, except that Notes is wider than a phone |
 
-**Not simulated:** calls for licks, the gap trainer, export, bends, slides and hammer-ons, a phone, Safari and Firefox, and the voice processing that some microphones do. The room is made up.
+**Not simulated:** bends, slides and hammer-ons, a real phone, Safari and Firefox, the voice processing that some microphones do, a real YouTube video, the Spotify pages (their server is not reachable from a test machine), an MPC, and installing the page as an app. The room is made up.
 
 ## Licks: the lick book
 

@@ -43,10 +43,13 @@ export async function openPlayer({ site = "http://localhost:8765", guitar = "ele
       await page.fill("#bpm", String(bpm));
       await page.press("#bpm", "Enter");
     },
-    /** Opens a panel and picks a button in it. */
-    async pick(chip, group, label) {
+    async open(chip) {
       const c = page.locator(`[data-chip="${chip}"]`);
       if ((await c.getAttribute("aria-expanded")) !== "true") await c.click();
+    },
+    /** Opens a panel and picks a button in it. */
+    async pick(chip, group, label) {
+      await me.open(chip);
       await page.locator(`#${group}`).getByRole("button", { name: label, exact: true }).click();
     },
     async micOn() {
@@ -84,12 +87,12 @@ export async function openPlayer({ site = "http://localhost:8765", guitar = "ele
       const bars = setup.countIn ?? 2;
       const beats = setup.beats ?? 4;
       const spb = 60 / setup.bpm;
-      const need = bars * beats - 2; // the last two ticks are left for getting the hands ready
+      const need = bars * beats - (setup.hands ?? 2); // the last two ticks are left for getting the hands ready
       for (let waited = 0; waited < 12000 + bars * beats * spb * 1000; waited += 50) {
         await sleep(50);
-        const ticks = findTicks(room.heard(from), RATE).slice(0, need);
+        const ticks = findTicks(room.heard(from), RATE, { gap: Math.min(0.12, spb / (setup.steps ?? 1) / 2) }).filter((_, i) => i % (setup.steps ?? 1) === 0).slice(0, need);
         if (ticks.length < need) continue;
-        const beat = findBeat(ticks, RATE, setup.bpm);
+        const beat = findBeat(ticks, RATE, setup.bpm, { need: Math.min(4, need) });
         if (!beat) throw new Error(`The count-in is not at ${setup.bpm} BPM: ticks at ${ticks.map((t) => (t / RATE).toFixed(3)).join(", ")}`);
         const zero = from + beat.at;
         return { zero, worstMs: beat.worstMs, at: (b) => zero + secondsAt(b, { beats, ...setup, countIn: bars }) * RATE, bpmAt: (b) => 60 / (secondsAt(b + 0.01, { beats, ...setup, countIn: bars }) - secondsAt(b, { beats, ...setup, countIn: bars })) * 0.01 };
