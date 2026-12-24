@@ -1,17 +1,17 @@
 // The Listen section: microphone on, notes timed against the band while you play, a report when you stop.
 // Browser side. The hearing is in ear.js, the numbers in timefeel.js, the reading of them in coach.js.
-import { createEar } from "./ear.js?v=20261223a";
-import { openMic } from "./mic.js?v=20261223a";
-import { probeSignal } from "./latency.js?v=20261223a";
-import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261223a";
-import { coach, coachNotes, SOURCES } from "./coach.js?v=20261223a";
-import { analyzeHarmony, inside } from "./harmonymap.js?v=20261223a";
-import { findLicks } from "./licks.js?v=20261223a";
-import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261223a";
-import { phraseFrom } from "./places.js?v=20261223a";
-import { onGrid } from "./lickchords.js?v=20261223a";
-import { noteName } from "./analysis.js?v=20261223a";
-import { bandFeel } from "./groove.js?v=20261223a";
+import { createEar } from "./ear.js?v=20261224a";
+import { openMic } from "./mic.js?v=20261224a";
+import { probeSignal } from "./latency.js?v=20261224a";
+import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261224a";
+import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261224a";
+import { analyzeHarmony, inside } from "./harmonymap.js?v=20261224a";
+import { findLicks } from "./licks.js?v=20261224a";
+import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261224a";
+import { phraseFrom } from "./places.js?v=20261224a";
+import { onGrid } from "./lickchords.js?v=20261224a";
+import { noteName } from "./analysis.js?v=20261224a";
+import { bandFeel } from "./groove.js?v=20261224a";
 
 const CAL = "adelListenDelay";
 const TAKES = "adelListenTakes";
@@ -755,10 +755,10 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     };
     const t = analyzeTiming(notes, ctx);
     const p = analyzePacing(notes, { beats, countIn: state.practice.countIn, totalBeats: Math.max(last, transport.beatAt(audio.ctx.currentTime - rt.seconds)) });
-    const c = coach(t, p, { bpm, beats, calibrated: rt.source !== "estimate" });
+    const c = coach(t, p, { bpm, beats, calibrated: rt.source !== "estimate", form: state.harmony.form, countIn: state.practice.countIn });
     if (c.enough) {
       const takes = load(TAKES, []);
-      takes.push({ at: Date.now(), bpm, n: t.timed, sd: Math.round(t.down.n >= 8 ? t.down.sd : t.all.sd), down: rt.source === "estimate" ? null : Math.round(t.down.mean), swing: t.swing.enough && t.swung ? t.swing.ratio : null });
+      takes.push({ at: Date.now(), bpm, n: t.timed, sd: Math.round(controlSpread(t)), down: rt.source === "estimate" ? null : Math.round(placedDown(t).mean), swing: t.swing.enough && t.swung ? t.swing.ratio : null });
       store(TAKES, takes.slice(-60));
     }
     // The notes: against the chords, and as figures that come back.
