@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fmt, youtubeId, setPoint, loopJump, playFrom, snapRate, stepRate, neighbour, markLoop, loopView, clampView, zoomAt, followView,
-  markPoint, addBar, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, tempoOf, pitchText, notesText, restore, DEFAULTS } from "../assets/js/transcribe/core.js";
+  markPoint, addBar, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, tempoOf, pitchText, notesText, restore, saveLoop, sameLoop, onLoop, stepLoop, loopRows, DEFAULTS } from "../assets/js/transcribe/core.js";
 import { buildPeaks, columns } from "../assets/js/transcribe/peaks.js";
 import { noteLevels, topNotes, noteName } from "../assets/js/transcribe/spectrum.js";
 
@@ -168,7 +168,7 @@ test("notes as text, in time order", () => {
 });
 
 test("a broken saved session falls back to the defaults", () => {
-  assert.deepEqual(restore(null), { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [] });
+  assert.deepEqual(restore(null), { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], loops: [] });
   const s = restore({ a: "x", marks: [{ t: 3, label: "A" }, null, { t: NaN }] }, { b: 8 });
   assert.equal(s.a, 0); assert.equal(s.b, 8);
   assert.deepEqual(s.marks, [{ id: 1, t: 3, label: "A", note: "" }]);
@@ -179,4 +179,49 @@ test("a loop has come round when the time falls back by most of the loop", () =>
   assert.equal(cameRound(3.99, 2.01, loop), true);
   assert.equal(cameRound(2.01, 1.9, loop), false); // a step back when the speed changes
   assert.equal(cameRound(3, 3.02, loop), false);
+});
+
+test("saved loops: kept in the order of the recording, named, and never twice", () => {
+  let loops = saveLoop([], { a: 8, b: 10 });
+  loops = saveLoop(loops, { a: 2, b: 4 });
+  assert.deepEqual(loops, [{ id: 2, a: 2, b: 4, label: "Loop 2" }, { id: 1, a: 8, b: 10, label: "Loop 1" }]);
+  assert.equal(saveLoop(loops, { a: 2.001, b: 4 }), loops, "the same loop");
+  assert.equal(saveLoop(loops, { a: 5, b: 5 }), loops, "no length");
+  assert.equal(saveLoop([loops[0]], { a: 5, b: 6 })[1].label, "Loop 1", "the first free name");
+  assert.equal(sameLoop(loops, { a: 8, b: 10.2 }), null);
+});
+
+test("next and previous saved loop go round, and start from where the loop is", () => {
+  const loops = [{ id: 7, a: 2, b: 4 }, { id: 3, a: 5, b: 6 }, { id: 9, a: 8, b: 10 }];
+  const go = (id, a, b, dir) => stepLoop(loops, id, { a, b }, dir).id;
+  assert.equal(go(7, 2, 4, 1), 3);
+  assert.equal(go(9, 8, 10, 1), 7);
+  assert.equal(go(7, 2, 4, -1), 9);
+  assert.equal(go(3, 5.1, 6.2, 1), 9, "an edge that you moved keeps your place");
+  assert.equal(go(null, 6.5, 7, 1), 9);
+  assert.equal(go(null, 6.5, 7, -1), 3);
+  assert.equal(go(null, 0, 0, -1), 9);
+  assert.equal(stepLoop([], null, { a: 0, b: 1 }, 1), null);
+});
+
+test("you are on a saved loop until the loop leaves it", () => {
+  const loops = [{ id: 1, a: 2, b: 4 }, { id: 2, a: 5, b: 6 }];
+  assert.equal(onLoop(loops, null, { a: 5, b: 6 }).id, 2);
+  assert.equal(onLoop(loops, 1, { a: 2.2, b: 4.1 }).id, 1);
+  assert.equal(onLoop(loops, 1, { a: 5, b: 6 }).id, 2, "a match wins over the last one opened");
+  assert.equal(onLoop(loops, 1, { a: 7, b: 8 }), null);
+  assert.equal(onLoop(loops, 1, { a: 3, b: 3 }), null, "a new start with no end yet");
+});
+
+test("saved loops that overlap get a row each", () => {
+  const rows = loopRows([{ a: 0, b: 4 }, { a: 1, b: 2 }, { a: 2, b: 3 }, { a: 4, b: 6 }]).map((k) => k.row);
+  assert.deepEqual(rows, [0, 1, 1, 0]);
+  assert.ok(loopRows(Array.from({ length: 6 }, () => ({ a: 0, b: 1 }))).every((k) => k.row < 3));
+});
+
+test("a session from before saved loops opens with none, and broken ones are left out", () => {
+  assert.deepEqual(restore({ a: 1, b: 2 }).loops, []);
+  assert.deepEqual(restore({ loops: "x" }).loops, []);
+  const s = restore({ loops: [{ id: 4, a: 5, b: 6, label: "B" }, null, { a: 3, b: 3 }, { a: 1, b: NaN }, { id: 4, a: 1, b: 2 }] });
+  assert.deepEqual(s.loops, [{ id: 1, a: 1, b: 2, label: "" }, { id: 2, a: 5, b: 6, label: "B" }]);
 });

@@ -1,11 +1,11 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261224f";
-import { buildPeaks, columns } from "./peaks.js?v=20261224f";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261224f";
-import { createEngine } from "./engine.js?v=20261224f";
-import { createYouTube } from "./youtube.js?v=20261224f";
-import { createTimeline } from "./timeline.js?v=20261224f";
-import * as store from "./store.js?v=20261224f";
+import * as C from "./core.js?v=20261224g";
+import { buildPeaks, columns } from "./peaks.js?v=20261224g";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261224g";
+import { createEngine } from "./engine.js?v=20261224g";
+import { createYouTube } from "./youtube.js?v=20261224g";
+import { createTimeline } from "./timeline.js?v=20261224g";
+import * as store from "./store.js?v=20261224g";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -14,7 +14,7 @@ let engine = null, player = null, yt = null;
 let S = C.restore(null), meta = { id: "", kind: "", name: "" };
 let channels = null, peaks = null, version = 0, view = [0, 1], knownDur = 0;
 let wantPlay = false, waiting = null, reps = 0, lastT = 0, soughtAt = 0, playAt = 0, dragging = false;
-let levels = null, hintAt = 0, flash = { m: -1, at: -1e9 };
+let onId = null, levels = null, hintAt = 0, flash = { m: -1, at: -1e9 };
 
 const status = (text = "", err = false) => { $("status").textContent = text; $("status").classList.toggle("err", err); };
 const dur = () => (player ? player.dur : 0);
@@ -64,6 +64,19 @@ function setPoint(which, t) { Object.assign(S, C.markPoint(loop(), which, snappe
 function setLoop(next) { S.a = next.a; S.b = next.b; if ("on" in next) S.on = next.on; applyLoop(); }
 function phrase(dir) { setLoop(C.shiftLoop(loop(), dir, dur())); seek(S.a); view = C.followView(view, S.a, dur()); if (S.b > view[1]) view = C.clampView([S.a - (view[1] - view[0]) * 0.1, S.a + (view[1] - view[0]) * 0.9], dur()); }
 
+// Opens a saved loop. While it plays, the music goes on from the start of that loop, also out of a practice silence.
+function openLoop(k) {
+  if (!k || !player) return;
+  onId = k.id;
+  setLoop({ a: k.a, b: k.b, on: true }); seek(k.a); showLoop();
+  if (waiting) { clearTimeout(waiting); waiting = null; playAt = performance.now(); player.play(); }
+}
+function showLoop() {
+  if (S.a >= view[0] && S.b <= view[1]) return;
+  const w = view[1] - view[0];
+  view = C.clampView(S.b - S.a < w * 0.8 ? [S.a - w * 0.1, S.a + w * 0.9] : C.loopView(loop(), dur()), dur());
+}
+
 function onRepeat() {
   reps++;
   const r = C.trainerRate(S.rate, reps, S.trainer);
@@ -104,10 +117,11 @@ function tick() {
 
 // ---------- timeline ----------
 const timeline = createTimeline($("wave"), $("over"), () => ({
-  dur: dur() || 1, view, version, t: lastT, loop: loop(), marks: S.marks, bars: S.bars,
+  dur: dur() || 1, view, version, t: lastT, loop: loop(), marks: S.marks, bars: S.bars, saved: strips(), on: onId,
   columns: channels ? (v0, v1, w) => columns(channels, peaks, v0, v1, w, engine.rate) : null,
 }), {
   seek: (t) => seek(t),
+  pick: (id) => openLoop(S.loops.find((k) => k.id === id)),
   select: (a, b) => { dragging = true; S.a = a; S.b = b; S.on = true; ui(); },
   edge: (which, t) => { dragging = true; Object.assign(S, C.setPoint(loop(), which, t, dur())); ui(); },
   done: (fresh) => { dragging = false; S.a = snapped(S.a); S.b = snapped(S.b); applyLoop(); if (fresh) seek(S.a); },
@@ -172,12 +186,56 @@ function renderMarks() {
     row.append(t, name, note, lp, rm); box.append(row);
   }
 }
+
+// ---------- saved loops ----------
+let stripsOf = null, stripsKept = [];
+// The saved loops with their number and their row on the waveform. Worked out again only when the list changes.
+function strips() {
+  if (stripsOf !== S.loops) { stripsOf = S.loops; stripsKept = C.loopRows(S.loops).map((k, i) => ({ ...k, n: i + 1 })); }
+  return stripsKept;
+}
+function saveLoop() {
+  if (!C.hasLoop(S)) return status("Set a loop first: drag on the waveform, or press [ and ].");
+  const same = C.sameLoop(S.loops, loop());
+  if (same) return status(`This loop is already saved as ${same.label || "a loop with no name"}.`);
+  const before = S.loops;
+  S.loops = C.saveLoop(S.loops, loop());
+  onId = S.loops.find((k) => !before.includes(k)).id;
+  status(""); save(); renderLoops(); ui();
+}
+const stepLoop = (dir) => openLoop(C.stepLoop(S.loops, onId, loop(), dir));
+function renderLoops() {
+  const box = $("loops"); box.textContent = "";
+  $("noLoops").hidden = S.loops.length > 0; $("prevLoop").hidden = $("nextLoop").hidden = S.loops.length < 2;
+  S.loops.forEach((k, i) => {
+    const row = document.createElement("div"); row.className = "lp"; row.dataset.id = k.id;
+    const el = (tag, props, text) => Object.assign(document.createElement(tag), props, text != null ? { textContent: text } : {});
+    const change = (loops) => { S.loops = loops; save(); renderLoops(); ui(); };
+    const go = el("button", { className: "btn sm go-loop num", type: "button", title: "Go to this loop" }, `${i + 1}  ${C.fmt(k.a)} to ${C.fmt(k.b)}`); go.onclick = () => openLoop(k);
+    const name = el("input", { type: "text", id: `loop-name-${k.id}`, value: k.label }); name.setAttribute("aria-label", `Name of loop ${i + 1}`);
+    name.oninput = () => { k.label = name.value; stripsOf = null; save(); }; name.onkeydown = (e) => { if (e.key === "Enter") name.blur(); };
+    const up = el("button", { className: "btn sm update", type: "button", title: "Keep the new start and end in this saved loop" }, "Update"); up.onclick = () => change(C.sortLoops(S.loops.map((q) => (q === k ? { ...k, a: S.a, b: S.b } : q))));
+    const rm = el("button", { className: "btn sm", type: "button" }, "Remove"); rm.setAttribute("aria-label", `Remove loop ${i + 1}`); rm.onclick = () => change(S.loops.filter((q) => q !== k));
+    row.append(go, name, up, rm); box.append(row);
+  });
+}
+// Shows which saved loop you are on, and offers Update when you have moved its start or end.
+function showOnLoop() {
+  const on = C.onLoop(S.loops, onId, loop()); onId = on ? on.id : null;
+  const moved = on && !C.sameLoop([on], loop());
+  for (const row of all("#loops .lp")) {
+    const here = on && +row.dataset.id === on.id;
+    row.querySelector(".go-loop").setAttribute("aria-pressed", !!here);
+    row.querySelector(".update").hidden = !(here && moved);
+  }
+}
 function tapBar() { S.bars = C.addBar(S.bars, now()); ui(); save(); }
 
 // ---------- readouts ----------
 function ui() {
   $("aOut").textContent = C.fmt(S.a); $("bOut").textContent = C.fmt(S.b); $("dur").textContent = C.fmt(dur());
   $("lenOut").textContent = C.hasLoop(S) ? `Loop ${(S.b - S.a).toFixed(2)} s.` : "No loop yet. Drag on the waveform, or press [ and ] while it plays.";
+  if (!dragging) showOnLoop();
   if (!reps) $("reps").textContent = "";
   $("loop").setAttribute("aria-pressed", S.on);
   $("rate").value = S.rate; $("rateOut").textContent = $("dockRate").textContent = `${Math.round(S.rate * 100)}%`;
@@ -206,8 +264,8 @@ async function recent() {
   for (const s of await store.list()) {
     const wrap = document.createElement("span"); wrap.className = "sess";
     const open = document.createElement("button"); open.type = "button";
-    const n = (s.state && s.state.marks ? s.state.marks.length : 0);
-    open.textContent = `${s.name}${s.dur ? ` \u00b7 ${C.fmt(s.dur).slice(0, -3)}` : ""}${n ? ` \u00b7 ${n} mark${n > 1 ? "s" : ""}` : ""}`;
+    const count = (list, word) => { const n = s.state && Array.isArray(s.state[list]) ? s.state[list].length : 0; return n ? ` \u00b7 ${n} ${word}${n > 1 ? "s" : ""}` : ""; };
+    open.textContent = `${s.name}${s.dur ? ` \u00b7 ${C.fmt(s.dur).slice(0, -3)}` : ""}${count("loops", "loop")}${count("marks", "mark")}`;
     open.title = s.kind === "yt" ? "Open this YouTube session" : s.hasFile ? "Open this session" : "The audio is not kept. Open the file again and the marks come back.";
     open.onclick = () => openSession(s);
     const del = document.createElement("button"); del.type = "button"; del.textContent = "\u00d7"; del.setAttribute("aria-label", `Forget ${s.name}`);
@@ -218,11 +276,11 @@ async function recent() {
 function adopt(p, m, saved, defaults) {
   if (yt && p !== yt) { yt.destroy(); yt = null; }
   player = p; meta = { ...m, opened: Date.now() };
-  S = C.restore(saved, defaults);
+  S = C.restore(saved, defaults); onId = null;
   knownDur = p.dur; view = [0, p.dur || 1]; reps = 0; lastT = 0; wantPlay = false; levels = null; version++;
   document.body.classList.toggle("yt", p.kind === "yt"); $("video").hidden = p.kind !== "yt";
   S.rate = C.snapRate(S.rate, p.rates); p.setRate(S.rate); p.setPitch(S.semis + S.cents / 100); p.setMode(S.mode); p.setBand(S.lo, S.hi); p.setVolume(S.vol);
-  applyLoop(); renderMarks(); ui();
+  applyLoop(); renderMarks(); renderLoops(); ui();
 }
 async function openFile(file, id) {
   if (!engine) return status("This browser cannot run the audio engine (no AudioWorklet).", true);
@@ -233,7 +291,7 @@ async function openFile(file, id) {
   channels = await engine.load(buf); peaks = buildPeaks(channels);
   const sid = id || store.fileId(file), saved = await store.get(sid);
   adopt(engine, { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile) }, saved && saved.state, {});
-  status(saved ? "Your loop, marks and notes are back." : "");
+  status(saved ? "Your loops, marks and notes are back." : "");
   if (!meta.hasFile) { meta.hasFile = await store.putFile(sid, file); if (!meta.hasFile) status("Opened. The browser has no room to keep this file, so pick it again next time. Your marks are kept."); }
   save(); setTimeout(recent, 600);
 }
@@ -249,7 +307,7 @@ async function openYT(text) {
   yt = p; channels = null; peaks = null;
   const saved = await store.get(`yt:${vid}`);
   adopt(p, { id: `yt:${vid}`, kind: "yt", name: p.title || (saved && saved.name) || "YouTube video", ytId: vid }, saved && saved.state, {});
-  status(saved ? "Your loop, marks and notes are back." : ""); save(); setTimeout(recent, 600);
+  status(saved ? "Your loops, marks and notes are back." : ""); save(); setTimeout(recent, 600);
 }
 async function openSession(s) {
   if (s.kind === "yt") return openYT(s.ytId);
@@ -304,6 +362,7 @@ $("trTarget").onchange = (e) => { S.trainer.target = Math.max(0.3, Math.min(1.5,
 $("hint").onclick = () => { S.hint = !S.hint; ui(); save(); };
 $("zoomIn").onclick = () => zoomMid(0.5); $("zoomOut").onclick = () => zoomMid(2);
 $("zoomFit").onclick = () => (view = [0, dur() || 1]); $("zoomLoop").onclick = () => (view = C.clampView(C.loopView(loop(), dur()), dur()));
+$("saveLoop").onclick = saveLoop; $("prevLoop").onclick = () => stepLoop(-1); $("nextLoop").onclick = () => stepLoop(1);
 $("addMark").onclick = addMark; $("tapBar").onclick = tapBar;
 $("beats").onchange = (e) => { S.beats = +e.target.value; ui(); save(); };
 $("barUndo").onclick = () => { S.bars = S.bars.slice(0, -1); ui(); save(); }; $("barClear").onclick = () => { S.bars = []; ui(); save(); };
@@ -327,9 +386,9 @@ addEventListener("keydown", (e) => {
     " ": toggle, ArrowLeft: () => seek(now() - step), ArrowRight: () => seek(now() + step),
     "[": () => setPoint("a", now()), "]": () => setPoint("b", now()), l: () => $("loop").click(), r: () => seek(S.a),
     ",": () => phrase(-1), ".": () => phrase(1), "-": () => $("slower").click(), "=": () => $("faster").click(), "+": () => $("faster").click(),
-    m: addMark, b: tapBar, ArrowUp: () => jumpMark(-1), ArrowDown: () => jumpMark(1),
+    s: saveLoop, p: () => stepLoop(-1), n: () => stepLoop(1), m: addMark, b: tapBar, ArrowUp: () => jumpMark(-1), ArrowDown: () => jumpMark(1),
     z: () => $("zoomLoop").click(), a: () => $("zoomFit").click(), h: () => $("hint").click(),
-  }[k];
+  }[k] || (/^[1-9]$/.test(k) && S.loops[k - 1] && (() => openLoop(S.loops[k - 1])));
   if (!fn || !player) return;
   e.preventDefault();
   if (tag === "BUTTON" || tag === "INPUT") e.target.blur();
