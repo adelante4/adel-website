@@ -16,6 +16,7 @@ Personal site with a jazz practice metronome. Plain HTML, CSS and ES modules. No
 - `transcribe.html`: the transcribe page (slow down, loop, pitch, marks). Code in `assets/js/transcribe/`, styles in `assets/css/transcribe.css`. `core.js`, `peaks.js` and `spectrum.js` are pure and tested; the rest needs a browser. `assets/js/vendor/` holds third-party code, unchanged.
 - `index.html`, `notes.html`, `post.html`, `about.html`, `listening.html`: the rest of the site. `worker/` is a Cloudflare Worker for the "now playing" chip (own `package.json` and tests).
 - `tools/`: scripts that generate committed files (sample sets, `top100.js`, the MPC template, `offline-manifest.json`). Python scripts need numpy and scipy and local clones of the sample libraries named in `README.md`.
+- `tools/player/`: the simulated player. It drives the real page in Chromium through a virtual sound card and compares the report with what was played. `person.mjs` is pure and tested; `scenes.mjs` says what the player does. Run it after a change to Listen, the Sit drill, the transport or the sound chain.
 - `test/helpers/`: a synthetic guitar (`synth.mjs`) and a bench (`bench.mjs`) for the listening code.
 
 Every module starts with a one-line comment that says what it is. Read that first.
@@ -30,6 +31,7 @@ Keep new logic in pure modules and test it there. Keep browser modules thin. A c
 
 - **Cache tag.** Every import and asset link carries the same `?v=<tag>` (for example `?v=20261119c`). When you change any file under `assets/js`, `assets/css` or `metronome.html`, bump the tag everywhere at once. `test/cachetag.test.mjs` fails on mixed tags. A stale tag makes the browser load two copies of a module.
 - **Offline manifest.** After you add, remove or change a metronome module, icon or sound, run `node tools/offline-manifest.mjs`. The tests fail if `offline-manifest.json` is out of date.
+- **When the beat is heard.** The compressor and limiter in `audio.js` hold all sound back by `audio.chainDelay` (12 ms in Chromium). Code that asks where the beat is in the sound or in the microphone must add it; `lag()` in `listen.js` does.
 - **Sound levels** (no test checks this). Per-sound loudness trims live in `instruments.js`. After a change to a sound, re-measure with `tools/measure-levels.html`.
 
 ## Writing style
