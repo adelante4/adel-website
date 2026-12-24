@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeTiming, analyzePacing } from "../assets/js/metronome/timefeel.js";
-import { coach, SOURCES, drills } from "../assets/js/metronome/coach.js";
+import { coach, SOURCES, drills, placedDown } from "../assets/js/metronome/coach.js";
 import { normalizeState, defaultState } from "../assets/js/metronome/share.js";
 import { mulberry32 } from "../assets/js/metronome/prng.js";
 
@@ -93,7 +93,7 @@ function runPhrased({ shape, lean = 45, spread = 8, bpm = 140, calibrated = true
   }
   const t = analyzeTiming(notes, { beats: 4, feel: 2 / 3, msPerBeat: () => ms, practice, bpmAt: () => bpm });
   const p = analyzePacing(notes, { beats: 4, totalBeats: 48 * 4 });
-  return coach(t, p, { bpm, beats: 4, calibrated, form });
+  return { ...coach(t, p, { bpm, beats: 4, calibrated, form }), t };
 }
 
 test("coach: rubato is named as rubato, and the player is neither called loose nor late", () => {
@@ -118,4 +118,12 @@ test("coach: phrases that slide away and stay get a drill and the bars where the
   assert.equal(f.drill.id, "land");
   assert.match(f.text, /bar 1\b/);
   assert.ok(!ids(c).includes("rubato"));
+});
+
+test("coach: the placement kept with a take leaves the leans out, and is the plain average without them", () => {
+  const arc = runPhrased({ shape: "arc", lean: 45 }).t;
+  assert.ok(arc.down.mean > 15, `plain ${arc.down.mean.toFixed(1)}`);
+  assert.ok(Math.abs(placedDown(arc).mean) < 6, `kept ${placedDown(arc).mean.toFixed(1)}`);
+  const flat = runPhrased({ shape: "flat" }).t;
+  assert.equal(placedDown(flat), flat.down);
 });

@@ -4,7 +4,7 @@ import { createEar } from "./ear.js?v=20261224a";
 import { openMic } from "./mic.js?v=20261224a";
 import { probeSignal } from "./latency.js?v=20261224a";
 import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261224a";
-import { coach, coachNotes, SOURCES, controlSpread } from "./coach.js?v=20261224a";
+import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261224a";
 import { analyzeHarmony, inside } from "./harmonymap.js?v=20261224a";
 import { findLicks } from "./licks.js?v=20261224a";
 import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261224a";
@@ -758,7 +758,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     const c = coach(t, p, { bpm, beats, calibrated: rt.source !== "estimate", form: state.harmony.form, countIn: state.practice.countIn });
     if (c.enough) {
       const takes = load(TAKES, []);
-      takes.push({ at: Date.now(), bpm, n: t.timed, sd: Math.round(controlSpread(t)), down: rt.source === "estimate" ? null : Math.round(t.down.mean), swing: t.swing.enough && t.swung ? t.swing.ratio : null });
+      takes.push({ at: Date.now(), bpm, n: t.timed, sd: Math.round(controlSpread(t)), down: rt.source === "estimate" ? null : Math.round(placedDown(t).mean), swing: t.swing.enough && t.swung ? t.swing.ratio : null });
       store(TAKES, takes.slice(-60));
     }
     // The notes: against the chords, and as figures that come back.

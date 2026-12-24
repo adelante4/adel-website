@@ -70,6 +70,12 @@ const ratioText = (x) => `${x.toFixed(1)}:1`;
 /** The spread the coach reads: around your own line when the phrases can be followed, else around one average. */
 export const controlSpread = (t) => (t.line && t.line.enough ? t.line.control.sd : t.down.n >= 8 ? t.down.sd : t.all.sd);
 
+/** When phrases lean and come home, where you sit is read from the notes at home, so the leans do not make you look late. */
+const shaped = (t) => Boolean(t.line && t.line.enough && t.line.leans >= 2);
+
+/** The downbeats the coach reads for where you sit. */
+export const placedDown = (t) => (shaped(t) ? t.line.home.down : t.down);
+
 /** Words for the spread. A rule of thumb for this page, not a published scale. */
 export const spreadWord = (sd) => (sd < 10 ? "very tight" : sd < 16 ? "tight" : sd < 24 ? "steady" : sd < 34 ? "loose" : "scattered");
 
@@ -97,12 +103,9 @@ export function coach(t, p, ctx) {
   const beatMs = t.msPerBeat;
   const absolute = ctx.calibrated;
   const L = t.line && t.line.enough ? t.line : null;
-  // When phrases lean and come home, where you sit is read from the notes at home, so the leans do not make you
-  // look late.
-  const shaped = L && L.leans >= 2;
   const withPercent = (s) => ({ ...s, percent: beatMs ? (s.mean / beatMs) * 100 : 0 });
-  const D = shaped ? withPercent(L.home.down) : t.down;
-  const U = shaped ? withPercent(L.home.up) : t.up;
+  const D = shaped(t) ? withPercent(placedDown(t)) : t.down;
+  const U = shaped(t) ? withPercent(L.home.up) : t.up;
 
   // 1. Spread: the one number that is about control and nothing else. Measured around your own line, so a phrase
   // that leans and comes back does not count as scatter.
