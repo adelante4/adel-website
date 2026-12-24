@@ -183,7 +183,7 @@ NODE_PATH=$(npm root -g) node tools/player/run.mjs              # all scenes, ab
 NODE_PATH=$(npm root -g) node tools/player/run.mjs steady lick  # some of them
 ```
 
-It needs Linux and Playwright, and is not part of `npm test`. Each line of the output puts what was played next to what the page says. A run in which the machine stuttered is thrown out and played again. The guitars are fetched on first use (tonejs-instruments, CC BY 3.0) and are not in this repo.
+It needs Linux and Playwright, and is not part of `npm test`. Each line of the output puts what was played next to what the page says. A run in which the machine stuttered is thrown out and played again, up to three times; `JOBS=1` helps on a small machine. Some checks fail today, for the known limits below. The guitars are fetched on first use (tonejs-instruments, CC BY 3.0) and are not in this repo.
 
 What it stands on, and how that was checked:
 
@@ -195,7 +195,19 @@ What it stands on, and how that was checked:
 
 That last one matters for the coach. Read as takes, those drummers are told that their phrases "lean and come home" 47% of the time, though they only kept time. `node tools/player/false-claims.mjs` counts such claims for simulated players without any habit.
 
-**Not simulated:** bends, slides and hammer-ons, a phone, Safari and Firefox, and the voice processing that some microphones do. The room is made up.
+What the page gets right and wrong with this player (one player, seed 1):
+
+| Scene | Result |
+| --- | --- |
+| Headphones, 120 BPM | single notes 2 ms late on average, all within 5 ms; 129 of 132 on the chart |
+| Sit drill, all three placements | every step within 2 ms |
+| Speakers, bossa band | 118 of 132 notes on the chart, 90% of them within 5 ms |
+| Phrases that lean 70 ms | the leans are found, but a beat of the bar is wrongly called early or late |
+| A steady player | wrongly told that they drift over the take |
+| A line over chords | right on the electric guitar, chord tones up to 27 points off on the nylon |
+| Metronome, tempo ladder, Add a lick, form game, Transcribe | right |
+
+**Not simulated:** calls for licks, the gap trainer, export, bends, slides and hammer-ons, a phone, Safari and Firefox, and the voice processing that some microphones do. The room is made up.
 
 ## Licks: the lick book
 

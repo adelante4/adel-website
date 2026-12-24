@@ -174,6 +174,7 @@ export const scenes = {
           const line = [0, 1, 2, 3, 4].flatMap((c) => written.map(([b, midi]) => ({ beat: 8 + c * 16 + b, midi, kind: b % 1 ? "up" : "down", ms: 0 })));
           await p.take({ bpm: 120, countIn: 2 }, line, { seed });
           const r = await p.report();
+          await p.sameDelay();
           const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
           const wanted = written.map(([, m]) => NAMES[m % 12]).join(" ");
           const plain = (s) => (s ?? "").replaceAll("♭", "b").replace(/\d/g, "").replaceAll("C#", "Db").replaceAll("F#", "Gb").trim();
@@ -194,7 +195,7 @@ export const scenes = {
     ]),
   ),
   lick: {
-    says: "Adds a lick by playing it once, reads the tab, saves it, and practises it with the band.",
+    says: "Adds a lick by playing it once, reads the tab, and saves it.",
     options: { guitar: "electric" },
     async run(p, { seed }) {
       const page = p.page;
