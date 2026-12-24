@@ -16,7 +16,7 @@ Personal site with a jazz practice metronome. Plain HTML, CSS and ES modules. No
 - `transcribe.html`: the transcribe page (slow down, loop, pitch, marks). Code in `assets/js/transcribe/`, styles in `assets/css/transcribe.css`. `core.js`, `peaks.js` and `spectrum.js` are pure and tested; the rest needs a browser. `assets/js/vendor/` holds third-party code, unchanged.
 - `index.html`, `notes.html`, `post.html`, `about.html`, `listening.html`: the rest of the site. `worker/` is a Cloudflare Worker for the "now playing" chip (own `package.json` and tests).
 - `tools/`: scripts that generate committed files (sample sets, `top100.js`, the MPC template, `offline-manifest.json`). Python scripts need numpy and scipy and local clones of the sample libraries named in `README.md`.
-- `tools/player/`: the simulated player. It drives the real page in Chromium through a virtual sound card and compares the report with what was played. `person.mjs` is pure and tested; `scenes.mjs` says what the player does. Run it after a change to Listen, the Sit drill, the transport or the sound chain.
+- `tools/player/`: the simulated player. It drives the real page in Chromium through a virtual sound card and compares the report with what was played. `person.mjs` is pure and tested; the `scenes*.mjs` files say what the player does (`scenes.mjs` Listen and practice, `scenes-band.mjs` the band by ear, `scenes-licks.mjs` licks, `scenes-page.mjs` charts, files, Transcribe, offline). `ear.mjs` hears hits, chords and bass notes; `files.mjs` opens the exports.
 - `test/helpers/`: a synthetic guitar (`synth.mjs`) and a bench (`bench.mjs`) for the listening code.
 
 Every module starts with a one-line comment that says what it is. Read that first.
@@ -29,6 +29,7 @@ Keep new logic in pure modules and test it there. Keep browser modules thin. A c
 
 ## Rules to keep
 
+- **Test end to end.** A feature or a fix is done when the simulated player has used it on the real page: `NODE_PATH=$(npm root -g) node tools/player/run.mjs <scenes>`. Run the scenes that touch the change. A feature that no scene covers gets a scene in the same pull request. Write what a scene expects from music theory, the file format or the words on the page, never from the page's own code. Say in the pull request which scenes ran and what still fails.
 - **Cache tag.** Every import and asset link carries the same `?v=<tag>` (for example `?v=20261119c`). When you change any file under `assets/js`, `assets/css` or `metronome.html`, bump the tag everywhere at once. `test/cachetag.test.mjs` fails on mixed tags. A stale tag makes the browser load two copies of a module.
 - **Offline manifest.** After you add, remove or change a metronome module, icon or sound, run `node tools/offline-manifest.mjs`. The tests fail if `offline-manifest.json` is out of date.
 - **When the beat is heard.** The compressor and limiter in `audio.js` hold all sound back by `audio.chainDelay` (12 ms in Chromium). Code that asks where the beat is in the sound or in the microphone must add it; `lag()` in `listen.js` does.

@@ -317,14 +317,14 @@ export const scenes = {
   },
 };
 
-async function toStart(p) {
+export async function toStart(p) {
   await p.page.evaluate(() => document.activeElement?.blur());
   for (let i = 0; i < 6; i++) await p.page.click("#back");
   await sleep(300);
 }
 
 /** A WAV of plain tones, `each` seconds long. */
-function tones(midis, each) {
+export function tones(midis, each) {
   const n = Math.round(midis.length * each * RATE);
   const b = Buffer.alloc(44 + n * 2);
   b.write("RIFF", 0);
