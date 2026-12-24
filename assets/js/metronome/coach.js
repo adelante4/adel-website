@@ -7,7 +7,7 @@
 // A measurement is never turned into a mark out of ten. Placing downbeats late is a choice, not an error;
 // the coach says where you sit, how steady that is, and what the records and teachers say about it.
 
-import { formPosition } from "./position.js?v=20261224d";
+import { formPosition } from "./position.js?v=20261224e";
 
 export const SOURCES = {
   ashley: {
@@ -71,7 +71,7 @@ const ratioText = (x) => `${x.toFixed(1)}:1`;
 export const controlSpread = (t) => (t.line && t.line.enough ? t.line.control.sd : t.down.n >= 8 ? t.down.sd : t.all.sd);
 
 /** When phrases lean and come home, where you sit is read from the notes at home, so the leans do not make you look late. */
-const shaped = (t) => Boolean(t.line && t.line.enough && t.line.leans >= 2);
+const shaped = (t) => Boolean(t.line && t.line.enough && t.line.leansSure && t.line.leans >= 2);
 
 /** The downbeats the coach reads for where you sit. */
 export const placedDown = (t) => (shaped(t) ? t.line.home.down : t.down);
@@ -179,7 +179,7 @@ export function coach(t, p, ctx) {
       const at = pos && pos.ofBar(ph.bar);
       return at ? `bar ${at.formBar + 1}` : null;
     };
-    if (L.leans >= 2 && L.leans / n >= 0.25) {
+    if (L.leansSure && L.leans >= 2 && L.leans / n >= 0.25) {
       const back = L.leanMs > 0;
       add({
         id: "rubato",
@@ -190,7 +190,7 @@ export function coach(t, p, ctx) {
       });
     }
     const slides = L.phrases.filter((ph) => ph.kind === "slide");
-    if (slides.length >= 2 && slides.length / n >= 0.25) {
+    if (L.slidesSure && slides.length >= 2 && slides.length / n >= 0.25) {
       const later = median(slides.map((ph) => ph.end));
       const bars = [...new Set(slides.map(where).filter(Boolean))];
       const list = bars.length ? ` They start at ${bars.length === 1 ? bars[0] : `${bars.slice(0, -1).join(", ")} and ${bars[bars.length - 1]}`} of the form.` : "";

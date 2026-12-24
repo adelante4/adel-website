@@ -112,7 +112,7 @@ Turn the microphone on in the Listen section and play along. The page finds ever
 - the line of each phrase: a phrase that leans behind the band and comes home by its last notes is rubato (Ashley 2002), not scatter, and where you sit is read from the notes at home; a phrase that leaves and does not come back is a slide, with a drill to land it. Each note is read against this line, so a swung offbeat that leans to where the next downbeat is due still counts as an offbeat. This works up to about a quarter of a beat (107 ms at 140 BPM) and needs phrases of about two bars; in one-bar phrases a wide lean is often still misread,
 - which beat of the bar is early or late for you, drift over the take, what happens in the gap trainer's silent bars, offbeat accents in dB, and pacing (phrases, rests, where phrases start).
 
-Every average carries its standard error. A statement is only made when the average is at least two standard errors from zero, so the report does not teach from noise. "Ahead" and "behind" are only shown once the delay through speakers or headphones has been measured.
+Every average carries its standard error. A statement is only made when the average is at least two standard errors from zero, so the report does not teach from noise. Everybody's timing wanders from note to note, so a habit (a lean, a slide, a drift, an early beat) is only named when it comes back in enough phrases or bars. A lean of less than about 45 ms can stay unnamed. "Ahead" and "behind" are only shown once the delay through speakers or headphones has been measured.
 
 **What it compares you with.** `coach.js` keeps two kinds of source apart: measurements of what players on records do (Friberg & Sundström 2002; Nelias et al. 2022; Benadon 2006; Butterfield 2011; Ashley 2002) and what teachers ask for (click on 2 and 4, one click a bar, a click that drops out, play two bars and rest two). Each finding links its sources and may come with a drill that sets the page up in one tap. It gives no marks.
 
@@ -193,7 +193,7 @@ What it stands on, and how that was checked:
 | A synthetic pluck is like a real guitar | the ear on 48 recorded notes of three guitars | note starts: yes, within 1 to 3 ms. Pitch: on the electric guitar yes; about 1 note in 10 wrong on the acoustic and 1 in 5 on the nylon, most by an octave |
 | Human timing is random from note to note | 269 takes of drummers playing to a click (Groove MIDI Dataset) | no: the error drifts, and one beat is linked to the next by 0.49. The player drifts the same way |
 
-That last one matters for the coach. Read as takes, those drummers are told that their phrases "lean and come home" 47% of the time, though they only kept time. `node tools/player/false-claims.mjs` counts such claims for simulated players without any habit.
+That last one matters for the coach. It used to count single notes, and told 47% of those drummers that their phrases "lean and come home", though they only kept time. Now a habit must come back phrase after phrase or bar after bar, and it says so to 1%. `node tools/player/false-claims.mjs` counts such claims for simulated players without any habit.
 
 What the page gets right and wrong with this player (one player, seed 1):
 
@@ -202,8 +202,8 @@ What the page gets right and wrong with this player (one player, seed 1):
 | Headphones, 120 BPM | single notes 2 ms late on average, all within 5 ms; 129 of 132 on the chart |
 | Sit drill, all three placements | every step within 2 ms |
 | Speakers, bossa band | 118 of 132 notes on the chart, 90% of them within 5 ms |
-| Phrases that lean 70 ms | the leans are found, but a beat of the bar is wrongly called early or late |
-| A steady player | wrongly told that they drift over the take |
+| Phrases that lean 70 ms | the leans are found, and no beat of the bar is accused |
+| A steady player (seeds 1 and 2) | told of no habit |
 | A line over chords | right on the electric guitar, chord tones up to 27 points off on the nylon |
 | Metronome, tempo ladder, Add a lick, form game, Transcribe | right |
 
