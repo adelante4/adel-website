@@ -14,7 +14,11 @@
 //
 // Every average comes with its uncertainty. A statement is only marked `sure` when the average is at least twice
 // its standard error away from zero and there are enough notes, so a report does not teach from noise.
-import { barPlays } from "./overlay.js?v=20261224d";
+//
+// Notes next to each other are not independent: everybody's timing wanders, and a note is late when the one before
+// it was. Drummers who play to a click move by about 14 ms this way. So a habit (a lean, a slide, a drift, an early
+// beat) must come back phrase after phrase or bar after bar. Those are the things that are counted, not the notes.
+import { barPlays } from "./overlay.js?v=20261224e";
 
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const median = (a) => {
@@ -35,10 +39,25 @@ export function summarize(values, minN = 6) {
   return { n: kept.length, mean: m, sd, se, low: m - 1.96 * se, high: m + 1.96 * se, sure: kept.length >= minN && Math.abs(m) > 2 * se, outliers: values.length - kept.length };
 }
 
+/** How many standard errors a mean of a few values must be from zero, by the t distribution. z is the limit for many. */
+function limit(df, z = 2.58) {
+  if (df < 2) return Infinity;
+  return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df * df);
+}
+
+/** Is this a habit: does the same thing come back in enough phrases or bars, by chance less than once in a hundred? */
+function habit(values, atLeast, minN = 4) {
+  const n = values.length;
+  if (n < minN) return { n, mean: n ? mean(values) : 0, sure: false };
+  const m = mean(values);
+  const se = Math.sqrt(values.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1) / n);
+  return { n, mean: m, sure: Math.abs(m) >= atLeast && Math.abs(m) > limit(n - 1) * se };
+}
+
 /** Least-squares slope of y against x, with its standard error. */
-function slope(xs, ys) {
+function slope(xs, ys, minN = 8) {
   const n = xs.length;
-  if (n < 8) return { n, slope: 0, se: Infinity, sure: false };
+  if (n < minN) return { n, slope: 0, se: Infinity, sure: false };
   const mx = mean(xs);
   const my = mean(ys);
   let sxx = 0;
@@ -68,6 +87,8 @@ function eighthAt(beat, feel) {
 // The lines a phrase may follow: up to WIDEST of a beat either way, in steps of STEP.
 const STEP = 0.02;
 const WIDEST = 0.3;
+/** How far a phrase may wander, in ms, when nobody means it to. */
+const WANDER = 60;
 const LINES = Array.from({ length: 2 * Math.round(WIDEST / STEP) + 1 }, (_, i) => i * STEP - WIDEST);
 
 /**
@@ -181,11 +202,14 @@ export function analyzeTiming(notes, ctx) {
   const sAll = summarize(withBand.map((r) => r.ms));
   const typicalMs = withBand.length ? median(withBand.map((r) => r.perBeat)) : 0;
 
-  // Each beat of the bar against your own average: "beat 4 is early" means early for you.
+  // Each beat of the bar against your own average: "beat 4 is early" means early for you. It is sure when the beat is
+  // also off against the notes around it, bar after bar, so a phrase that leans does not accuse a beat.
+  const local = againstNeighbours(withBand, sDown.mean, sUp.mean);
   const byBeat = [];
   for (let b = 0; b < beats; b++) {
     const s = summarize(down.filter((r) => r.slot === b).map((r) => r.ms - sDown.mean), 8);
-    byBeat.push({ beat: b + 1, ...s, sure: s.sure && Math.abs(s.mean) >= 5 });
+    const near = habit(local.filter((x) => x.slot === b).map((x) => x.ms), 5, 8);
+    byBeat.push({ beat: b + 1, ...s, near: near.mean, sure: near.sure && Math.abs(s.mean) >= 5 && s.mean * near.mean > 0 });
   }
 
   // Swing: every downbeat note followed by an offbeat note in the same beat.
@@ -216,10 +240,17 @@ export function analyzeTiming(notes, ctx) {
   // Offbeats louder or softer than the downbeats before them, in dB.
   const accent = summarize(levelGaps, 8);
 
-  // Drift over the take, in ms per minute of playing.
+  // Drift over the take, in ms per minute of playing. Four bars make one point.
   const perBeatMin = typicalMs ? 60000 / typicalMs : 0;
-  const dr = slope(down.map((r) => r.beat), down.map((r) => r.ms));
-  const drift = { ...dr, msPerMinute: dr.slope * perBeatMin };
+  const parts = new Map();
+  for (const r of down) {
+    const k = Math.floor((r.bar - practice.countIn) / 4);
+    if (!parts.has(k)) parts.set(k, []);
+    parts.get(k).push(r);
+  }
+  const blocks = [...parts.values()].filter((p) => p.length >= 4);
+  const dr = slope(blocks.map((p) => mean(p.map((r) => r.beat))), blocks.map((p) => mean(p.map((r) => r.ms))), 5);
+  const drift = { ...dr, sure: dr.n >= 5 && Math.abs(dr.slope) > limit(dr.n - 2) * dr.se, msPerMinute: dr.slope * perBeatMin };
 
   // Bars where the band is silent (the gap trainer): how far you have moved by each silent bar.
   let silence = null;
@@ -271,6 +302,33 @@ export function analyzeTiming(notes, ctx) {
   };
 }
 
+/** The value at 0 of the least-squares curve a + bx + cx² through some points. Null when they do not fix one. */
+function curve(points) {
+  const sum = (f) => points.reduce((s, [x, y]) => s + f(x, y), 0);
+  const [n, s1, s2, s3, s4] = [0, 1, 2, 3, 4].map((k) => sum((x) => x ** k));
+  const [t0, t1, t2] = [0, 1, 2].map((k) => sum((x, y) => x ** k * y));
+  const det = n * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
+  if (points.length < 5 || Math.abs(det) < 1e-6) return null;
+  return (t0 * (s2 * s4 - s3 * s3) - s1 * (t1 * s4 - s3 * t2) + s2 * (t1 * s3 - s2 * t2)) / det;
+}
+
+/** Each downbeat against a curve through the other notes within two beats, on both sides of it, in ms. */
+function againstNeighbours(rows, down, up) {
+  const all = [...rows].sort((a, b) => a.beat - b.beat).map((r) => ({ r, e: r.ms - (r.kind === "down" ? down : up) }));
+  const out = [];
+  all.forEach((x, i) => {
+    if (x.r.kind !== "down") return;
+    const near = [];
+    for (let j = i - 1; j >= 0 && x.r.whole - all[j].r.whole <= 2; j--) near.push(all[j]);
+    const before = near.length;
+    for (let j = i + 1; j < all.length && all[j].r.whole - x.r.whole <= 2; j++) near.push(all[j]);
+    if (before < 2 || near.length - before < 2) return;
+    const fit = curve(near.map((y) => [y.r.grid - x.r.grid, y.e]));
+    if (fit !== null) out.push({ slot: x.r.slot, ms: x.e - fit });
+  });
+  return out;
+}
+
 /**
  * The line of each phrase: where your timing goes within a phrase, apart from the scatter of single notes.
  *
@@ -284,7 +342,7 @@ export function analyzeTiming(notes, ctx) {
  * `home` is where phrases start, and `home.down` / `home.up` are your placement with the line taken out.
  */
 function analyzeLine(rows, { sDown, sUp, sAll, beats, perBeat, rest = 1.5, reach = 1.5, minNotes = 8 }) {
-  const none = { enough: false, phrases: [], leans: 0, slides: 0, leanMs: 0, control: summarize([]), home: { level: 0, down: summarize([]), up: summarize([]) } };
+  const none = { enough: false, phrases: [], leans: 0, slides: 0, leansSure: false, slidesSure: false, leanMs: 0, control: summarize([]), home: { level: 0, down: summarize([]), up: summarize([]) } };
   const sorted = [...rows].sort((a, b) => a.beat - b.beat);
   const ref = (r) => (r.kind === "down" ? (sDown.n >= 6 ? sDown.mean : sAll.mean) : sUp.n >= 6 ? sUp.mean : sAll.mean);
   // Phrases, split at rests as in analyzePacing; only notes timed against the band are followed.
@@ -348,12 +406,21 @@ function analyzeLine(rows, { sDown, sUp, sAll, beats, perBeat, rest = 1.5, reach
   }
   const phrases = classify(home).map(({ g, ...p }) => p);
   const leaning = phrases.filter((p) => p.kind === "lean");
+  const sliding = phrases.filter((p) => p.kind === "slide");
+  // One phrase that leans can be wandering time. It is a habit when the phrases do the same on average, or when they
+  // go further than time wanders by itself.
+  const far = Math.max(WANDER, 0.1 * perBeat);
+  const middle = habit(long.map((g) => mean(g.slice(Math.floor(g.length / 3), Math.ceil((2 * g.length) / 3)).map((x) => x.e)) - (edge(g, true) + edge(g, false)) / 2), 10);
+  const away = habit(long.map((g) => edge(g, false) - edge(g, true)), 10);
+  const often = (list, size) => list.filter((p) => Math.abs(p[size]) >= far).length >= Math.max(2, phrases.length / 4);
   const deshaped = (kind) => groups.flat().filter((x) => x.r.kind === kind).map((x) => x.r.ms - (x.line - home));
   return {
     enough: true,
     phrases,
     leans: leaning.length,
-    slides: phrases.filter((p) => p.kind === "slide").length,
+    slides: sliding.length,
+    leansSure: middle.sure || often(leaning, "peak"),
+    slidesSure: away.sure || often(sliding, "end"),
     leanMs: leaning.length ? median(leaning.map((p) => p.peak)) : 0,
     threshold,
     control,
