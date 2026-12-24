@@ -1,6 +1,7 @@
 .notes-page {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   gap: 40px; padding: 56px 32px 56px 80px;
+  overflow-x: clip; /* the arm at rest reaches past the edge */
 }
 
 .stage { position: relative; flex: 1 1 440px; width: min(100%, 740px); max-width: 740px; aspect-ratio: 1; }

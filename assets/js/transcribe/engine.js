@@ -1,6 +1,6 @@
 // The audio engine for files on the transcribe page. Signalsmith Stretch slows the audio and shifts its pitch and loops it with no gap;
 // after it come the channel mix (stereo, one side, mono, centre removed), a band filter and the volume.
-import SignalsmithStretch from "../vendor/signalsmith-stretch/SignalsmithStretch.mjs?v=20261224e";
+import SignalsmithStretch from "../vendor/signalsmith-stretch/SignalsmithStretch.mjs?v=20261224f";
 
 // Gains from [L to L, L to R, R to L, R to R] for each channel mode.
 export const MIXES = {
@@ -14,9 +14,14 @@ export const MIXES = {
 export async function createEngine() {
   const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
   const node = await SignalsmithStretch(ctx, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
-  node.setUpdateInterval(0.016);
-  // The node reports the time it is reading, which is ahead of what is heard by its own latency.
-  const half = (await node.latency()) / 2;
+  // The library's own block and interval. Its default does not split the work, and then every note sounds about 0.45 Hz sharp.
+  await node.configure({ blockMs: 120, intervalMs: 30, splitComputation: true });
+  // The node reads ahead of what is heard: half a block of the file, and the rest of its latency at the speed it plays.
+  const ahead = 0.06, behind = (await node.latency()) - ahead;
+  const lead = () => ahead + behind * p.rate;
+  // The place in the file that the node reads. After each command it first reports a time without the lead; that one is skipped.
+  let read = 0, sent = 0;
+  node.setUpdateInterval(0.016, (t) => { if (!sent) read = t; });
 
   const split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
   const mix = [0, 1, 2, 3].map((i) => {
@@ -33,7 +38,7 @@ export async function createEngine() {
 
   let playing = false, pos = 0, dur = 0;
   let p = { rate: 1, semitones: 0, loopStart: 0, loopEnd: 0 };
-  const send = (o) => node.schedule(o);
+  const send = (o) => { sent++; node.schedule(o).then(() => sent--); };
 
   const api = {
     ctx,
@@ -45,25 +50,25 @@ export async function createEngine() {
     get playing() { return playing; },
     time() {
       if (!playing) return pos;
-      let t = node.inputTime - half * (1 + p.rate);
-      if (p.loopEnd > p.loopStart && node.inputTime >= p.loopStart && t < p.loopStart) t += p.loopEnd - p.loopStart;
+      let t = read - lead();
+      if (p.loopEnd > p.loopStart && read >= p.loopStart && t < p.loopStart) t += p.loopEnd - p.loopStart;
       return Math.min(dur, Math.max(0, t));
     },
 
     // Takes a decoded AudioBuffer. Returns its channels, for the waveform and the note hint.
     async load(buffer) {
       api.pause();
-      const L = buffer.getChannelData(0), R = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : L;
+      const channels = buffer.numberOfChannels > 1 ? [buffer.getChannelData(0), buffer.getChannelData(1)] : [buffer.getChannelData(0)];
       await node.dropBuffers();
-      await node.addBuffers([L, R]);
+      await node.addBuffers(channels); // the node plays a single channel on both sides
       dur = buffer.duration; pos = 0;
-      return buffer.numberOfChannels > 1 ? [L, R] : [L];
+      return channels;
     },
     async play() {
       if (playing || !dur) return;
       if (ctx.state !== "running") await ctx.resume();
       playing = true;
-      node.inputTime = pos + half * (1 + p.rate);
+      read = pos + lead();
       send({ active: true, input: pos, ...p });
     },
     pause() {
@@ -74,9 +79,9 @@ export async function createEngine() {
     },
     seek(t) {
       pos = Math.max(0, Math.min(dur, t));
-      if (playing) { node.inputTime = pos + half * (1 + p.rate); send({ input: pos }); }
+      if (playing) { read = pos + lead(); send({ input: pos }); }
     },
-    setRate(r) { p.rate = r; if (playing) send({ rate: r }); },
+    setRate(r) { const t = read - lead(); p.rate = r; read = t + lead(); if (playing) send({ rate: r }); },
     setPitch(semitones) { p.semitones = semitones; if (playing) send({ semitones }); },
     // The stretch of the file to repeat, or null for no loop.
     setLoop(loop) {

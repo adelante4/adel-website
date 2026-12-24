@@ -131,6 +131,9 @@ export function snapTime(t, points, tol) {
   return best;
 }
 
+// True when the loop has started again between two looks at the time. A small step back is not a repeat.
+export const cameRound = (last, t, loop) => last - t > (loop.b - loop.a) / 2;
+
 // The speed trainer: after every `every` repeats the speed goes up one step, until the target.
 export function trainerRate(rate, reps, tr) {
   if (!tr || !tr.on || reps <= 0 || reps % tr.every !== 0 || rate >= tr.target) return rate;

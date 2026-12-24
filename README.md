@@ -209,16 +209,15 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Add a lick, form game | right |
 | The metronome: meters, 2 & 4, upbeats, triplets, swing, chance, freeze, human feel, tap tempo, tempo ladder | right |
 | Gap trainer and trade fours, bar by bar | right |
-| 5/8, 7/8, 9/8, 11/8 and 5/4 grooves; Rupak, Jhaptal, Keharwa and Dadra | the bar, the groups and the open strokes are right |
-| Teental | the strokes of the third group come one matra early |
+| 5/8, 7/8, 9/8, 11/8 and 5/4 grooves; Teental, Rupak, Jhaptal, Keharwa and Dadra | the bar, the groups and the open strokes are right |
 | Drum styles, fills, intensity; walking bass and 20 bass styles; chords in all keys and 28 comping rhythms; 20 band styles | right |
-| Every sound: 21 chord instruments, 12 basses, 10 kits, 7 clicks | right, except the vibraphone: its lowest notes, up to C#4, are a semitone flat |
+| Every sound: 21 chord instruments, 12 basses, 10 kits, 7 clicks | right |
 | Calls for a lick during a tune; practising it in one key and in all twelve | every answer right: the lick, other notes, silence |
-| 130 tunes under all lenses; keys, editing, saving; the share link | right. A new visitor's Auto metronome is On after the page is opened again |
+| 130 tunes under all lenses; keys, editing, saving; the share link | right |
 | Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
-| Transcribe: loop, silence, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: no other file opens after a mono one; the speed trainer counts one repeat several times; the name of a clicked piano key goes away at once; low notes are up to 14 cents sharp |
-| Offline | after the second visit everything plays; after the first visit the page does not open |
-| All pages at computer and phone size | right, except that Notes is wider than a phone |
+| Transcribe: loop, silence, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
+| Offline | right, also after a single visit |
+| All pages at computer and phone size | right |
 
 **Not simulated:** bends, slides and hammer-ons, a real phone, Safari and Firefox, the voice processing that some microphones do, a real YouTube video, the Spotify pages (their server is not reachable from a test machine), an MPC, and installing the page as an app. The room is made up.
 

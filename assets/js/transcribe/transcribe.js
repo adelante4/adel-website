@@ -1,11 +1,11 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261224e";
-import { buildPeaks, columns } from "./peaks.js?v=20261224e";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261224e";
-import { createEngine } from "./engine.js?v=20261224e";
-import { createYouTube } from "./youtube.js?v=20261224e";
-import { createTimeline } from "./timeline.js?v=20261224e";
-import * as store from "./store.js?v=20261224e";
+import * as C from "./core.js?v=20261224f";
+import { buildPeaks, columns } from "./peaks.js?v=20261224f";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261224f";
+import { createEngine } from "./engine.js?v=20261224f";
+import { createYouTube } from "./youtube.js?v=20261224f";
+import { createTimeline } from "./timeline.js?v=20261224f";
+import * as store from "./store.js?v=20261224f";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -14,7 +14,7 @@ let engine = null, player = null, yt = null;
 let S = C.restore(null), meta = { id: "", kind: "", name: "" };
 let channels = null, peaks = null, version = 0, view = [0, 1], knownDur = 0;
 let wantPlay = false, waiting = null, reps = 0, lastT = 0, soughtAt = 0, playAt = 0, dragging = false;
-let levels = null, hintAt = 0, flash = { m: -1, at: 0 };
+let levels = null, hintAt = 0, flash = { m: -1, at: -1e9 };
 
 const status = (text = "", err = false) => { $("status").textContent = text; $("status").classList.toggle("err", err); };
 const dur = () => (player ? player.dur : 0);
@@ -79,7 +79,7 @@ function tick() {
     if (player.kind === "yt" && performance.now() - playAt > 1500 && !waiting) wantPlay = player.playing;
     if (wantPlay && !waiting) {
       if (active() && !fresh) {
-        if (player.seamless && S.gap === 0) { if (t < lastT - 0.05) onRepeat(); }
+        if (player.seamless && S.gap === 0) { if (C.cameRound(lastT, t, loop())) onRepeat(); }
         else if (C.loopJump(t, loop()) !== null) {
           onRepeat();
           if (S.gap) {
@@ -127,8 +127,10 @@ function keyRects(w, h) {
   return out;
 }
 function hint(t) {
-  if (!S.hint || !channels || player !== engine) { levels = null; if ($("heard").textContent) $("heard").textContent = ""; return; }
+  const named = performance.now() - flash.at < 2500; // the name of a key you pressed stays long enough to read
+  if (!S.hint || !channels || player !== engine) { levels = null; if (!named && $("heard").textContent) $("heard").textContent = ""; return; }
   levels = noteLevels(channels, engine.rate, t * engine.rate, wantPlay ? 8192 : 16384);
+  if (named) return;
   const top = topNotes(levels, 3).map(noteName).join("  ");
   $("heard").textContent = top ? `Strongest: ${top}` : "Silence here";
 }
