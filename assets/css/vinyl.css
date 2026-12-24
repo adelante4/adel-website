@@ -4,6 +4,9 @@
   overflow-x: clip; /* the arm at rest reaches past the edge */
 }
 
+/* The rings stay behind the record, faint enough to read next to. */
+.moire.soft { opacity: 0.2; }
+
 .stage { position: relative; flex: 1 1 440px; width: min(100%, 740px); max-width: 740px; aspect-ratio: 1; }
 .swap, .spin { position: absolute; inset: 0; }
 .spin { animation: spin 12s linear infinite; }
@@ -38,6 +41,7 @@
 .panel h1 { margin: 0; font-size: 22px; }
 .panel p { margin: 0; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.controls[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .spin, .swap.enter { animation: none; }
