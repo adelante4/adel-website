@@ -6,7 +6,7 @@
 //
 // The "Coming soon" entries are placeholders. Replace them with real posts.
 export const posts = [
-  { slug: "jazz-feel", title: "What makes jazz sound like jazz?", date: "Dec 2026", interactive: true },
+  { slug: "twinkle", title: "How to turn Twinkle Twinkle into jazz", date: "Dec 2026", interactive: true },
   { slug: "soon-2", title: "Coming soon", date: "-" },
   { slug: "soon-3", title: "Coming soon", date: "-" },
   { slug: "soon-4", title: "Coming soon", date: "-" },
