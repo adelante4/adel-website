@@ -23,12 +23,15 @@ const root = path.resolve(process.env.SITE ?? path.join(path.dirname(fileURLToPa
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm" };
 /** Each player gets a site of its own, so one can lose the connection while the others play. */
 async function openSite() {
+  const changed = new Map();
   const make = (port) =>
     new Promise((done) => {
       const server = http.createServer((req, res) => {
-        const file = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
+        const name = decodeURIComponent(new URL(req.url, "http://x").pathname);
+        const file = path.join(root, name);
         if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
         res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" });
+        if (changed.has(name)) return res.end(changed.get(name));
         fs.createReadStream(file).pipe(res);
       });
       server.listen(port, "127.0.0.1", () => done(server));
@@ -37,6 +40,10 @@ async function openSite() {
   const { port } = server.address();
   return {
     url: `http://localhost:${port}`,
+    /** Publishes a new version of one file, for this player only. */
+    change(name, edit) {
+      changed.set(name, edit(fs.readFileSync(path.join(root, name), "utf8")));
+    },
     unplug() {
       server.close();
       server.closeAllConnections();
