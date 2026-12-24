@@ -257,3 +257,51 @@ export const solos = [
   ["Miles Davis","Walkin'",18.4],
   ["Clifford Brown","Joy Spring",18.9],
 ];
+
+// Style, share of the first of two eighths (%), how far behind the beat (% of a beat). The middle solo of each style.
+export const drift = [
+  ["Swing", 57.6, 4.6],
+  ["Bebop", 56.2, 6.1],
+  ["Cool", 55.1, 7],
+  ["Hard bop", 53.7, 9.5],
+];
+
+// The styles you can pick. share, late and ride set how the tune is played.
+export const styles = [
+  {
+    id: "neworleans", name: "New Orleans", when: "1920s", share: 57, late: 5, ride: 62,
+    text: "Say it again. They repeat a note about five times as often as bebop players do. Twinkle Twinkle does that too, so it fits right in.",
+    what: "Notes that repeat the one before",
+    max: 10, bars: [["New Orleans", 10, true], ["Swing", 5], ["Bebop", 2]],
+  },
+  {
+    id: "swing", name: "Swing", when: "1930s", share: 58, late: 5, ride: 63,
+    text: "Music for dancing, with short riffs and a bass note on every beat. The swing is the strongest of all the styles here, and still far from the textbook.",
+    what: "One beat, split into two notes",
+    parts: [["Swing", [[58], [42]], true], ["Hard bop", [[54], [46]]], ["Textbook", [[67], [33]]]],
+  },
+  {
+    id: "bebop", name: "Bebop", when: "1940s", share: 56, late: 6, ride: 62,
+    text: "Fill the gaps. The line runs through the chords, and almost every third step is the smallest one there is, the key right next door.",
+    what: "Steps to the key right next door",
+    max: 32, bars: [["Bebop", 31, true], ["Hard bop", 27], ["Swing", 25]],
+  },
+  {
+    id: "hardbop", name: "Hard bop", when: "1950s", share: 54, late: 10, ride: 63,
+    text: "Blues and church come back in. The piano answers like a choir, and the soloist leans back, twice as late as in swing.",
+    what: "How late, as a share of one beat",
+    max: 10, bars: [["Hard bop", 10, true], ["Bebop", 6], ["Swing", 5]],
+  },
+  {
+    id: "modal", name: "Modal", when: "1959", share: 54, late: 9, ride: 63,
+    text: "Stop changing chords. Miles Davis' So What has two chords, and one of them gets 75% of the tune. In bebop you get a new chord about every 3 beats.",
+    what: "So What, one time through",
+    parts: [["So What", [[50, "Dm"], [25, "E\u266dm"], [25, "Dm"]], true]],
+  },
+  {
+    id: "spiritual", name: "Spiritual", when: "1960s", share: 50, late: 0, ride: 50,
+    text: "One low note stays, and everything else moves. On A Love Supreme, Coltrane takes one tiny phrase through all 12 keys. So here the first four notes of Twinkle do the same.",
+    what: "Keys the phrase goes through",
+    max: 100, bars: [["A Love Supreme", 100, true]],
+  },
+];

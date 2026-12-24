@@ -1,5 +1,6 @@
-// The moving parts of the post "twinkle": one tune that turns into jazz in four steps, and one picture for each step.
-import { songs, used, share, solos } from "./twinkle-data.js";
+// The moving parts of the post "twinkle": one tune that turns into jazz in four steps, then into six styles, and the pictures.
+import { songs, used, share, solos, drift, styles } from "./twinkle-data.js";
+import { LINES, makeStyle, place } from "./twinkle-styles.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const RED = "#c22a12";
@@ -18,62 +19,38 @@ function html(name, className = "", text = "") {
 }
 const chartOf = (body, id) => body.querySelector(`${id} [data-el="chart"]`);
 
-// --- The tune: "Twinkle, Twinkle, Little Star" (traditional), in eighths. A number is a note, 0 holds the note before it, null is a rest. ---
+// --- The four steps. Each one keeps what the steps before it changed. ---
 
-const TUNE = {
-  few: [72, 0, 72, 0, 79, 0, 79, 0, 81, 0, 81, 0, 79, 0, 0, 0, 77, 0, 77, 0, 76, 0, 76, 0, 74, 0, 74, 0, 72, 0, 0, 0],
-  many: [72, 71, 72, 76, 79, 78, 79, 83, 81, 80, 81, 84, 79, 80, 79, 75, 77, 76, 77, 74, 76, 79, 76, 73, 74, 75, 74, 73, 72, 71, 72, null],
-};
-// One chord every two beats: name, bass note, the notes above it.
-const CHORDS = {
-  plain: [
-    ["C", 48, [55, 60, 64]], ["C", 48, [55, 60, 64]], ["F", 41, [57, 60, 65]], ["C", 48, [55, 60, 64]],
-    ["F", 41, [57, 60, 65]], ["C", 48, [55, 60, 64]], ["G7", 43, [53, 59, 62]], ["C", 48, [55, 60, 64]],
-  ],
-  jazz: [
-    ["Am9", 45, [55, 59, 64]], ["Em7", 40, [55, 59, 62]], ["F#ø", 42, [57, 60, 64]], ["Fm9", 41, [56, 60, 63]],
-    ["Bb13", 46, [56, 62, 67]], ["A7b9", 45, [55, 58, 61]], ["Ab7", 44, [54, 60, 63]], ["C6", 48, [55, 57, 64]],
-  ],
-};
-const BEATS = 16;
-const BEAT = 60 / 132;
-
-function events(line) {
-  const out = [];
-  line.forEach((midi, i) => {
-    if (midi) out.push({ i, midi, end: i + 1 });
-    else if (midi === 0) out.at(-1).end = i + 1;
-  });
-  return out;
-}
-// Where eighth i falls, in beats.
-const place = (i, now) => Math.floor(i / 2) + (i % 2 ? now.share / 100 : 0) + now.late / 100;
-
-const PLAIN = { chords: "plain", notes: "few", share: 50, late: 0, band: false };
-const JAZZ = { chords: "jazz", notes: "many", share: share.records, late: 7, band: true };
-// Each step keeps what the steps before it changed.
+const PLAIN = { style: "plain", share: 50, late: 0, ride: 50 };
+const CHORDS = { ...PLAIN, style: "chords" };
+const NOTES = { ...PLAIN, style: "notes" };
+const JAZZ = { style: "band", share: share.records, late: 7, ride: 62 };
 const STEPS = {
-  "#tw-chords": [["Plain chords", PLAIN], ["Jazz chords", { ...PLAIN, chords: "jazz" }]],
-  "#tw-notes": [["Few notes", { ...PLAIN, chords: "jazz" }], ["More notes", { ...PLAIN, chords: "jazz", notes: "many" }]],
-  "#tw-swing": [["Straight", { ...JAZZ, share: 50, late: 0 }], ["Records", { ...JAZZ, late: 0 }], ["Textbook", { ...JAZZ, share: share.textbook, late: 0 }]],
+  "#tw-chords": [["Plain chords", PLAIN], ["Jazz chords", CHORDS]],
+  "#tw-notes": [["Few notes", CHORDS], ["More notes", NOTES]],
+  "#tw-swing": [["Straight", { ...JAZZ, share: 50, late: 0, ride: 50 }], ["Records", { ...JAZZ, late: 0 }], ["Textbook", { ...JAZZ, share: share.textbook, late: 0, ride: 67 }]],
   "#tw-late": [["On the beat", { ...JAZZ, late: 0 }], ["Records", JAZZ], ["Too late", { ...JAZZ, late: 25 }]],
-  "#tw-all": [["Twinkle", PLAIN], ["Jazz", JAZZ]],
 };
 
 // --- Sound ---
 
 let ctx = null;
-let sounds = null;
 let stopOther = null;
 const audio = new URL("../assets/audio/", import.meta.url);
-async function load() {
-  const get = async (path) => ctx.decodeAudioData(await (await fetch(new URL(path, audio))).arrayBuffer());
-  const inst = async (name) => {
-    const man = await (await fetch(new URL(`inst/${name}/manifest.json`, audio))).json();
-    return Promise.all(man.notes.map(async (n) => ({ midi: n.midi, buffer: await get(`inst/${name}/${n.file}`) })));
-  };
-  const [piano, bass, ride, foot] = await Promise.all([inst("upright"), inst("doublebass"), get("kits/bebop/ride-1-1.mp3"), get("kits/bebop/foot-1-1.mp3")]);
-  return { piano, bass, ride, foot };
+const files = new Map();
+const once = (key, make) => {
+  if (!files.has(key)) files.set(key, make());
+  return files.get(key);
+};
+const get = (path) => once(path, async () => ctx.decodeAudioData(await (await fetch(new URL(path, audio))).arrayBuffer()));
+// Loads what a tune needs: a list of notes for an instrument, one buffer for a drum.
+async function load(names) {
+  const list = await Promise.all(names.map(async (name) => {
+    if (name.includes("/")) return [name, await get(`kits/${name}`)];
+    const man = await once(name, async () => (await fetch(new URL(`inst/${name}/manifest.json`, audio))).json());
+    return [name, await Promise.all(man.notes.map(async (n) => ({ midi: n.midi, buffer: await get(`inst/${name}/${n.file}`) })))];
+  }));
+  return Object.fromEntries(list);
 }
 function hit(out, buffer, when, gain, rate = 1, seconds = null) {
   const src = ctx.createBufferSource();
@@ -94,8 +71,9 @@ function note(out, set, midi, when, seconds, gain) {
   hit(out, best.buffer, when, gain, 2 ** ((midi - best.midi) / 12), seconds);
 }
 
-function player(root, options) {
-  let now = options[0][1];
+function player(root, options, onPick = null) {
+  let now = null;
+  let tune = null;
   const row = html("div", "tw-row");
   const button = html("button", "btn", "Play");
   button.type = "button";
@@ -106,30 +84,36 @@ function player(root, options) {
   root.append(row);
 
   const W = 720;
-  const X = (beat) => 4 + (beat * (W - 8)) / BEATS;
+  const X = (beat) => 4 + (beat * (W - 8)) / tune.beats;
   const s = svg("svg", { viewBox: `0 0 ${W} 232`, role: "img", "aria-label": "The melody as a row of notes with the chords under it" }, root);
   const notes = svg("g", {}, s);
-  const cells = CHORDS.plain.map((_, i) => {
-    const g = svg("g", { class: "tw-chord" }, s);
-    svg("rect", { x: X(i * 2) + 3, y: 164, width: X(2) - X(0) - 6, height: 60 }, g);
-    return { g, t: svg("text", { x: X(i * 2 + 1), y: 202, "text-anchor": "middle" }, g) };
-  });
+  const cells = svg("g", {}, s);
   const head = svg("line", { class: "tw-head", x1: 0, x2: 0, y1: 0, y2: 232 }, s);
-  const tune = new Set(TUNE.few.flatMap((m, i) => (m ? [i] : [])));
   function draw() {
-    notes.replaceChildren(...events(TUNE[now.notes]).map(({ i, midi, end }) => {
-      const x = X(place(i, now));
+    const lead = tune.events.filter((e) => e.lead);
+    const high = Math.max(84, ...lead.map((e) => e.midi));
+    const low = Math.min(71, ...lead.map((e) => e.midi));
+    const step = 130 / (high - low);
+    notes.replaceChildren(...lead.map((e) => {
+      const x = X(place(e.at, now.share) + now.late / 100);
+      const end = X(Math.min(tune.beats, place(e.at + e.len, now.share) + now.late / 100));
       // Red is a note that is not in the nursery rhyme.
-      return svg("rect", { class: `tw-note${tune.has(i) && TUNE.few[i] === midi ? "" : " jazz"}`, x: x + 1.5, y: 134 - (midi - 71) * 10, width: X(place(end, now)) - x - 3, height: 15, rx: 7 });
+      return svg("rect", { class: `tw-note${LINES.plain[e.at] === e.midi ? "" : " jazz"}`, x: x + 1.5, y: 4 + (high - e.midi) * step, width: Math.max(4, end - x - 3), height: 15, rx: 7 });
     }));
-    CHORDS[now.chords].forEach(([name], i) => {
-      cells[i].t.textContent = name;
-      cells[i].g.classList.toggle("home", name.startsWith("C"));
-    });
+    let at = 0;
+    cells.replaceChildren(...tune.chords.map(([name, beats, home]) => {
+      const g = svg("g", { class: `tw-chord${home ? " home" : ""}` });
+      svg("rect", { x: X(at) + 3, y: 164, width: X(beats) - X(0) - 6, height: 60 }, g);
+      svg("text", { x: X(at + beats / 2), y: 202, "text-anchor": "middle" }, g, name);
+      at += beats;
+      return g;
+    }));
   }
 
   let run = null;
+  let turn = 0;
   function stop() {
+    turn++;
     if (!run) return;
     clearInterval(run.timer);
     cancelAnimationFrame(run.frame);
@@ -139,78 +123,83 @@ function player(root, options) {
     head.style.opacity = 0;
     button.textContent = "Play";
   }
-  function beat(out, b, when) {
-    const chord = CHORDS[now.chords][Math.floor(b / 2)];
-    const next = CHORDS[now.chords][(Math.floor(b / 2) + 1) % 8];
-    if (b % 2 === 0) for (const t of chord[2]) note(out, sounds.piano, t, when, BEAT * (now.band ? 0.9 : 1.9), now.band ? 0.18 : 0.28);
-    if (now.band) {
-      // The bass walks: the root, then a half step above the next root.
-      note(out, sounds.bass, b % 2 ? next[1] + 1 : chord[1], when, BEAT * 0.9, 0.7);
-      hit(out, sounds.ride, when, b % 2 ? 0.45 : 0.36);
-      if (b % 2) {
-        hit(out, sounds.foot, when, 0.35);
-        hit(out, sounds.ride, when + (BEAT * now.share) / 100, 0.25);
-      }
-    } else if (b % 2 === 0) note(out, sounds.piano, chord[1], when, BEAT * 1.9, 0.45);
-    for (const { i, midi, end } of events(TUNE[now.notes])) {
-      if (Math.floor(i / 2) !== b) continue;
-      note(out, sounds.piano, midi, when + (place(i, now) - b) * BEAT, (place(end, now) - place(i, now)) * BEAT * 0.95, 0.8);
+  function beat(out, sounds, b, when) {
+    const length = 60 / tune.bpm;
+    for (const e of tune.events) {
+      if (Math.floor(e.at / 2) !== b) continue;
+      const split = e.lead ? now.share : now.ride;
+      const at = place(e.at, split);
+      const t = when + (at - b + (e.lead ? now.late / 100 : 0)) * length;
+      if (e.midi) note(out, sounds[e.sound], e.midi, t, (place(e.at + e.len, split) - at) * length * 0.95, e.gain);
+      else hit(out, sounds[e.sound], t, e.gain);
     }
   }
-  function start() {
+  function start(sounds) {
     stopOther?.();
     const out = ctx.createGain();
     out.gain.value = 0.65;
     out.connect(ctx.destination);
-    const t0 = ctx.currentTime + 0.12;
-    const me = { out, next: 0, timer: 0, frame: 0 };
+    const me = { out, sounds, next: 0, at: ctx.currentTime + 0.12, marks: [], timer: 0, frame: 0 };
     run = me;
     stopOther = stop;
-    // One beat is planned at a time, so a switch is heard on the next beat. The tune loops until Stop.
+    // One beat is planned at a time, so a switch between two versions of a step is heard on the next beat. The tune loops until Stop.
     me.timer = setInterval(() => {
-      while (t0 + me.next * BEAT < ctx.currentTime + 0.12) {
-        beat(out, me.next % BEATS, t0 + me.next * BEAT);
+      while (me.at < ctx.currentTime + 0.12) {
+        const b = me.next % tune.beats;
+        beat(out, me.sounds, b, me.at);
+        me.marks.push([me.at, b]);
+        me.at += 60 / tune.bpm;
         me.next++;
       }
     }, 30);
     const move = () => {
-      const at = Math.max(0, (ctx.currentTime - t0) / BEAT) % BEATS;
-      head.setAttribute("transform", `translate(${X(at)} 0)`);
-      head.style.opacity = 1;
+      while (me.marks.length > 1 && me.marks[1][0] <= ctx.currentTime) me.marks.shift();
+      if (me.marks.length) {
+        const [t, b] = me.marks[0];
+        head.setAttribute("transform", `translate(${X(b + Math.min(1, Math.max(0, ((ctx.currentTime - t) * tune.bpm) / 60)))} 0)`);
+        head.style.opacity = 1;
+      }
       me.frame = requestAnimationFrame(move);
     };
     move();
     button.textContent = "Stop";
   }
   async function play() {
-    button.disabled = true;
+    const mine = ++turn;
+    button.textContent = "Stop";
     try {
       ctx ??= new AudioContext();
       await ctx.resume();
-      sounds ??= await load();
-      if (!run) start();
+      const sounds = await load([...new Set(tune.events.map((e) => e.sound))]);
+      if (mine === turn) start(sounds);
     } catch {
-      button.textContent = "No sound";
+      if (mine === turn) button.textContent = "No sound";
     }
-    button.disabled = false;
   }
-  button.addEventListener("click", () => (run ? stop() : play()));
+  button.addEventListener("click", () => (button.textContent === "Stop" ? (stop(), (button.textContent = "Play")) : play()));
   const buttons = options.map(([name, set]) => {
     const b = html("button", "", name);
     b.type = "button";
     b.addEventListener("click", () => {
+      const before = tune;
       pick(set);
-      if (!run && !button.disabled) play();
+      // Another band starts from the top. The same band goes on.
+      if (run && before !== tune) stop();
+      if (!run) play();
     });
     return b;
   });
+  const made = new Map();
   function pick(set) {
     now = set;
+    if (!made.has(set.style)) made.set(set.style, makeStyle(set.style));
+    tune = made.get(set.style);
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i][1] === set)));
     draw();
+    onPick?.(set);
   }
   group.append(...buttons);
-  pick(now);
+  pick(options[0][1]);
 }
 
 // --- Pictures ---
@@ -252,17 +241,7 @@ function keys(lit, colour) {
 }
 
 function beats(holder) {
-  for (const [name, v] of [["Straight", share.straight], ["Real solos", share.records], ["Textbook", share.textbook]]) {
-    const row = html("div", `tw-beat${v === share.records ? " jazz" : ""}`);
-    const bar = html("div");
-    for (const part of [v, 100 - v]) {
-      const i = html("i", "", `${part}%`);
-      i.style.flex = `${part} 1 0`;
-      bar.append(i);
-    }
-    row.append(html("span", "", name), bar);
-    holder.append(row);
-  }
+  for (const [name, v] of [["Straight", share.straight], ["Real solos", share.records], ["Textbook", share.textbook]]) holder.append(split(name, [[v], [100 - v]], v === share.records));
 }
 
 // Every solo as a dot, left or right of the beat.
@@ -320,6 +299,77 @@ function dots(root) {
   new ResizeObserver(() => { if (Math.abs(holder.clientWidth - width) > 2) build(); }).observe(holder);
 }
 
+// --- Styles ---
+
+// One row: a name and a bar cut into parts, each with its percentage.
+function split(name, parts, hot) {
+  const row = html("div", `tw-beat${hot ? " jazz" : ""}`);
+  const bar = html("div");
+  for (const [v, label] of parts) {
+    // A part with the same name as the first one gets its colour.
+    const i = html("i", label && label === parts[0][1] ? "same" : "", `${v}%`);
+    if (label) i.append(html("small", "", label));
+    i.style.flex = `${v} 1 0`;
+    bar.append(i);
+  }
+  row.append(html("span", "", name), bar);
+  return row;
+}
+// One row: a name and a bar with its percentage next to it.
+function meter(name, v, max, hot) {
+  const row = html("div", `tw-meter${hot ? " jazz" : ""}`);
+  const track = html("div");
+  const bar = html("i");
+  bar.style.width = `${(v / max) * 80}%`;
+  track.append(bar, html("b", "", `${v}%`));
+  row.append(html("span", "", name), track);
+  return row;
+}
+
+function stylePicker(body) {
+  const card = body.querySelector("#tw-card");
+  const show = ({ id }) => {
+    const st = styles.find((x) => x.id === id);
+    const top = html("p", "tw-when", st.when);
+    const text = html("p", "", st.text);
+    const chart = html("div");
+    if (st.parts) for (const [name, parts, hot] of st.parts) chart.append(split(name, parts, hot));
+    if (st.bars) for (const [name, v, hot] of st.bars) chart.append(meter(name, v, st.max, hot));
+    card.replaceChildren(top, text, chart);
+    if (st.what) card.append(html("p", "tw-what", st.what));
+  };
+  player(body.querySelector("#tw-styles"), styles.map((st) => [st.name, { style: st.id, id: st.id, share: st.share, late: st.late, ride: st.ride }]), show);
+}
+
+// Four styles on one map: how late, and how long the first note is.
+function map(root) {
+  const holder = root.querySelector('[data-el="chart"]');
+  let width = 0;
+  function build() {
+    width = holder.clientWidth;
+    const W = Math.max(240, Math.round(width));
+    const small = W < 480;
+    const H = small ? 300 : 380;
+    const left = 12;
+    const X = (late) => left + 8 + ((late - 3) / (small ? 10.5 : 9)) * (W - left - 20);
+    const Y = (v) => 46 + ((58.6 - v) / 6) * (H - 90);
+    const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": drift.map(([n, f, l]) => `${n}: first note ${f}%, ${l}% late`).join(". ") });
+    svg("path", { d: `M${left} 30V${H - 34}H${W}`, fill: "none", stroke: "#111", "stroke-width": 1.5 }, s);
+    svg("text", { x: 0, y: 16, "font-size": 12 }, s, "\u2191 more swing");
+    svg("text", { x: W, y: H - 12, "font-size": 12, "text-anchor": "end" }, s, "later \u2192");
+    svg("path", { d: `M${drift.map(([, f, l]) => `${X(l)} ${Y(f)}`).join("L")}`, fill: "none", stroke: "#111", "stroke-width": 1.5, "stroke-dasharray": "3 5" }, s);
+    for (const [name, first, late] of drift) {
+      const hot = name === "Hard bop" || name === "Swing";
+      svg("circle", { cx: X(late), cy: Y(first), r: hot ? 11 : 7, fill: hot ? "#ff3b1f" : "#8a8a86" }, s);
+      svg("text", { x: X(late) + 14, y: Y(first) - (small ? 21 : 24), "font-size": small ? 13 : 16, "font-weight": 700 }, s, name);
+      svg("text", { x: X(late) + 14, y: Y(first) - 7, "font-size": small ? 11 : 13 }, s, `${Math.round(first)}%, ${Math.round(late)}% late`);
+    }
+    holder.replaceChildren(s);
+  }
+  build();
+  new ResizeObserver(() => { if (Math.abs(holder.clientWidth - width) > 2) build(); }).observe(holder);
+}
+
 export function mount(body) {
   for (const [id, options] of Object.entries(STEPS)) player(body.querySelector(id), options);
   two(chartOf(body, "#tw-home"), songs.map((song) => ({
@@ -334,4 +384,6 @@ export function mount(body) {
   ]);
   beats(chartOf(body, "#tw-beat"));
   dots(body.querySelector("#tw-dots"));
+  stylePicker(body);
+  map(body.querySelector("#tw-map"));
 }
