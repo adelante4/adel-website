@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fmt, youtubeId, setPoint, loopJump, playFrom, snapRate, stepRate, neighbour, markLoop, loopView, clampView, zoomAt, followView,
-  markPoint, addBar, scaleLoop, shiftLoop, snapTime, trainerRate, tempoOf, pitchText, notesText, restore, DEFAULTS } from "../assets/js/transcribe/core.js";
+  markPoint, addBar, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, tempoOf, pitchText, notesText, restore, DEFAULTS } from "../assets/js/transcribe/core.js";
 import { buildPeaks, columns } from "../assets/js/transcribe/peaks.js";
 import { noteLevels, topNotes, noteName } from "../assets/js/transcribe/spectrum.js";
 
@@ -172,4 +172,11 @@ test("a broken saved session falls back to the defaults", () => {
   const s = restore({ a: "x", marks: [{ t: 3, label: "A" }, null, { t: NaN }] }, { b: 8 });
   assert.equal(s.a, 0); assert.equal(s.b, 8);
   assert.deepEqual(s.marks, [{ id: 1, t: 3, label: "A", note: "" }]);
+});
+
+test("a loop has come round when the time falls back by most of the loop", () => {
+  const loop = { a: 2, b: 4 };
+  assert.equal(cameRound(3.99, 2.01, loop), true);
+  assert.equal(cameRound(2.01, 1.9, loop), false); // a step back when the speed changes
+  assert.equal(cameRound(3, 3.02, loop), false);
 });
