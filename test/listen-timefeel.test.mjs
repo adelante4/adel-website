@@ -175,3 +175,103 @@ test("timefeel line: too few notes say nothing", () => {
   const L = analyzeTiming(notes.slice(0, 20), ctx).line;
   assert.equal(L.enough, false);
 });
+
+/**
+ * Takes where every note knows what it was meant to be. Phrases of three bars and a bar of rest, some notes left
+ * out. `lean` and the placements are in ms; `triplets` is the share of beats played as eighth-note triplets.
+ */
+function meant({ shape = "arc", lean = 0, bpm = 140, feel = 2 / 3, own = feel, downLate = 0, upLate = 0, spread = 8, triplets = 0, seed = 1 }) {
+  const r = mulberry32(seed);
+  const ms = 60000 / bpm;
+  const notes = [];
+  for (let bar = 1; bar <= 48; bar++) {
+    if (bar % 4 === 0) continue;
+    for (let b = 0; b < 4; b++) {
+      const whole = bar * 4 + b;
+      const beat = r() < triplets ? [["down", 0], ["other", 1 / 3], ["up", 2 / 3]] : [["down", 0], ["up", own]];
+      for (const [kind, f] of beat) {
+        if (r() < 0.12) continue;
+        const x = (((bar - 1) % 4) * 4 + b + f) / 11.7;
+        const s = lean * (shape === "arc" ? Math.sin(Math.PI * x) : x);
+        const late = kind === "down" ? downLate : kind === "up" ? upLate : 0;
+        notes.push({ beat: whole + f + (late + s + gauss(r) * spread) / ms, kind, whole });
+      }
+    }
+  }
+  return { notes, ctx: { beats: 4, feel, msPerBeat: () => ms, practice, bpmAt: () => bpm } };
+}
+
+/** The share of notes that are read as something else than they were meant to be. */
+function misread({ notes, ctx }) {
+  const read = new Map(analyzeTiming(notes, ctx).points.map((p) => [p.beat, p]));
+  const wrong = notes.filter((n) => {
+    const p = read.get(n.beat);
+    return n.kind === "other" ? p : !p || p.kind !== n.kind || p.bar * 4 + p.slot !== n.whole;
+  });
+  return wrong.length / notes.length;
+}
+
+test("timefeel reading: notes in wide leans keep their place, at every tempo", () => {
+  for (const bpm of [90, 120, 140, 180, 220]) {
+    for (const feel of [2 / 3, 0.5]) {
+      for (const shape of ["arc", "ramp"]) {
+        for (const share of [0.15, 0.2, 0.25, -0.2]) {
+          let sum = 0;
+          for (let seed = 1; seed <= 10; seed++) {
+            const m = misread(meant({ shape, lean: (share * 60000) / bpm, bpm, feel, seed }));
+            assert.ok(m < 0.06, `${bpm} BPM, feel ${feel.toFixed(2)}, ${shape} of ${share} beat, seed ${seed}: ${(m * 100).toFixed(1)}% misread`);
+            sum += m;
+          }
+          assert.ok(sum / 10 < 0.02, `${bpm} BPM, feel ${feel.toFixed(2)}, ${shape} of ${share} beat: ${(sum * 10).toFixed(1)}% misread`);
+        }
+      }
+    }
+  }
+});
+
+test("timefeel reading: an offbeat 90 ms late at 140 is an offbeat, not the next downbeat", () => {
+  const { notes, ctx } = meant({ lean: 100, seed: 5 });
+  const late = notes.filter((n) => n.kind === "up" && (n.beat - n.whole - 2 / 3) * ctx.msPerBeat() > 85);
+  assert.ok(late.length > 20, `${late.length} such notes`);
+  const read = new Map(analyzeTiming(notes, ctx).points.map((p) => [p.beat, p]));
+  for (const n of late) {
+    const p = read.get(n.beat);
+    assert.ok(p && p.kind === "up" && p.ms > 85, `beat ${n.beat.toFixed(2)}: ${p && p.kind} ${p && p.ms.toFixed(0)} ms`);
+  }
+});
+
+test("timefeel reading: straight, swung, laid-back and triplet playing is read as it was meant", () => {
+  const takes = {
+    swung: {},
+    straight: { feel: 0.5 },
+    "straight eighths over a swinging band": { own: 0.5 },
+    "late downbeats, locked offbeats": { downLate: 28, upLate: 2 },
+    "everything late": { downLate: 30, upLate: 30 },
+    "everything early": { downLate: -25, upLate: -25 },
+    triplets: { triplets: 0.4 },
+  };
+  for (const [name, take] of Object.entries(takes)) {
+    for (const bpm of [90, 140, 180]) {
+      let sum = 0;
+      for (let seed = 1; seed <= 10; seed++) sum += misread(meant({ ...take, bpm, seed }));
+      assert.ok(sum / 10 < 0.01, `${name} at ${bpm}: ${(sum * 10).toFixed(1)}% misread`);
+    }
+  }
+});
+
+test("timefeel line: a wide lean gives the size of the lean, the control and the swing that were played", () => {
+  for (const bpm of [100, 140, 200]) {
+    for (let seed = 1; seed <= 5; seed++) {
+      const lean = (0.22 * 60000) / bpm;
+      const t = analyzeTiming(...Object.values(meant({ lean, bpm, seed })));
+      const L = t.line;
+      assert.ok(L.leans >= 9 && L.slides <= 3, `${bpm}: ${L.leans} leans, ${L.slides} slides`);
+      assert.ok(Math.abs(L.leanMs - lean) < 0.15 * lean, `${bpm}: lean ${L.leanMs.toFixed(0)} of ${lean.toFixed(0)}`);
+      assert.ok(Math.abs(L.control.sd - 8) < 2.5, `${bpm}: control ${L.control.sd.toFixed(1)}`);
+      assert.ok(Math.abs(L.home.down.mean) < 10, `${bpm}: home ${L.home.down.mean.toFixed(1)}`);
+      assert.ok(Math.abs(t.swing.ratio - 2) < 0.15, `${bpm}: swing ${t.swing.ratio.toFixed(2)}`);
+      const slide = analyzeTiming(...Object.values(meant({ shape: "ramp", lean, bpm, seed }))).line;
+      assert.ok(slide.slides >= 10 && slide.leans <= 1, `${bpm}: ${slide.leans} leans, ${slide.slides} slides`);
+    }
+  }
+});
