@@ -38,6 +38,7 @@ Setup steps are in `worker/README.md`. Until `assets/js/config.js` has the Worke
 
 1. Add an entry to `assets/js/posts.js` (newest first).
 2. Create `posts/<slug>.html` with the post content as an HTML fragment (no `<html>` or `<body>`).
+3. For a post with moving parts, set `interactive: true` and add `posts/<slug>.css` and `posts/<slug>.js`. The script exports `mount(body)`.
 
 Every three posts make a new vinyl.
 
