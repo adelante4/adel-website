@@ -37,6 +37,7 @@
 .panel h1 { margin: 0; font-size: 22px; }
 .panel p { margin: 0; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.controls[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .spin, .swap.enter { animation: none; }

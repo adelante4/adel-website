@@ -18,6 +18,8 @@ const labelNo = document.getElementById("label-no");
 
 const totalPages = Math.max(1, Math.ceil(posts.length / PER_VINYL));
 let page = 0;
+// With one vinyl there is nothing to change.
+for (const id of ["controls", "older"]) document.getElementById(id).hidden = totalPages === 1;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
