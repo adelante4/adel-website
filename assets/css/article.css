@@ -7,4 +7,13 @@
 .article a { text-decoration: underline; }
 .article img, .article pre { max-width: 100%; }
 .article pre { overflow-x: auto; padding: 16px; background: #e6e6e2; font-size: 13px; }
-@media (max-width: 640px) { .article-page { padding: 72px 16px 40px 56px; } .article { padding: 20px; } }
+/* A post is for reading: the rings are faint and stand still. */
+.moire.soft { opacity: 0.1; }
+.moire i:last-child { animation: none; }
+/* On a phone the rings go away, the name moves on top and the text gets the full width. */
+@media (max-width: 640px) {
+  .moire { display: none; }
+  .name-tab { left: 12px; top: 8px; padding: 12px 8px; writing-mode: horizontal-tb; transform: none; }
+  .article-page { padding: 56px 0 40px; }
+  .article { padding: 12px 20px; font-size: 16px; }
+}

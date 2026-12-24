@@ -3,6 +3,9 @@
   gap: 40px; padding: 56px 32px 56px 80px;
 }
 
+/* The rings stay behind the record, faint enough to read next to. */
+.moire.soft { opacity: 0.2; }
+
 .stage { position: relative; flex: 1 1 440px; width: min(100%, 740px); max-width: 740px; aspect-ratio: 1; }
 .swap, .spin { position: absolute; inset: 0; }
 .spin { animation: spin 12s linear infinite; }
