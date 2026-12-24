@@ -1,17 +1,17 @@
 // The Listen section: microphone on, notes timed against the band while you play, a report when you stop.
 // Browser side. The hearing is in ear.js, the numbers in timefeel.js, the reading of them in coach.js.
-import { createEar } from "./ear.js?v=20261224c";
-import { openMic } from "./mic.js?v=20261224c";
-import { probeSignal } from "./latency.js?v=20261224c";
-import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261224c";
-import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261224c";
-import { analyzeHarmony, inside } from "./harmonymap.js?v=20261224c";
-import { findLicks } from "./licks.js?v=20261224c";
-import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261224c";
-import { phraseFrom } from "./places.js?v=20261224c";
-import { onGrid } from "./lickchords.js?v=20261224c";
-import { noteName } from "./analysis.js?v=20261224c";
-import { bandFeel } from "./groove.js?v=20261224c";
+import { createEar } from "./ear.js?v=20261224d";
+import { openMic } from "./mic.js?v=20261224d";
+import { probeSignal } from "./latency.js?v=20261224d";
+import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261224d";
+import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261224d";
+import { analyzeHarmony, inside } from "./harmonymap.js?v=20261224d";
+import { findLicks } from "./licks.js?v=20261224d";
+import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261224d";
+import { phraseFrom } from "./places.js?v=20261224d";
+import { onGrid } from "./lickchords.js?v=20261224d";
+import { noteName } from "./analysis.js?v=20261224d";
+import { bandFeel } from "./groove.js?v=20261224d";
 
 const CAL = "adelListenDelay";
 const TAKES = "adelListenTakes";
@@ -111,6 +111,9 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     return { seconds: audio.outputLatency() + (mic ? mic.inputLatency : 0), source: "estimate" };
   }
 
+  /** Seconds from the time of a beat to its sound in the microphone. The round trip starts where the sound leaves the page. */
+  const lag = () => roundTrip().seconds + audio.chainDelay;
+
   function showDelay() {
     const rt = roundTrip();
     const ms = Math.round(rt.seconds * 1000);
@@ -166,11 +169,12 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     }
     if (!taking) return;
     const rt = roundTrip();
+    const late = lag();
     const st = ear.state;
     for (const n of found) {
       // With speakers, the first second after the band is found is still being learned: leave it out.
       if (st.mode === "speakers" && st.lockedAt !== null && n.t < st.lockedAt + 1) continue;
-      const beat = transport.beatAt(n.t - rt.seconds);
+      const beat = transport.beatAt(n.t - late);
       if (!(beat >= 0)) continue;
       notes.push({ beat, level: n.level, midi: n.midi, precise: n.precise, t: n.t, known: rt.source !== "estimate" });
       onNote({ beat, midi: n.midi });
@@ -754,7 +758,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
       practice: state.practice,
     };
     const t = analyzeTiming(notes, ctx);
-    const p = analyzePacing(notes, { beats, countIn: state.practice.countIn, totalBeats: Math.max(last, transport.beatAt(audio.ctx.currentTime - rt.seconds)) });
+    const p = analyzePacing(notes, { beats, countIn: state.practice.countIn, totalBeats: Math.max(last, transport.beatAt(audio.ctx.currentTime - lag())) });
     const c = coach(t, p, { bpm, beats, calibrated: rt.source !== "estimate", form: state.harmony.form, countIn: state.practice.countIn });
     if (c.enough) {
       const takes = load(TAKES, []);
@@ -839,7 +843,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     piece(from, to) {
       if (!heard.length || !transport.running) return null;
       const { sampleRate: rate } = audio.ctx;
-      const back = roundTrip().seconds;
+      const back = lag();
       const a = Math.max(heard[0].at, Math.round((transport.timeOf(from) + back) * rate));
       const end = heard[heard.length - 1];
       const b = Math.min(end.at + end.x.length, Math.round((transport.timeOf(to) + back) * rate));

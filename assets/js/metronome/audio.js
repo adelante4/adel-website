@@ -26,9 +26,9 @@ const SOUNDS = {
 };
 
 // Recorded hits (Versilian Community Sample Library, CC0). Each voice has three files.
-import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20261224c";
-import { createSampler } from "./sampler.js?v=20261224c";
-import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20261224c";
+import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20261224d";
+import { createSampler } from "./sampler.js?v=20261224d";
+import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20261224d";
 
 const SYNTH_KEYS = new Set(["rhodes", "organ", "pad", "juno", "drone", "glass", "supersaw"]);
 // Bass bus voicing; the makeup keeps the level where the per-sound trims were measured.
@@ -40,10 +40,47 @@ const FILE = { woodblock: "wood", claves: "claves", log: "log", frame: "frame", 
 const KINDS = ["accent", "beat", "sub"];
 const SAMPLE_DIR = new URL("../../audio/clicks/", import.meta.url);
 
+/**
+ * The last two nodes before the speakers: a compressor, then a fast limiter that keeps a full band from clipping.
+ * Each one holds the sound back for a few ms, so it can see a peak before it comes.
+ */
+function masterChain(ctx) {
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.15;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -3;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.001;
+  limiter.release.value = 0.08;
+  comp.connect(limiter);
+  return { comp, limiter };
+}
+
+/** Seconds that masterChain holds the sound back: one tick is sent through it, in memory. */
+async function measureChain(rate) {
+  const ctx = new OfflineAudioContext(1, Math.round(rate * 0.1), rate);
+  const { comp, limiter } = masterChain(ctx);
+  const tick = ctx.createBufferSource();
+  tick.buffer = ctx.createBuffer(1, 1, rate);
+  tick.buffer.getChannelData(0)[0] = 0.05;
+  tick.connect(comp);
+  limiter.connect(ctx.destination);
+  tick.start();
+  const x = (await ctx.startRendering()).getChannelData(0);
+  let at = 0;
+  for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > Math.abs(x[at])) at = i;
+  return at / rate;
+}
+
 /** @param {{context?: BaseAudioContext}} [options] pass an OfflineAudioContext to render to memory instead of playing */
 export function createAudio(options = {}) {
   let ctx = null;
   let master = null;
+  let chainDelay = 0.012; // seconds from the time of a sound to when it leaves `output`; measured below
   let output = null; // the last node before the speakers: what a listener compares the microphone with
   let recording = false;
   let reverbIn = null;
@@ -115,23 +152,12 @@ export function createAudio(options = {}) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) throw new Error("This browser has no Web Audio.");
       ctx = new AC({ latencyHint: "interactive" });
+      measureChain(ctx.sampleRate).then((s) => (chainDelay = s), () => {});
     }
     master = ctx.createGain();
     master.gain.value = 0.8;
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.15;
-    // A fast limiter after the compressor keeps a full band from clipping.
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -3;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.001;
-    limiter.release.value = 0.08;
+    const { comp, limiter } = masterChain(ctx);
     master.connect(comp);
-    comp.connect(limiter);
     limiter.connect(ctx.destination);
     output = limiter;
     // A small room shared by the piano and the drums.
@@ -183,7 +209,11 @@ export function createAudio(options = {}) {
       ensure();
       return load(sound);
     },
-    /** Seconds between a sound being scheduled and reaching the speakers, as the browser reports it. */
+    /** Seconds between the time a sound is given and when it leaves `output`. The beat is heard this much late. */
+    get chainDelay() {
+      return chainDelay;
+    },
+    /** Seconds between a sound leaving `output` and reaching the speakers, as the browser reports it. */
     outputLatency() {
       return ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
     },

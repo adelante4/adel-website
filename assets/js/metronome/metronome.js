@@ -5,33 +5,33 @@
 // transport. Most changes are read by the click generator on its next pull, so they take
 // effect within a fraction of a second. A tempo change calls retempo() so the beat does not
 // jump; a change to the bar structure restarts the run so the bar count stays honest.
-import { createAudio } from "./audio.js?v=20261224c";
-import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20261224c";
-import { barPlays } from "./overlay.js?v=20261224c";
-import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20261224c";
-import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20261224c";
-import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20261224c";
-import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20261224c";
-import { COMP_STYLES } from "./comping.js?v=20261224c";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261224c";
-import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20261224c";
-import { KEYS, BASSES, KITS } from "./instruments.js?v=20261224c";
-import { BAND_STYLES } from "./bands.js?v=20261224c";
-import * as edits from "./edits.js?v=20261224c";
-import { formPosition, ladderStep } from "./position.js?v=20261224c";
-import { createTuneView } from "./tune.js?v=20261224c";
-import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20261224c";
-import { initRooms } from "./rooms.js?v=20261224c";
-import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20261224c";
-import { initExport } from "./export.js?v=20261224c";
-import { initListen } from "./listen.js?v=20261224c";
-import { createLinePlayer } from "./lineplayer.js?v=20261224c";
-import { initLickRoom } from "./lickroom.js?v=20261224c";
-import { initSitDrill } from "./sitview.js?v=20261224c";
-import { initFormGame } from "./formgameview.js?v=20261224c";
-import { TOP_100 } from "./top100.js?v=20261224c";
-import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20261224c";
-import { MAX_FORM_BARS } from "./share.js?v=20261224c";
+import { createAudio } from "./audio.js?v=20261224d";
+import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20261224d";
+import { barPlays } from "./overlay.js?v=20261224d";
+import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20261224d";
+import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20261224d";
+import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20261224d";
+import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20261224d";
+import { COMP_STYLES } from "./comping.js?v=20261224d";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261224d";
+import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20261224d";
+import { KEYS, BASSES, KITS } from "./instruments.js?v=20261224d";
+import { BAND_STYLES } from "./bands.js?v=20261224d";
+import * as edits from "./edits.js?v=20261224d";
+import { formPosition, ladderStep } from "./position.js?v=20261224d";
+import { createTuneView } from "./tune.js?v=20261224d";
+import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20261224d";
+import { initRooms } from "./rooms.js?v=20261224d";
+import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20261224d";
+import { initExport } from "./export.js?v=20261224d";
+import { initListen } from "./listen.js?v=20261224d";
+import { createLinePlayer } from "./lineplayer.js?v=20261224d";
+import { initLickRoom } from "./lickroom.js?v=20261224d";
+import { initSitDrill } from "./sitview.js?v=20261224d";
+import { initFormGame } from "./formgameview.js?v=20261224d";
+import { TOP_100 } from "./top100.js?v=20261224d";
+import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20261224d";
+import { MAX_FORM_BARS } from "./share.js?v=20261224d";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "adelMetronome";
@@ -109,7 +109,7 @@ async function start() {
 }
 
 /** The beat you hear now. */
-const beatNow = () => transport.beatAt(audio.ctx.currentTime - audio.outputLatency());
+const beatNow = () => transport.beatAt(audio.ctx.currentTime - audio.outputLatency() - audio.chainDelay);
 
 function stop() {
   if (!transport.running) return;
