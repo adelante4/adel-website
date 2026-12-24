@@ -62,6 +62,7 @@
 .tw-more summary { min-height: 44px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
 
 @media (max-width: 640px) {
+  .tw-key, .tw-fig figcaption, .tw-card .tw-what { font-size: 14px; }
   .tw-play { margin-inline: -20px; padding: 16px; }
   .tw-switch { width: 100%; }
   .tw-switch button { flex: 1; padding: 8px 6px; font-size: 12px; }
