@@ -1,5 +1,5 @@
 // The form game: the chart is hidden, the band plays, and you tap at the start of each section. Pure code.
-import { detectForm } from "./sections.js?v=20261223a";
+import { detectForm } from "./sections.js?v=20261224a";
 
 /** Two choruses are enough to know if you hear the form. A short form plays more often. */
 export const chorusesFor = (bars) => (bars >= 24 ? 2 : bars >= 12 ? 3 : 4);
