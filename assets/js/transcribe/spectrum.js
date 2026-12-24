@@ -1,6 +1,6 @@
 // The note hint for the transcribe page: how strongly each piano key sounds in a short stretch of audio.
 // A hint, not a transcription: it shows where the energy is, and weighs a key up when its overtones sound too.
-import { createFFT, hann } from "../metronome/fft.js?v=20261224f";
+import { createFFT, hann } from "../metronome/fft.js?v=20261224g";
 
 export const LOW = 28;   // E1
 export const HIGH = 103; // G7

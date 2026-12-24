@@ -8,10 +8,10 @@
 // (Nelias et al. 2022). So the zones are a share of the beat, with limits in ms at slow tempos.
 //
 // Ahead and behind mean nothing until the delay through speakers or headphones is known. Without it no step is judged.
-import { analyzeTiming, summarize } from "./timefeel.js?v=20261224f";
-import { bandFeel } from "./groove.js?v=20261224f";
-import { ladderStep } from "./position.js?v=20261224f";
-import { MIN_BPM, MAX_BPM } from "./tempo.js?v=20261224f";
+import { analyzeTiming, summarize } from "./timefeel.js?v=20261224g";
+import { bandFeel } from "./groove.js?v=20261224g";
+import { ladderStep } from "./position.js?v=20261224g";
+import { MIN_BPM, MAX_BPM } from "./tempo.js?v=20261224g";
 
 export const PLACEMENTS = [
   ["front", "On top"],

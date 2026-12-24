@@ -1,4 +1,4 @@
-// The transcribe page's timeline: an overview of the whole recording and a zoomable waveform with the loop, marks, bars and playhead.
+// The transcribe page's timeline: an overview of the whole recording and a zoomable waveform with the loop, saved loops, marks, bars and playhead.
 // It draws what `get()` returns and reports clicks and drags through `on`.
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -16,6 +16,9 @@ const label = (t, step) => {
   const m = Math.floor(t / 60), s = t - m * 60;
   return `${m}:${s < 10 ? "0" : ""}${step < 1 ? s.toFixed(2) : Math.round(s)}`;
 };
+
+// Where a saved loop's strip sits: rows from the bottom up, above the bar numbers.
+const STRIP = 15, stripTop = (h, row, dp) => h - (16 + STRIP * (row + 1)) * dp;
 
 export function createTimeline(wave, over, get, on) {
   const wx = wave.getContext("2d"), ox = over.getContext("2d");
@@ -54,6 +57,16 @@ export function createTimeline(wave, over, get, on) {
       wx.fillStyle = c.ink; wx.fillRect(x, 14 * dp, dp * 1.5, h - 14 * dp); wx.fillRect(x, 14 * dp, tw, 15 * dp);
       wx.fillStyle = c.bg; wx.fillText(text, x + 4 * dp, 25 * dp);
     }
+    // saved loops
+    wx.font = `${10 * dp}px Space Mono, monospace`;
+    for (const k of s.saved) {
+      const x0 = Math.max(0, X(k.a)), x1 = Math.min(w, X(k.b)), y = stripTop(h, k.row, dp), sh = (STRIP - 2) * dp;
+      if (x1 <= 0 || x0 >= w) continue;
+      wx.fillStyle = k.id === s.on ? c.accent : c.bg; wx.fillRect(x0, y, x1 - x0, sh);
+      wx.strokeStyle = c.ink; wx.lineWidth = dp; wx.strokeRect(x0 + dp / 2, y + dp / 2, Math.max(dp, x1 - x0 - dp), sh - dp);
+      wx.save(); wx.beginPath(); wx.rect(x0, y, x1 - x0 - 2 * dp, sh); wx.clip();
+      wx.fillStyle = c.ink; wx.fillText(`${k.n} ${k.label}`, x0 + 4 * dp, y + 10 * dp); wx.restore();
+    }
     // loop edges with grips
     if (has) for (const t of [s.loop.a, s.loop.b]) {
       const x = X(t); wx.fillStyle = s.loop.on ? c.accent : c.dim; wx.fillRect(x - dp, 0, 2 * dp, h); wx.fillRect(x - 5 * dp, h / 2 - 12 * dp, 10 * dp, 24 * dp);
@@ -76,6 +89,7 @@ export function createTimeline(wave, over, get, on) {
     ox.fillStyle = c.bg; ox.fillRect(0, 0, w, h);
     if (s.loop.b > s.loop.a) { ox.fillStyle = c.loop; ox.fillRect(X(s.loop.a), 0, Math.max(2, X(s.loop.b) - X(s.loop.a)), h); }
     ox.drawImage(overLayer, 0, 0);
+    for (const k of s.saved) { ox.fillStyle = k.id === s.on ? c.accent : c.ink; ox.fillRect(X(k.a), h - (k.row + 1) * h * 0.12, Math.max(2, X(k.b) - X(k.a)), h * 0.09); }
     ox.fillStyle = c.ink; for (const k of s.marks) ox.fillRect(X(k.t), 0, 2, h);
     ox.strokeStyle = c.ink; ox.lineWidth = 3; ox.strokeRect(X(s.view[0]) + 1.5, 1.5, Math.max(4, X(s.view[1]) - X(s.view[0]) - 3), h - 3);
     ox.fillStyle = c.accent; ox.fillRect(X(s.t) - 1, 0, 2, h);
@@ -87,7 +101,7 @@ export function createTimeline(wave, over, get, on) {
     drawWave(s, c); drawOver(s, c);
   }
 
-  // ---- pointer: click seeks, drag selects a loop, a loop edge drags, the overview moves the view ----
+  // ---- pointer: click seeks or picks a saved loop, drag selects a loop, a loop edge drags, the overview moves the view ----
   const at = (e) => { const r = wave.getBoundingClientRect(), [v0, v1] = get().view; return v0 + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (v1 - v0); };
   const edgeNear = (e) => {
     const s = get(); if (!(s.loop.b > s.loop.a)) return null;
@@ -95,14 +109,18 @@ export function createTimeline(wave, over, get, on) {
     const da = Math.abs(e.clientX - px(s.loop.a)), db = Math.abs(e.clientX - px(s.loop.b));
     return Math.min(da, db) > 8 ? null : da < db ? "a" : "b";
   };
+  const stripAt = (e) => {
+    const s = get(), r = wave.getBoundingClientRect(), t = at(e), y = e.clientY - r.top;
+    return s.saved.find((k) => t >= k.a && t <= k.b && y >= stripTop(r.height, k.row, 1) && y < stripTop(r.height, k.row, 1) + STRIP) || null;
+  };
   let drag = null;
   wave.addEventListener("pointerdown", (e) => {
     if (e.button) return;
-    drag = { x: e.clientX, t: at(e), edge: edgeNear(e), moved: false };
+    drag = { x: e.clientX, t: at(e), edge: edgeNear(e), strip: stripAt(e), moved: false };
     wave.setPointerCapture(e.pointerId);
   });
   wave.addEventListener("pointermove", (e) => {
-    if (!drag) { wave.style.cursor = edgeNear(e) ? "ew-resize" : "crosshair"; return; }
+    if (!drag) { wave.style.cursor = edgeNear(e) ? "ew-resize" : stripAt(e) ? "pointer" : "crosshair"; return; }
     if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true;
     if (!drag.moved) return;
     if (drag.edge) on.edge(drag.edge, at(e));
@@ -110,7 +128,7 @@ export function createTimeline(wave, over, get, on) {
   });
   const up = (e) => {
     if (!drag) return;
-    if (!drag.moved) on.seek(drag.t); else on.done(!drag.edge);
+    if (!drag.moved) drag.strip ? on.pick(drag.strip.id) : on.seek(drag.t); else on.done(!drag.edge);
     drag = null;
   };
   wave.addEventListener("pointerup", up); wave.addEventListener("pointercancel", () => (drag = null));

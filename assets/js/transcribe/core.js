@@ -1,4 +1,4 @@
-// Pure logic for the transcribe page: loop points, marks, bars, speed steps, the speed trainer, the timeline view, time text and YouTube ids.
+// Pure logic for the transcribe page: loop points, saved loops, marks, bars, speed steps, the speed trainer, the timeline view, time text and YouTube ids.
 
 // Seconds as m:ss.cc.
 export function fmt(t) {
@@ -78,6 +78,46 @@ export function markLoop(marks, id, dur) {
   const i = m.findIndex((k) => k.id === id);
   if (i < 0) return null;
   return { a: m[i].t, b: m[i + 1] ? m[i + 1].t : dur, on: true };
+}
+
+// ---- saved loops: { id, a, b, label }, kept in the order they come in the recording ----
+export const sortLoops = (loops) => [...loops].sort((x, y) => x.a - y.a || x.b - y.b);
+
+// The saved loop with the same start and end as this one (to 5 ms), or null.
+export const sameLoop = (loops, loop) => loops.find((k) => Math.abs(k.a - loop.a) < 0.005 && Math.abs(k.b - loop.b) < 0.005) || null;
+
+// The loops with this one saved too. The first free "Loop N" is its name.
+export function saveLoop(loops, loop) {
+  if (!hasLoop(loop) || sameLoop(loops, loop)) return loops;
+  let n = 1;
+  while (loops.some((k) => k.label === `Loop ${n}`)) n++;
+  return sortLoops([...loops, { id: 1 + loops.reduce((m, k) => Math.max(m, k.id), 0), a: loop.a, b: loop.b, label: `Loop ${n}` }]);
+}
+
+// The saved loop you are on: the one that matches, else the one you opened last while the loop still overlaps it.
+export function onLoop(loops, id, loop) {
+  const k = loops.find((q) => q.id === id);
+  return sameLoop(loops, loop) || (k && hasLoop(loop) && loop.a < k.b && loop.b > k.a ? k : null);
+}
+
+// The next saved loop (dir 1) or the one before (dir -1), round from the last to the first.
+// When you are not on a saved loop, it is the nearest one after or before the start of the loop.
+export function stepLoop(loops, id, loop, dir) {
+  const all = sortLoops(loops), here = onLoop(all, id, loop);
+  if (!all.length) return null;
+  if (here) return all[(all.indexOf(here) + dir + all.length) % all.length];
+  return dir > 0 ? all.find((k) => k.a > loop.a) || all[0] : all.filter((k) => k.a < loop.a).pop() || all[all.length - 1];
+}
+
+// A row for each saved loop, so that loops that overlap do not cover each other: the first of `rows` rows that is free.
+export function loopRows(loops, rows = 3) {
+  const ends = Array(rows).fill(-Infinity);
+  return sortLoops(loops).map((k) => {
+    let row = ends.findIndex((e) => e <= k.a + 0.001);
+    if (row < 0) row = ends.indexOf(Math.min(...ends));
+    ends[row] = Math.max(ends[row], k.b);
+    return { ...k, row };
+  });
 }
 
 // The loop with a quarter of its length on each side: what "zoom to loop" shows.
@@ -170,10 +210,12 @@ export const DEFAULTS = Object.freeze({
 
 // A saved session read back, with anything missing or broken replaced by the defaults.
 export function restore(saved, defaults = {}) {
-  const s = { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], ...defaults, ...(saved && typeof saved === "object" ? saved : {}) };
+  const s = { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], loops: [], ...defaults, ...(saved && typeof saved === "object" ? saved : {}) };
   if (!Array.isArray(s.marks)) s.marks = [];
   s.marks = s.marks.filter((k) => k && Number.isFinite(k.t)).map((k, i) => ({ id: k.id ?? i + 1, t: k.t, label: String(k.label ?? ""), note: String(k.note ?? "") }));
   s.bars = (Array.isArray(s.bars) ? s.bars : []).filter(Number.isFinite).sort((x, y) => x - y);
+  s.loops = sortLoops((Array.isArray(s.loops) ? s.loops : []).filter((k) => k && Number.isFinite(k.a) && Number.isFinite(k.b) && k.b > k.a))
+    .map((k, i) => ({ id: i + 1, a: k.a, b: k.b, label: String(k.label ?? "") }));
   s.trainer = { ...DEFAULTS.trainer, ...(s.trainer && typeof s.trainer === "object" ? s.trainer : {}) };
   for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol", "beats"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];
   return s;
