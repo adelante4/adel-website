@@ -70,13 +70,14 @@ if (PLANT.tune) Object.assign(PLANT, { bars: 26, bleed: 0, direct: true });
   const truth = await page.evaluate(async (P) => {
     const { pluck, midiHz } = await import("/test/helpers/synth.mjs");
     const { mulberry32 } = await import("/assets/js/metronome/prng.js");
-    const { transport } = window.__bench;
+    const { transport, audio } = window.__bench;
     const { ctx, room } = window.__room;
     const r = mulberry32(5);
     const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
     const spb = 60 / P.bpm;
     const now = ctx.currentTime;
-    const t0 = now - transport.beatAt(now) * spb;
+    // The beat as it is heard: the page's own sound chain holds it back a little.
+    const t0 = now - transport.beatAt(now) * spb + audio.chainDelay;
     let n = 0;
     const play = (beat, midi, ms) => {
       const data = pluck(midiHz(midi), Math.min(0.5, spb * 0.5 + 0.01), ctx.sampleRate, { seed: n + 1, amp: 0.35 + 0.2 * r() });

@@ -122,7 +122,7 @@ Every average carries its standard error. A statement is only made when the aver
 - `echo.js` learns the room and subtracts the page's own band from the microphone when you use speakers. An answer that makes the sound louder is wrong, so the model starts again.
 - `timefeel.js` turns notes into the numbers, `coach.js` into findings and drills, `listen.js` and `mic.js` wire the page.
 
-**Measured accuracy** (synthetic plucked guitar, known answers; `npm test` and `tools/listen-live.cjs`):
+**Measured accuracy** (synthetic plucked guitar, known answers; `npm test` and `tools/listen-live.cjs`; for real recorded guitars and human timing see The simulated player):
 
 | Case | Result |
 | --- | --- |
@@ -172,6 +172,42 @@ The same take is also read for its notes. Single notes only: chords and double s
 **Notes you almost never play** (`colours.js`): over the kept takes, the Chords tab names a colour note (9th, 11th, 13th and the altered ones) that makes less than 1.5% of your notes on a chord type, and plays it on the chord. It says nothing below 60 notes on that chord type.
 
 **Not tested:** a real guitar. Bends, slides, vibrato and hammer-ons have no pluck to find and may be missed or read a little off.
+
+## The simulated player
+
+`tools/player/` tests the whole site as a person uses it. A real Chromium opens the page. The player clicks and types on it, hears the band through a virtual sound card, finds the beat from the ticks of the count-in, plays recorded guitars into the virtual microphone, and reads the report on the screen. It never asks the page's code where the beat is, so a mistake that the page makes about itself shows up.
+
+```
+apt-get install pulseaudio pulseaudio-utils ffmpeg
+NODE_PATH=$(npm root -g) node tools/player/run.mjs              # all scenes, about ten minutes
+NODE_PATH=$(npm root -g) node tools/player/run.mjs steady lick  # some of them
+```
+
+It needs Linux and Playwright, and is not part of `npm test`. Each line of the output puts what was played next to what the page says. A run in which the machine stuttered is thrown out and played again, up to three times; `JOBS=1` helps on a small machine. Some checks fail today, for the known limits below. The guitars are fetched on first use (tonejs-instruments, CC BY 3.0) and are not in this repo.
+
+What it stands on, and how that was checked:
+
+| Assumption | Checked | Result |
+| --- | --- | --- |
+| The virtual sound card keeps a constant delay | 80 ticks over 40 seconds, through the browser's microphone | the same to 0.01 ms after the first one |
+| A synthetic pluck is like a real guitar | the ear on 48 recorded notes of three guitars | note starts: yes, within 1 to 3 ms. Pitch: on the electric guitar yes; about 1 note in 10 wrong on the acoustic and 1 in 5 on the nylon, most by an octave |
+| Human timing is random from note to note | 269 takes of drummers playing to a click (Groove MIDI Dataset) | no: the error drifts, and one beat is linked to the next by 0.49. The player drifts the same way |
+
+That last one matters for the coach. Read as takes, those drummers are told that their phrases "lean and come home" 47% of the time, though they only kept time. `node tools/player/false-claims.mjs` counts such claims for simulated players without any habit.
+
+What the page gets right and wrong with this player (one player, seed 1):
+
+| Scene | Result |
+| --- | --- |
+| Headphones, 120 BPM | single notes 2 ms late on average, all within 5 ms; 129 of 132 on the chart |
+| Sit drill, all three placements | every step within 2 ms |
+| Speakers, bossa band | 118 of 132 notes on the chart, 90% of them within 5 ms |
+| Phrases that lean 70 ms | the leans are found, but a beat of the bar is wrongly called early or late |
+| A steady player | wrongly told that they drift over the take |
+| A line over chords | right on the electric guitar, chord tones up to 27 points off on the nylon |
+| Metronome, tempo ladder, Add a lick, form game, Transcribe | right |
+
+**Not simulated:** calls for licks, the gap trainer, export, bends, slides and hammer-ons, a phone, Safari and Firefox, and the voice processing that some microphones do. The room is made up.
 
 ## Licks: the lick book
 

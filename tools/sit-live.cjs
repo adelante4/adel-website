@@ -66,7 +66,7 @@ const RUNS = [
       async ({ ms, spread }) => {
         const { pluck, midiHz } = await import("/test/helpers/synth.mjs");
         const { mulberry32 } = await import("/assets/js/metronome/prng.js");
-        const { transport } = window.__bench;
+        const { transport, audio } = window.__bench;
         const { ctx, room } = window.__room;
         const r = mulberry32(5);
         const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
@@ -77,7 +77,7 @@ const RUNS = [
           const src = ctx.createBufferSource();
           src.buffer = buf;
           src.connect(room);
-          src.start(transport.timeOf(beat) + (ms + gauss() * spread) / 1000);
+          src.start(transport.timeOf(beat) + audio.chainDelay + (ms + gauss() * spread) / 1000);
         }
         return transport.timeOf(136) - ctx.currentTime;
       },
