@@ -14,7 +14,7 @@
 //
 // Every average comes with its uncertainty. A statement is only marked `sure` when the average is at least twice
 // its standard error away from zero and there are enough notes, so a report does not teach from noise.
-import { barPlays } from "./overlay.js?v=20261224a";
+import { barPlays } from "./overlay.js?v=20261224b";
 
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const median = (a) => {
@@ -55,6 +55,102 @@ function slope(xs, ys) {
   return { n, slope: b, se, sure: Math.abs(b) > 2 * se };
 }
 
+/** Which eighth of which beat a position is, or null when it is neither (a triplet's middle note, a sixteenth). */
+function eighthAt(beat, feel) {
+  const swung = feel >= 0.56;
+  const near = Math.round(beat);
+  if (Math.abs(beat - near) <= 0.18) return { kind: "down", whole: near };
+  const whole = Math.floor(beat);
+  const f = beat - whole;
+  return f >= (swung ? 0.45 : 0.4) && f <= (swung ? 0.82 : 0.6) ? { kind: "up", whole } : null;
+}
+
+// The lines a phrase may follow: up to WIDEST of a beat either way, in steps of STEP.
+const STEP = 0.02;
+const WIDEST = 0.3;
+const LINES = Array.from({ length: 2 * Math.round(WIDEST / STEP) + 1 }, (_, i) => i * STEP - WIDEST);
+
+/**
+ * Read each note against the line of its phrase.
+ *
+ * Against the bare grid, a swung offbeat that is a sixth of a beat late is as close to the next downbeat as to its
+ * own place. But a lean grows over several notes, so the notes around it tell which one it is. For each phrase
+ * this finds the most likely line (a Viterbi search over LINES). A line pays for notes that are far from any
+ * eighth, for moving fast, and for starting away from the grid. Then every note is read with the line taken out.
+ *
+ * The line is only used when it explains the phrase clearly better than the grid. Without that, a loose or a busy
+ * phrase would get a line drawn through its noise. Phrases of fewer than `minNotes` notes are read on the grid.
+ *
+ * @returns {{n:object, at:{kind:string, whole:number}|null}[]}
+ */
+function readNotes(notes, { feel, msPerBeat, from = 0, rest = 1.5, minNotes = 6 }) {
+  // A little before the count-in ends still counts: a first note may be early.
+  const sorted = notes.filter((n) => n.beat >= from - WIDEST).sort((a, b) => a.beat - b.beat);
+  // Your own long eighth, from neighbouring notes. A pair that leans together keeps its length.
+  const pairs = [];
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const a = eighthAt(sorted[i].beat, feel);
+    const b = eighthAt(sorted[i + 1].beat, feel);
+    if (a && b && a.kind === "down" && b.kind === "up" && a.whole === b.whole) pairs.push(sorted[i + 1].beat - sorted[i].beat);
+  }
+  const own = pairs.length >= 6 ? median(pairs) - feel : 0;
+  const phrases = [];
+  for (const n of sorted) {
+    const cur = phrases[phrases.length - 1];
+    if (cur && n.beat - cur[cur.length - 1].beat < rest) cur.push(n);
+    else phrases.push([n]);
+  }
+  return phrases.flatMap((phrase) => {
+    const line = phrase.length >= minNotes ? followLine(phrase, { feel, own, msPerBeat }) : phrase.map(() => 0);
+    return phrase.map((n, i) => ({ n, at: eighthAt(n.beat - line[i], feel) }));
+  });
+}
+
+/** The most likely line through one phrase, in beats at each note, late is positive. All zero when the grid does. */
+function followLine(phrase, { feel, own, msPerBeat }) {
+  const wrap = (x) => x - Math.round(x);
+  const back = [];
+  let cost = null;
+  let bare = 0; // what the grid itself costs
+  phrase.forEach((n, i) => {
+    const ms = msPerBeat(n.beat);
+    const loose = Math.max(0.035, 12 / ms); // how far a note may be from the line, in beats
+    const seen = LINES.map((l) => {
+      if (n.precise === false) return 0;
+      const x = n.beat - l;
+      const d = Math.min(Math.abs(wrap(x + own / 2)), Math.abs(wrap(x - feel - own / 2)));
+      return Math.min((d / loose) ** 2, 6); // capped: a triplet or a slip does not pull the line
+    });
+    bare += seen[LINES.length >> 1];
+    if (!i) {
+      cost = LINES.map((l, k) => seen[k] + (l / 0.08) ** 2);
+      return;
+    }
+    const gap = Math.max(0.25, n.beat - phrase[i - 1].beat);
+    const pace = 0.04 * Math.sqrt(gap); // how far the line may move by the next note, in beats
+    const from = [];
+    cost = LINES.map((l, k) => {
+      let best = Infinity;
+      LINES.forEach((m, j) => {
+        const c = cost[j] + ((l - m) / pace) ** 2;
+        if (c < best) {
+          best = c;
+          from[k] = j;
+        }
+      });
+      return best + seen[k] + (l / 0.3) ** 2;
+    });
+    back.push(from);
+  });
+  const least = Math.min(...cost);
+  // About three misplaced notes' worth, and more in a long phrase, where noise adds up.
+  if (bare - least < Math.max(14, 1.2 * phrase.length)) return phrase.map(() => 0);
+  let k = cost.indexOf(least);
+  const line = [LINES[k]];
+  for (let i = back.length - 1; i >= 0; i--) line.unshift(LINES[(k = back[i][k])]);
+  return line;
+}
+
 /**
  * @param {{beat:number, level?:number, precise?:boolean}[]} notes  beat is counted from the start, bar 0 beat 0
  *   is 0, and already corrected for latency
@@ -64,31 +160,17 @@ function slope(xs, ys) {
 export function analyzeTiming(notes, ctx) {
   const { beats, feel, msPerBeat, practice } = ctx;
   const swung = feel >= 0.56;
-  const upLo = swung ? 0.45 : 0.4;
-  const upHi = swung ? 0.82 : 0.6;
   const rows = [];
-  for (const n of notes) {
-    const bar = Math.floor(n.beat / beats);
-    if (bar < practice.countIn) continue;
-    const nearest = Math.round(n.beat);
-    const d = n.beat - nearest;
-    const f = n.beat - Math.floor(n.beat);
+  for (const { n, at } of readNotes(notes, { feel, msPerBeat, from: practice.countIn * beats })) {
     const ms = msPerBeat(n.beat);
-    let kind = "other";
-    let off = 0;
-    let slot = 0;
-    if (Math.abs(d) <= 0.18) {
-      kind = "down";
-      off = d * ms;
-      slot = ((nearest % beats) + beats) % beats;
-    } else if (f >= upLo && f <= upHi) {
-      kind = "up";
-      off = (f - feel) * ms;
-      slot = ((Math.floor(n.beat) % beats) + beats) % beats;
-    }
-    const whichBar = kind === "down" ? Math.floor(nearest / beats) : bar;
+    // The beat the note belongs to: the one it was meant for, even when a wide lean carries it past the next one.
+    const whole = at ? at.whole : Math.floor(n.beat);
+    const whichBar = Math.floor(whole / beats);
+    if (whichBar < practice.countIn) continue;
+    const kind = at ? at.kind : "other";
+    const grid = whole + (kind === "down" ? 0 : feel);
     const plays = barPlays(practice, whichBar);
-    rows.push({ beat: n.beat, grid: kind === "down" ? nearest : Math.floor(n.beat) + feel, bar: whichBar, kind, slot, ms: off, perBeat: ms, level: n.level ?? null, precise: n.precise !== false, withBand: plays.click || plays.groove || plays.harmony });
+    rows.push({ beat: n.beat, grid, whole, bar: whichBar, kind, slot: at ? ((whole % beats) + beats) % beats : 0, ms: at ? (n.beat - grid) * ms : 0, perBeat: ms, level: n.level ?? null, precise: n.precise !== false, withBand: plays.click || plays.groove || plays.harmony });
   }
   const timed = rows.filter((r) => r.kind !== "other" && r.precise);
   const withBand = timed.filter((r) => r.withBand);
@@ -114,7 +196,7 @@ export function analyzeTiming(notes, ctx) {
     const a = sorted[i];
     const b = sorted[i + 1];
     if (a.kind !== "down" || b.kind !== "up" || !a.withBand) continue;
-    if (Math.floor(b.beat) !== Math.round(a.beat)) continue;
+    if (b.whole !== a.whole) continue;
     const share = b.beat - a.beat;
     if (share <= 0.2 || share >= 0.9) continue;
     if (a.precise && b.precise) pairs.push(share);
@@ -257,10 +339,11 @@ function analyzeLine(rows, { sDown, sUp, sAll, beats, perBeat, rest = 1.5, reach
       return { start: g[0].r.beat, bar: Math.floor(g[0].r.beat / beats), notes: g.length, kind, peak, end, g };
     });
   // Home: first from where phrases start. Then, once the phrases are read, from every note that is at home:
-  // all of a steady phrase, both ends of a lean, the start of a slide.
+  // all of a steady phrase, both ends of a lean, the start of a slide. A lean gives only its outermost notes: in a
+  // wide one the second note is already well away.
   let home = median(long.map((g) => edge(g, true)));
   for (let pass = 0; pass < 2; pass++) {
-    const at = classify(home).flatMap((p) => (p.kind === "steady" ? p.g.map((x) => x.e) : p.kind === "lean" ? [...edgeNotes(p.g, true), ...edgeNotes(p.g, false)] : edgeNotes(p.g, true)));
+    const at = classify(home).flatMap((p) => (p.kind === "steady" ? p.g.map((x) => x.e) : p.kind === "lean" ? [p.g[0].e, p.g[p.g.length - 1].e] : edgeNotes(p.g, true)));
     home = median(at);
   }
   const phrases = classify(home).map(({ g, ...p }) => p);

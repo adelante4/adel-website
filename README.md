@@ -109,7 +109,7 @@ Turn the microphone on in the Listen section and play along. The page finds ever
 - downbeat delay and offbeat delay (how late the first and the second eighth of each beat are against the band),
 - swing ratio from every downbeat-offbeat pair,
 - spread (your consistency, apart from where you sit), measured around the line of each phrase,
-- the line of each phrase: a phrase that leans behind the band and comes home by its last notes is rubato (Ashley 2002), not scatter, and where you sit is read from the notes at home; a phrase that leaves and does not come back is a slide, with a drill to land it,
+- the line of each phrase: a phrase that leans behind the band and comes home by its last notes is rubato (Ashley 2002), not scatter, and where you sit is read from the notes at home; a phrase that leaves and does not come back is a slide, with a drill to land it. Each note is read against this line, so a swung offbeat that leans to where the next downbeat is due still counts as an offbeat. This works up to about a quarter of a beat (107 ms at 140 BPM) and needs phrases of about two bars; in one-bar phrases a wide lean is often still misread,
 - which beat of the bar is early or late for you, drift over the take, what happens in the gap trainer's silent bars, offbeat accents in dB, and pacing (phrases, rests, where phrases start).
 
 Every average carries its standard error. A statement is only made when the average is at least two standard errors from zero, so the report does not teach from noise. "Ahead" and "behind" are only shown once the delay through speakers or headphones has been measured.

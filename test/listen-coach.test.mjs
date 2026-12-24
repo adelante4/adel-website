@@ -127,3 +127,12 @@ test("coach: the placement kept with a take leaves the leans out, and is the pla
   const flat = runPhrased({ shape: "flat" }).t;
   assert.equal(placedDown(flat), flat.down);
 });
+
+test("coach: a wide lean at 140 is rubato, not looseness and not a late player", () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const c = runPhrased({ shape: "arc", lean: 90, seed });
+    assert.ok(ids(c).includes("rubato"), ids(c).join());
+    assert.ok(!ids(c).includes("all-late"), ids(c).join());
+    assert.match(c.findings.find((x) => x.id === "spread").title, /tight/);
+  }
+});
