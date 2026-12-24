@@ -25,11 +25,17 @@ const PLAIN = { style: "plain", share: 50, late: 0, ride: 50 };
 const CHORDS = { ...PLAIN, style: "chords" };
 const NOTES = { ...PLAIN, style: "notes" };
 const JAZZ = { style: "band", share: share.records, late: 7, ride: 62 };
+const timing = (id) => {
+  const { share: first, late, ride } = styles.find((st) => st.id === id);
+  return { style: "band", share: first, late, ride };
+};
 const STEPS = {
+  "#tw-hero": [["Twinkle", PLAIN], ["Jazz", JAZZ]],
   "#tw-chords": [["Plain chords", PLAIN], ["Jazz chords", CHORDS]],
   "#tw-notes": [["Few notes", CHORDS], ["More notes", NOTES]],
   "#tw-swing": [["Straight", { ...JAZZ, share: 50, late: 0, ride: 50 }], ["Records", { ...JAZZ, late: 0 }], ["Textbook", { ...JAZZ, share: share.textbook, late: 0, ride: 67 }]],
   "#tw-late": [["On the beat", { ...JAZZ, late: 0 }], ["Records", JAZZ], ["Too late", { ...JAZZ, late: 25 }]],
+  "#tw-timing": [["Swing timing", timing("swing")], ["Hard bop timing", timing("hardbop")]],
 };
 
 // --- Sound ---
@@ -331,12 +337,17 @@ function stylePicker(body) {
   const show = ({ id }) => {
     const st = styles.find((x) => x.id === id);
     const top = html("p", "tw-when", st.when);
+    const define = html("p", "tw-define", st.define);
+    const listen = html("p", "tw-listen", "Listen to: ");
+    const link = html("a", "", `${st.who}, ${st.record}`);
+    link.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${st.who} ${st.record}`)}`;
+    listen.append(link);
     const text = html("p", "", st.text);
     const chart = html("div");
     if (st.parts) for (const [name, parts, hot] of st.parts) chart.append(split(name, parts, hot));
     if (st.bars) for (const [name, v, hot] of st.bars) chart.append(meter(name, v, st.max, hot));
-    card.replaceChildren(top, text, chart);
-    if (st.what) card.append(html("p", "tw-what", st.what));
+    card.replaceChildren(top, define, text, chart);
+    card.append(html("p", "tw-what", st.what), listen);
   };
   player(body.querySelector("#tw-styles"), styles.map((st) => [st.name, { style: st.id, id: st.id, share: st.share, late: st.late, ride: st.ride }]), show);
 }

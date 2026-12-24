@@ -70,11 +70,13 @@ const MAKE = {
   notes: () => ({ ...four, chords: names(JAZZ), events: [...line(LINES.many, "upright", 0.8), ...pads(JAZZ, 0.28, 3.8), ...roots(JAZZ)] }),
   band: () => ({ ...four, chords: names(JAZZ), events: [...line(LINES.many, "upright", 0.8), ...pads(JAZZ, 0.18, 1.8), ...steps(JAZZ), ...ride(16)] }),
 
-  // Two beats: bass, chord, bass, chord. The snare plays on the chord.
+  // Two beats: bass, chord, bass, chord. The snare plays on the chord. A low horn plays its own line around the tune.
   neworleans: () => ({
     beats: 16, bpm: 176, chords: names(DANCE),
     events: [
       ...line(LINES.neworleans, "trumpet", 0.6),
+      ...[[1, 52, 2], [3, 54, 1], [5, 55, 2], [7, 58, 1], [9, 57, 2], [11, 53, 1], [13, 52, 1], [14, 55, 1], [15, 57, 1], [17, 53, 2], [19, 50, 1], [21, 49, 2], [23, 52, 1], [25, 53, 2], [27, 55, 1], [29, 52, 1], [30, 55, 1]]
+        .map(([at, midi, len]) => ({ at, midi, len, sound: "horn", gain: 0.4 })),
       ...DANCE.flatMap(([, bass, tones], i) => [
         { at: i * 4, midi: bass, len: 1.8, sound: "doublebass", gain: 0.75 },
         ...chord(i * 4 + 2, tones, 0.8, 0.3),

@@ -2,6 +2,7 @@
 .article.wide { width: min(100%, 860px); }
 .article h2 { margin: 72px 0 8px; font-size: 24px; line-height: 1.3; }
 .tw-lead { font-size: 18px; }
+.tw-key { margin: -8px 0 20px; font-size: 12px; }
 .tw-fig { margin: 28px 0; }
 .tw-fig figcaption { margin-top: 12px; font-size: 12px; line-height: 1.6; }
 .tw-fig svg, .tw-play svg { display: block; width: 100%; height: auto; font-family: var(--font); }
@@ -45,8 +46,10 @@
 .tw-meter.jazz { font-weight: 700; }
 .tw-meter.jazz i { height: 46px; background: var(--accent); }
 .tw-meter.jazz b { font-size: 22px; }
-.tw-card { min-height: 330px; margin: 24px 0; }
+.tw-card { min-height: 460px; margin: 24px 0; }
 .tw-card .tw-when { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; color: #c22a12; }
+.tw-card .tw-define { margin: 12px 0 0; font-size: 18px; line-height: 1.6; }
+.tw-card .tw-listen { margin: 20px 0 0; font-weight: 700; }
 .tw-card .tw-what { margin-top: 12px; font-size: 12px; }
 #tw-styles .tw-switch { flex-wrap: wrap; }
 

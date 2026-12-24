@@ -55,6 +55,7 @@ test("twinkle: what the text says about the styles is what the band plays", () =
   const modal = makeStyle("modal");
   const c = modal.chords.filter(([name]) => name === "C minor").reduce((sum, [, n]) => sum + n, 0);
   assert.equal(c / modal.beats, 0.75);
+  for (const s of styles) assert.ok(s.define && s.text && s.what && s.who && s.record, s.id);
   for (const s of styles) for (const [, parts] of s.parts ?? []) assert.equal(parts.reduce((sum, [v]) => sum + v, 0), 100, s.id);
   for (const [name, first, late] of drift) {
     const s = styles.find((x) => x.name === name);
