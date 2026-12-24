@@ -137,6 +137,18 @@ Every average carries its standard error. A statement is only made when the aver
 
 **Not tested:** a real guitar, a real room, a phone microphone, iOS Safari. The speaker mode is the weak part; headphones or a plugged-in guitar are exact.
 
+### The Sit drill
+
+Pick a placement (on top, centered or laid back) and hold it while the band climbs the tempo ladder: four steps of eight bars, 10 BPM apart, from the tempo you have set. Drums, bass and chords come on, and your tune and a groove that fits the meter stay. While you play, the gauge shows the zone to land in. The drill stops by itself, says which steps you held, and offers the tempo to start from next. "Back to my setup" undoes the setup.
+
+`placement.js` holds the rules, `sitview.js` the page side, and `sitDrill` in `edits.js` the setup. Notes are timed by `timefeel.js`, like in a report.
+- **Placement** is the average distance of your downbeats from the beat. Centered is within 2.5% of a beat (8 to 15 ms). Laid back goes from there to 14% of a beat behind (80 ms at most), on top to 10% ahead (60 ms at most). These zones are a rule of thumb for this page. They shrink as the tempo rises, as the delays on records do (Nelias et al. 2022).
+- **Spread** is shown next to it and never changes the score. A loose player can sit in the right place, and a tight one in the wrong place.
+- **No delay, no verdict.** Until the delay through speakers or headphones is known, the page asks for it. If you play without it, only the spread is shown. Notes timed before the delay was known are left out.
+- A step needs 12 downbeats. The bar where the tempo jumps does not count. An average too near the edge of a zone is called a close call.
+
+`tools/sit-live.cjs` plays the drill in Chromium with a simulated player at each placement, 180 to 210 BPM: every step is read within 3 ms of what was planted and judged right, and nothing is judged without a delay. Not tested with a real guitar.
+
 ### The harmony map and your licks
 
 The same take is also read for its notes. Single notes only: chords and double stops are left out.

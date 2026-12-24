@@ -3,7 +3,7 @@
 // The live ear must answer at once and must place each start exactly, so it leaves notes out when the band hits at the
 // same moment. The second reading has the whole phrase, and it finds most of them. It works in the background, because
 // the page must hand out the band's next notes in time.
-import { readLine } from "./line.js?v=20261224b";
+import { readLine } from "./line.js?v=20261224c";
 
 export function createReread() {
   let worker;
@@ -12,7 +12,7 @@ export function createReread() {
   function open() {
     if (worker !== undefined) return worker;
     try {
-      worker = new Worker(new URL("./reread-worker.js?v=20261224b", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./reread-worker.js?v=20261224c", import.meta.url), { type: "module" });
       worker.onmessage = ({ data }) => {
         waiting.get(data.id)?.(data.line);
         waiting.delete(data.id);

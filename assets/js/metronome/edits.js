@@ -5,9 +5,9 @@
 // (picked up on the next pull) or "restart" (the bar structure changed). `notice` is a line to
 // show the player. The rules that tie choices together live here, once: a new meter resets
 // accents and chances, and a groove only plays in its own meter.
-import { parseMeter } from "./meter.js?v=20261224b";
-import { defaultLevels } from "./share.js?v=20261224b";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261224b";
+import { parseMeter } from "./meter.js?v=20261224c";
+import { defaultLevels } from "./share.js?v=20261224c";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261224c";
 
 /** Puts a pattern in a new meter: accents go back to the meter's default, every chance to 1. */
 function meterTo(pattern, beats, den) {
@@ -124,6 +124,24 @@ export function practiseLick(setup, { form, beats, bpm }) {
   s.bass.on = true;
   s.practice = { ...s.practice, gap: null, ladder: null, trade: 0, countIn: Math.max(1, s.practice.countIn) };
   if (s.groove.style !== "off" && !grooveFits(s.pattern, s.groove.style)) s.groove.style = "off";
+  const before = structuredClone(setup);
+  return { setup: s, kind: "restart", undo: () => ({ setup: structuredClone(before), kind: "restart" }) };
+}
+
+/**
+ * The Sit drill: the band plays the current tune while the tempo climbs. Drums, bass and chords are on, so there is
+ * something to sit against. A groove that plays in this meter stays; otherwise one that fits is chosen, so the meter
+ * does not move. The gap trainer and trade fours are off. `undo` brings the whole setup back.
+ */
+export function sitDrill(setup, { bpm, ladder }) {
+  const s = structuredClone(setup);
+  s.pattern.bpm = bpm;
+  if (s.groove.style === "off" || !grooveFits(s.pattern, s.groove.style)) {
+    s.groove.style = grooveFits(s.pattern, "jazz") ? "jazz" : GROOVE_STYLES.find((g) => g !== "off" && grooveFits(s.pattern, g)) ?? "off";
+  }
+  s.bass.on = true;
+  s.harmony.on = true;
+  s.practice = { ...s.practice, gap: null, trade: 0, countIn: 2, ladder: { ...ladder } };
   const before = structuredClone(setup);
   return { setup: s, kind: "restart", undo: () => ({ setup: structuredClone(before), kind: "restart" }) };
 }

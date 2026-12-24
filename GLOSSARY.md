@@ -20,6 +20,17 @@ _Avoid_: preset (that word is taken by chord progressions)
 A short exercise the coach suggests after a take, given as a few settings laid over the current setup.
 _Avoid_: exercise, patch
 
+**Placement**:
+Where the player's downbeats fall against the beat on average: on top (ahead), centered, or laid back (behind).
+_Avoid_: feel, accuracy
+
+**Spread**:
+How far single notes scatter around the player's own timing. It says nothing about placement.
+_Avoid_: tightness, error
+
+**Sit drill**:
+A run up the tempo ladder in which the player holds one placement. Each tempo is a **step**, and a step is held or not.
+
 ## Form and position
 
 **Form**:

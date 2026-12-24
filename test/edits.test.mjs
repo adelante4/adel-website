@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setMeter, setBars, pickGroove, toggleDrums, applyBand, loadChart, applyDrill } from "../assets/js/metronome/edits.js";
+import { setMeter, setBars, pickGroove, toggleDrums, applyBand, loadChart, applyDrill, sitDrill } from "../assets/js/metronome/edits.js";
 import { defaultState, defaultLevels } from "../assets/js/metronome/share.js";
 import { BAND_STYLES } from "../assets/js/metronome/bands.js";
 
@@ -130,4 +130,20 @@ test("a drill lays its settings over the current ones and restarts", () => {
   assert.equal(r.setup.pattern.bpm, 99);
   assert.equal(r.setup.groove.style, "off");
   assert.equal(r.setup.groove.kit, s.groove.kit);
+});
+
+test("the sit drill puts the band on, climbs, and gives the old setup back", () => {
+  const s = in34();
+  s.practice.gap = { audible: 2, silent: 2 };
+  const copy = structuredClone(s);
+  const r = sitDrill(s, { bpm: 100, ladder: { step: 10, everyBars: 8, rungs: 4 } });
+  assert.deepEqual(s, copy);
+  assert.equal(r.setup.pattern.beats, 3);
+  assert.notEqual(r.setup.groove.style, "off");
+  assert.ok(r.setup.bass.on && r.setup.harmony.on);
+  assert.equal(r.setup.practice.gap, null);
+  assert.deepEqual(r.setup.practice.ladder, { step: 10, everyBars: 8, rungs: 4 });
+  assert.deepEqual(r.undo().setup, copy);
+  const funk = pickGroove(fresh(), "funk").setup;
+  assert.equal(sitDrill(funk, { bpm: 100, ladder: { step: 10, everyBars: 8, rungs: 4 } }).setup.groove.style, "funk");
 });

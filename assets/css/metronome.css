@@ -617,3 +617,15 @@ button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff)
   .call-line { gap: 10px; }
   .call-when { min-width: 56px; font-size: 18px; }
 }
+
+/* The Sit drill: where to sit, the zone on the gauge, and the result. */
+.sit { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.sit h3 { margin: 0; font-size: 18px; }
+.sit [hidden] { display: none; }
+.sit-zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.sit-zone[hidden] { display: none; }
+.sit-now[hidden] { display: none; }
+.sit-now { margin: 0; font-weight: 700; font-size: 15px; }
+.sit-result { width: 100%; display: flex; flex-direction: column; gap: 12px; border-top: 1.5px solid var(--ink); padding-top: 14px; }
+.sit-result > p { margin: 0; }
+.sit-result tr.held td:nth-child(3) { font-weight: 700; }
