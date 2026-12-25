@@ -34,6 +34,11 @@ const STEPS = {
 
 // --- The decks ---
 
+// The button to the next one is under the picture. When the top of the deck is off the screen, the page goes back up to it.
+function toTop(root) {
+  if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: "smooth" });
+}
+
 // One deck: the list of tricks, the words, the player, the number, and a button to the next trick.
 function deck(root, tricks, part, settings) {
   const list = html("div", "tw-list");
@@ -59,7 +64,7 @@ function deck(root, tricks, part, settings) {
     const { before, after } = tricks[i];
     const [plain, jazz] = w.say ?? ["Twinkle", "With the trick"];
     p.show([[plain, made(before)], [jazz, { ...made(after), ...(part === "chords" && { make: news(after, before) }) }]], 1);
-    const next = button(i + 1 < tricks.length ? `Next: ${words[i + 1].name}` : `Again from ${words[0].name}`, () => pick((i + 1) % tricks.length), "btn");
+    const next = button(i + 1 < tricks.length ? `Next: ${words[i + 1].name}` : `Again from ${words[0].name}`, () => { pick((i + 1) % tricks.length); toTop(root); }, "btn");
     under.replaceChildren(html("p", "", w.hear), ...(w.percent ? [bigMeter(w.percent, w.of)] : []), next);
   }
   pick(0, false);
@@ -268,7 +273,7 @@ function stylePicker(root, open) {
     link.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${st.who} ${st.record}`)}`;
     listen.append(link);
     const next = styles[(i + 1) % styles.length];
-    under.replaceChildren(html("p", "", st.text), ...(st.what ? [chart] : []), uses, listen, button(`Next: ${next.name}`, () => pick((i + 1) % styles.length), "btn"));
+    under.replaceChildren(html("p", "", st.text), ...(st.what ? [chart] : []), uses, listen, button(`Next: ${next.name}`, () => { pick((i + 1) % styles.length); toTop(root); }, "btn"));
   }
   pick(0, false);
 }

@@ -5,7 +5,7 @@
 .tr h1 { margin: 12px 0 4px; font-size: 28px; line-height: 1.25; }
 .tr h2 { margin: 0 0 14px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
 .tr .back { margin: 0; font-size: 13px; }
-.tr .back a:hover { color: var(--accent); }
+@media (hover: hover) { .tr .back a:hover { color: var(--accent); } }
 .tr .meta, .tr .hint { margin: 0; font-size: 12px; color: #5a5a55; line-height: 1.6; }
 .tr .hint { margin-top: 10px; }
 /* The way to the solos: a black bar that nobody misses. */
@@ -13,8 +13,10 @@
 .to-solos strong { font-size: 20px; }
 .to-solos span { grid-column: 1; font-size: 13px; }
 .to-solos i { grid-area: 1 / 2 / 3 / 3; font-style: normal; font-size: 32px; font-weight: 700; color: var(--accent); transition: transform 0.2s; }
-.to-solos:hover, .to-solos:focus-visible { background: var(--accent); color: var(--ink); }
-.to-solos:hover i, .to-solos:focus-visible i { color: var(--ink); transform: translateX(4px); }
+.to-solos:focus-visible { background: var(--accent); color: var(--ink); }
+@media (hover: hover) { .to-solos:hover { background: var(--accent); color: var(--ink); } }
+.to-solos:focus-visible i { color: var(--ink); transform: translateX(4px); }
+@media (hover: hover) { .to-solos:hover i { color: var(--ink); transform: translateX(4px); } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row + .row { margin-top: 10px; }
 .tr .btn { min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -42,7 +44,7 @@
 #recent:empty { display: none; }
 .sess { display: inline-flex; border: 1.5px solid var(--ink); }
 .sess button { font: inherit; font-size: 12px; background: var(--bg); border: 0; padding: 6px 10px; cursor: pointer; text-align: left; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sess button:hover { background: var(--accent); }
+@media (hover: hover) { .sess button:hover { background: var(--accent); } }
 .sess button + button { border-left: 1.5px solid var(--ink); }
 .sess > span { font-size: 12px; padding: 6px 10px; border-right: 1.5px solid var(--ink); }
 #colFind { margin-top: 12px; }
@@ -68,6 +70,7 @@ body.drop .src { outline: 3px dashed var(--accent); outline-offset: 4px; }
 #clock { font-size: 26px; font-weight: 700; }
 #piano { display: block; width: 100%; height: 86px; margin-top: 14px; cursor: pointer; touch-action: manipulation; }
 #heard { font-size: 13px; min-height: 1.6em; }
+#piano + .row { margin-top: 10px; }
 
 /* Panels */
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
@@ -126,17 +129,40 @@ summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transfor
   .lp .update { order: 3; min-height: 40px; }
 }
 @media (max-width: 640px) {
-  .tr-page { padding: 100px 12px 150px 12px; }
-  .tr-page .menu { left: 12px; right: 12px; top: 44px; }
-  .tr-page .name-tab { left: 12px; top: 12px; writing-mode: horizontal-tb; transform: none; padding: 6px 8px; }
-  .tr .chip { padding: 14px; }
+  .tr-page { padding: 92px 0 130px; }
+  .tr { gap: 0; }
+  .cols { gap: 0; }
+  .tr .chip { padding: 24px 20px; border-top: 1.5px solid var(--ink); }
+  .tr header.chip { padding-top: 4px; border-top: 0; }
+  .tr h1 { margin-top: 8px; }
+  .tr h2 { font-size: 15px; font-weight: 700; }
+  .tr .meta, .tr .hint { font-size: 13px; }
+  .src .btn.go { width: 100%; }
+  .src #ytUrl, #ytLoad { flex: 1 1 100%; }
   #wave { height: 150px; }
-  .dock { gap: 3px; padding: 6px; bottom: 8px; }
-  .dock .btn { padding: 4px 6px; }
-  .dock .btn.sm { min-width: 34px; }
-  .dock #play { min-width: 60px; }
-  #dockRate { min-width: 40px; }
+  #piano { height: 172px; }
+  /* The dock is a bar along the bottom, like the one of the metronome. */
+  .dock { left: 0; right: 0; bottom: 0; transform: none; max-width: none; justify-content: center; gap: 6px; border-width: 1.5px 0 0; box-shadow: none; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+  .dock .btn { min-height: 52px; min-width: 48px; padding: 4px 8px; }
+  .dock #play { flex: 1 1 0; min-width: 72px; font-size: 16px; font-weight: 700; }
+  #dockRate { min-width: 44px; }
   .dock .sep, .dock .wide, #dockClock { display: none; }
   #clock { font-size: 22px; }
 }
 @media (max-width: 640px) { .solo-row { grid-template-columns: minmax(0, 1fr); } }
+/* A finger needs more room than a mouse, and it has no keyboard. */
+.touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .mouse { display: none; }
+  .touch { display: inline; }
+}
+@media (pointer: coarse) {
+  .tr .btn, .tr .btn.sm, .tr select, .tr input:not([type="checkbox"], [type="range"], [type="file"]), .sess button { min-height: 44px; }
+  .tr .btn.sm { min-width: 44px; padding-inline: 10px; }
+  .tr input[type="range"] { height: 44px; }
+  .tr label { min-height: 44px; }
+}
+/* A phone on its side: the dock is a low bar along the bottom and covers less. */
+@media (max-height: 480px) and (min-width: 641px) {
+  .dock { left: 0; right: 0; bottom: 0; transform: none; max-width: none; justify-content: center; border-width: 1.5px 0 0; box-shadow: none; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); }
+}

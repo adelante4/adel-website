@@ -4,7 +4,7 @@
 .listen h2 { margin: 0 0 12px; font-size: 18px; }
 .listen h3 { margin: 24px 0 8px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
 .listen .back { margin: 0; font-size: 13px; }
-.listen .back a:hover { color: var(--accent); }
+@media (hover: hover) { .listen .back a:hover { color: var(--accent); } }
 .listen .meta { margin: 0 0 8px; font-size: 12px; color: #5a5a55; }
 .status { margin: 0 0 16px; font-size: 13px; }
 .status:empty { display: none; }
@@ -46,7 +46,7 @@
 .row.artist img, .row.artist .ph { border-radius: 50%; }
 .row .t { min-width: 0; display: flex; flex-direction: column; }
 .row .t a { font-weight: 700; overflow-wrap: anywhere; }
-.row .t a:hover { color: var(--accent); }
+@media (hover: hover) { .row .t a:hover { color: var(--accent); } }
 .row .t span { font-size: 12px; color: #5a5a55; overflow-wrap: anywhere; }
 .row time, .row .rank { font-size: 12px; color: #5a5a55; white-space: nowrap; }
 .rows + .btn { margin-top: 12px; }
@@ -59,8 +59,14 @@
 
 @media (prefers-reduced-motion: reduce) { .rec.spin { animation: none; } .armg { transition: none; } }
 @media (max-width: 640px) {
-  .listen-page { padding: 72px 16px 40px 56px; }
-  .listen { padding: 20px; }
+  .listen-page { padding: 92px 0 40px; }
+  .listen { padding: 4px 20px 12px; }
+  .listen h1 { margin-top: 8px; }
+  .player { gap: 16px; justify-content: center; }
+  .info { flex-basis: 100%; }
+  .info .btn { width: 100%; justify-content: center; }
+  .ranges .btn { flex: 1 1 auto; padding-inline: 8px; }
+  .row .t { font-size: 15px; }
   .deck2 { transform-origin: left top; }
 }
 

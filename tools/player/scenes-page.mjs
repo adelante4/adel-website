@@ -871,6 +871,79 @@ export const pageScenes = {
       return checks;
     },
   },
+  phone: {
+    says: "The site on a phone, with a finger: the header, the notes as a list, the circles, the fields, the next trick, the piano, and the phone on its side.",
+    options: { guitar: "made", path: "/index.html" },
+    async run(p, { site }) {
+      const checks = [];
+      const phone = await p.page.context().browser().newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+      const page = await phone.newPage();
+      page.setDefaultTimeout(15000);
+      page.on("pageerror", (e) => p.errors.push(e.message));
+      const open = async (name) => {
+        await page.goto(`${site.url}/${name}`);
+        await page.waitForLoadState("load");
+        await sleep(500);
+      };
+      const inView = (sel) => page.locator(sel).evaluateAll((all) => all.filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }).length);
+      const heads = [], fields = [], links = [];
+      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"]) {
+        await open(name);
+        const r = await page.evaluate(() => {
+          const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top].map(Math.round).join(","); };
+          const size = (e) => parseFloat(getComputedStyle(e).fontSize);
+          return {
+            head: `name ${box(document.querySelector(".name-tab"))}, menu ${box(document.querySelector(".menu a"))}`,
+            // An iPhone zooms into a field with text under 16 px.
+            fields: [...document.querySelectorAll('input:not([type="range"], [type="checkbox"], [type="file"]), select, textarea')].filter((e) => size(e) < 16).map((e) => e.id || e.tagName),
+            links: [...document.querySelectorAll(".menu a, .name-tab, .back a, a.back")].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent),
+          };
+        });
+        heads.push(r.head);
+        fields.push(...r.fields.map((x) => `${name} ${x}`));
+        links.push(...r.links.map((x) => `${name} ${x}`));
+      }
+      checks.push(same("Places of the header on 8 pages", 1, new Set(heads).size));
+      checks.push(none("Fields that do not zoom the page", fields), none("Links of the header are high enough for a finger", links));
+
+      await open("index.html");
+      checks.push(same("Circles on the first screen", 4, await inView(".stone")));
+      for (const [title, heading] of [["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
+        await open("notes.html");
+        await page.locator("#list").getByRole("link", { name: title }).tap();
+        await page.waitForFunction((h) => document.querySelector("h1").textContent === h, heading).catch(() => {});
+        checks.push(same(`"${title}" in the list of notes`, heading, await page.textContent("h1")));
+      }
+
+      await open("post.html?slug=twinkle");
+      for (const deck of ["#tw-chords", "#tw-notes", "#tw-rhythm", "#tw-styles"]) {
+        const next = page.locator(`${deck} .tw-under > .btn`);
+        const name = (await next.textContent()).replace("Next: ", "");
+        await next.tap();
+        await page.waitForFunction((d) => { const b = document.querySelector(`${d} .tw-words h3`).getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }, deck, { timeout: 5000 }).catch(() => {});
+        const title = await page.locator(`${deck} .tw-words h3`).evaluate((e) => e.lastChild.textContent);
+        checks.push(same(`Next in ${deck}: the name is on the screen`, `${name}, 1`, `${title}, ${await inView(`${deck} .tw-words h3`)}`));
+      }
+
+      await open("transcribe.html");
+      await page.waitForFunction(() => document.querySelector("#title").textContent.includes("ii-V-I"));
+      await page.locator("#piano").scrollIntoViewIfNeeded();
+      const keys = await page.locator("#piano").boundingBox();
+      for (const [note, x, y] of [["C2", 4, keys.height / 2 - 8], ["C5", 6, keys.height - 8], ["C7", keys.width - 6, keys.height - 8]]) {
+        await page.locator("#piano").tap({ position: { x, y } });
+        checks.push(same(`The piano in two rows, the key ${note}`, `Played ${note}`, await page.textContent("#heard")));
+      }
+
+      await page.setViewportSize({ width: 844, height: 340 });
+      await open("index.html");
+      checks.push(same("Circles on the first screen, the phone on its side", 4, await inView(".stone")));
+      checks.push(same("The words about the site, the phone on its side", "seen", await page.locator(".intro").evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(120, b.top + 14)) ? "seen" : "covered"; })));
+      await open("notes.html");
+      checks.push(same("Notes on the first screen, the phone on its side", 2, await inView("#list a")));
+      await phone.close();
+      return checks;
+    },
+  },
   pages: {
     says: "Every page of the site, on a computer and in a window as small as a phone's: it opens, its links work, nothing sticks out.",
     options: { guitar: "made", path: "/index.html" },

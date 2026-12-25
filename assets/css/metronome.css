@@ -26,9 +26,9 @@
   border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink);
   font: inherit; font-size: 13px; cursor: pointer;
 }
-.seg:hover { background: var(--accent); }
+@media (hover: hover) { .seg:hover { background: var(--accent); } }
 .seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.seg[aria-pressed="true"]:hover { background: var(--ink); }
+@media (hover: hover) { .seg[aria-pressed="true"]:hover { background: var(--ink); } }
 .btn.small { min-height: 40px; }
 .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
@@ -63,7 +63,7 @@ select {
   border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink);
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
-.chord:hover { background: var(--accent); }
+@media (hover: hover) { .chord:hover { background: var(--accent); } }
 .chord[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .chord.on { outline: 3px solid var(--accent); outline-offset: 2px; position: relative; z-index: 1; }
 .form + .inline { margin-top: 4px; }
@@ -196,7 +196,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .dna-piece code { font-family: inherit; font-size: 12px; overflow-wrap: anywhere; }
 .dna-who { font-size: 12px; }
 .dna-tune { border: 0; padding: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; color: var(--ink); }
-.dna-tune:hover { color: var(--accent); }
+@media (hover: hover) { .dna-tune:hover { color: var(--accent); } }
 @media (max-width: 640px) {
   .now-next { grid-template-columns: 1fr; }
   .nn-card.next .nn-chord { font-size: 26px; }
@@ -248,7 +248,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 
 .chip .cn { font-size: 14px; font-weight: 700; }
 .chip .cv { font-size: 12px; color: #55554f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip:hover { background: color-mix(in srgb, var(--accent) 30%, #fbfbf9); }
+@media (hover: hover) { .chip:hover { background: color-mix(in srgb, var(--accent) 30%, #fbfbf9); } }
 .chip[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
 .chip[aria-expanded="true"] .cv { color: var(--bg); opacity: 0.85; }
 .chip.lit { box-shadow: inset 5px 0 0 var(--accent); padding-left: 16px; }
@@ -338,13 +338,11 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .vinyl .word { margin-top: 3px; font-size: 11px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .vinyl .disc { transform: none; } .vinyl .pulse { transform: none; } }
 
-/* Phone: the name sits on its own line above everything, and the record gets the full width. */
+/* Phone: the header is on top (site.css), and the record gets the full width. */
 @media (max-width: 640px) {
-  .metro-page { padding: 16px 16px 130px 16px; }
-  .metro-page .name-tab {
-    position: static; display: block; writing-mode: horizontal-tb; transform: none; padding: 0; background: none;
-  }
-  .metro-page .menu { position: static; padding: 0; margin-bottom: 12px; background: none; }
+  .metro-page { padding: 108px 20px 130px; }
+  .metro-page :is(.name-tab, .menu) { background: none; }
+  .style-row select { width: 100%; }
   .top { justify-content: center; text-align: left; }
   .vinyl { width: min(72vw, 270px); }
   .top-side { flex: 1 1 100%; }
@@ -358,7 +356,7 @@ input.bpm, input.bpm-mini {
 }
 .vinyl input.bpm { width: 3.1ch; font-size: clamp(34px, 11vw, 48px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; cursor: text; }
 .transport input.bpm-mini { width: 3.2ch; min-width: 0; font-size: 22px; font-weight: 700; flex: 0 0 auto; }
-input.bpm:hover, input.bpm-mini:hover { text-decoration: underline dotted; text-underline-offset: 6px; }
+@media (hover: hover) { input.bpm:hover, input.bpm-mini:hover { text-decoration: underline dotted; text-underline-offset: 6px; } }
 input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(--ink, #111); outline-offset: 3px; text-decoration: none; background: var(--bg, #fff); }
 
 /* Offline and install */
@@ -390,9 +388,9 @@ input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(-
 .form-name { font-size: 13px; font-weight: 700; margin-right: 4px; }
 .form-chip { border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; min-height: 36px; }
 .form-chip small { margin-left: 6px; font-size: 11px; opacity: 0.7; }
-.form-chip:hover { background: var(--accent); color: var(--ink); }
+@media (hover: hover) { .form-chip:hover { background: var(--accent); color: var(--ink); } }
 .form-chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.form-chip[aria-pressed="true"]:hover { background: var(--ink); color: var(--bg); }
+@media (hover: hover) { .form-chip[aria-pressed="true"]:hover { background: var(--ink); color: var(--bg); } }
 .cell.sec-start { border-left-width: 6px; }
 .cell[data-tint="1"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .cell[data-tint="2"] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
@@ -477,7 +475,7 @@ input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(-
 .lr-down { fill: var(--ink); fill-opacity: 0.55; stroke: var(--bg); stroke-width: 1.5; }
 .lr-up { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
 .lr-mean { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
-.lr-chart circle:hover { fill-opacity: 1; stroke: var(--ink); }
+@media (hover: hover) { .lr-chart circle:hover { fill-opacity: 1; stroke: var(--ink); } }
 .lr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .lr-sw.down { background: var(--ink); opacity: 0.6; }
 .lr-sw.up { border: 2px solid var(--accent); box-sizing: border-box; }
@@ -511,7 +509,7 @@ input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(-
 /* ================= Licks ================= */
 .lk-main { width: 100%; min-height: 56px; font-size: 16px; font-weight: 700; background: var(--accent); }
 .lk-main.later { background: #fbfbf9; }
-.lk-main.later:hover { background: color-mix(in srgb, var(--accent) 30%, #fbfbf9); }
+@media (hover: hover) { .lk-main.later:hover { background: color-mix(in srgb, var(--accent) 30%, #fbfbf9); } }
 #lick-add:has(+ #lick-editor:not([hidden])) { display: none; }
 #lick-editor:not([hidden]) { scroll-margin: 16px 0 110px; }
 #notice.toast:not(:empty) { position: fixed; z-index: 40; top: 12px; left: 16px; right: 16px; width: auto; max-width: 520px; margin: 0 auto; padding: 10px 14px; background: #ffe9a8; border: 1.5px solid var(--ink); font-weight: 700; }
@@ -543,7 +541,7 @@ input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(-
 .tab::after { content: ""; flex: 1 1 0; height: 120px; background: repeating-linear-gradient(transparent 0 10px, rgba(0, 0, 0, 0.35) 10px 11px, transparent 11px 20px); }
 .tab-names { position: sticky; left: 0; z-index: 1; flex: 0 0 24px; background: #fff; border-right: 1.5px solid var(--ink); font-size: 11px; }
 button.tab-col { cursor: pointer; }
-button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff); }
+@media (hover: hover) { button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff); } }
 .tab-col:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .tab-col.unsure i, .tab-col.missed i { outline: 1.5px dashed var(--accent); }
 .tab-col.live i, .tab-col[aria-pressed="true"] i { background: var(--accent); outline: 1.5px solid var(--ink); }
@@ -553,7 +551,7 @@ button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff)
 .neck-string { display: flex; min-width: 900px; }
 .neck-string > * { flex: 1 1 0; min-width: 0; height: 32px; padding: 0; border: 0; border-right: 1px solid rgba(0, 0, 0, 0.35); background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)) center / 100% 1px no-repeat; font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .neck-string > .neck-open { border-right-width: 4px; border-right-color: var(--ink); }
-.neck-string > button:hover { background-color: color-mix(in srgb, var(--accent) 30%, #fff); }
+@media (hover: hover) { .neck-string > button:hover { background-color: color-mix(in srgb, var(--accent) 30%, #fff); } }
 .neck-string > button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .neck-string i { font-style: normal; font-weight: 700; min-width: 24px; padding: 3px; background: var(--accent); border: 1.5px solid var(--ink); }
 .neck-dots > * { height: 20px; background: none; border-color: transparent; cursor: default; }
@@ -571,7 +569,8 @@ button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff)
 .lk-key { min-height: 52px; padding: 4px 0; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); font: inherit; font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
 .lk-key b { font-size: 15px; }
 .lk-key.have { background: color-mix(in srgb, var(--accent) calc(25% + var(--heat, 0) * 60%), var(--bg)); }
-.lk-key:hover, .lk-key:focus-visible { outline: 3px solid var(--ink); outline-offset: -1.5px; }
+.lk-key:focus-visible { outline: 3px solid var(--ink); outline-offset: -1.5px; }
+@media (hover: hover) { .lk-key:hover { outline: 3px solid var(--ink); outline-offset: -1.5px; } }
 @media (max-width: 640px) { .lk-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 /* How the licks went */
@@ -631,3 +630,16 @@ button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff)
 .sit-result > p { margin: 0; }
 .sit-result tr.held td:nth-child(3) { font-weight: 700; }
 #preset-note a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  select, .seg, .btn.small, .form-chip { min-height: 44px; }
+  .dna-tune, .ls-link { min-height: 44px; }
+}
+/* The smallest phones: the five buttons still fit. */
+@media (max-width: 360px) {
+  .transport { gap: 4px; padding-inline: 8px; }
+  .transport .btn { min-width: 46px; padding-inline: 8px; }
+  .transport .go { min-width: 84px; }
+  .transport #tap { padding-inline: 10px; }
+}

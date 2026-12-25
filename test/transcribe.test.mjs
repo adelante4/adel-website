@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fmt, youtubeId, setPoint, loopJump, playFrom, snapRate, stepRate, loopView, clampView, zoomAt, followView,
-  markPoint, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, pitchText, notesText, restore, saveLoop, sameLoop, onLoop, stepLoop, loopRows, DEFAULTS } from "../assets/js/transcribe/core.js";
+  markPoint, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, pitchText, notesText, restore, saveLoop, sameLoop, onLoop, stepLoop, loopRows, pianoKeys, DEFAULTS } from "../assets/js/transcribe/core.js";
 import { buildPeaks, columns } from "../assets/js/transcribe/peaks.js";
 import { noteLevels, topNotes, noteName } from "../assets/js/transcribe/spectrum.js";
 
@@ -203,4 +203,16 @@ test("a session from before saved loops opens with none, and broken ones are lef
   assert.deepEqual(restore({ loops: "x" }).loops, []);
   const s = restore({ loops: [{ id: 4, a: 5, b: 6, label: "B" }, null, { a: 3, b: 3 }, { a: 1, b: NaN }, { id: 4, a: 1, b: 2 }] });
   assert.deepEqual(s.loops, [{ id: 1, a: 1, b: 2, label: "" }, { id: 2, a: 5, b: 6, label: "B" }]);
+});
+
+test("the piano has every key once, in one row or in two", () => {
+  for (const rows of [1, 2]) {
+    const keys = pianoKeys(350, 172, rows);
+    assert.deepEqual(keys.map((k) => k.m).sort((a, b) => a - b), Array.from({ length: 61 }, (_, i) => 36 + i));
+    assert.equal(keys.filter((k) => k.black).length, 25);
+    for (const k of keys) assert.ok(k.x >= 0 && k.x + k.w <= 350.001 && k.y >= 0 && k.y + k.h <= 172.001, `${k.m}`);
+  }
+  const [one, two] = [1, 2].map((rows) => pianoKeys(350, 172, rows));
+  assert.equal(two.find((k) => k.m === 72).y, 86, "C5 starts the second row");
+  assert.ok(Math.min(...two.map((k) => (k.black ? 99 : k.w))) > 1.6 * one[0].w);
 });

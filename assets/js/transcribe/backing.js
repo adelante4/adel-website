@@ -1,5 +1,5 @@
 // Plays the band under a solo, with the same sounds as the metronome's band, into the player's own volume and limiter. Browser only.
-import { createAudio } from "../metronome/audio.js?v=20261225t";
+import { createAudio } from "../metronome/audio.js?v=20261225u";
 
 /** `ctx` is the player's audio context, `out` the node to play into. */
 export function createBacking(ctx, out) {

@@ -6,14 +6,16 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   color: var(--ink);
   background: var(--bg);
   font-family: var(--font);
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100svh;
 }
+/* Two quick taps on a button are two taps, not a zoom. */
+a, button, summary, label, input, select { touch-action: manipulation; }
 a { color: var(--ink); text-decoration: none; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
@@ -35,7 +37,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
   100% { transform: translate(9%, -6%); }
 }
 
-.page { position: relative; z-index: 1; min-height: 100vh; }
+.page { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; }
 
 /* Small vertical name tab, top left */
 .name-tab {
@@ -50,12 +52,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
   display: flex; gap: 0 20px; background: var(--bg); padding: 0 14px; font-size: 13px;
 }
 .menu a { display: inline-flex; align-items: center; min-height: 44px; }
-.menu a:hover { color: var(--accent); }
+@media (hover: hover) { .menu a:hover { color: var(--accent); } }
 .menu [aria-current] { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
-@media (max-width: 640px) {
-  .menu { left: 64px; right: 4px; top: 12px; justify-content: space-between; gap: 0 6px; padding: 0 6px; font-size: 12px; }
-}
-@media (max-width: 370px) { .menu { font-size: 10px; } }
 
 .chip {
   background: var(--bg);
@@ -67,14 +65,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
   position: absolute; right: 24px; top: 24px; z-index: 2;
   background: var(--bg); padding: 10px 14px; font-size: 13px;
 }
-.chip-link:hover, .name-tab:hover { color: var(--accent); }
+@media (hover: hover) { .chip-link:hover, .name-tab:hover { color: var(--accent); } }
 
 .btn {
   min-height: 44px; padding: 10px 16px;
   border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink);
   font: inherit; font-size: 13px; cursor: pointer;
 }
-.btn:hover:not(:disabled) { background: var(--accent); }
+@media (hover: hover) { .btn:hover:not(:disabled) { background: var(--accent); } }
 .btn:disabled { opacity: 0.4; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -82,3 +80,19 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
 }
 
 body { overflow-x: clip; }
+
+/* A phone, the same on every page: the name on top, the menu under it, and the page gets the full width.
+   The header is 92 px high, so a page starts at 96 px. The rings stay on the home page only. */
+@media (max-width: 640px) {
+  .name-tab { left: 12px; top: 4px; padding: 12px 8px; line-height: 20px; writing-mode: horizontal-tb; transform: none; }
+  .menu { left: 12px; right: 12px; top: 48px; justify-content: space-between; gap: 0 6px; padding: 0 8px; }
+}
+@media (max-width: 640px), (max-height: 480px) { .moire.soft { display: none; } }
+@media (max-width: 340px) { .menu { font-size: 12px; } }
+
+/* A finger: iPhones zoom the page into a field with text under 16 px, and small boxes are hard to hit. */
+@media (pointer: coarse) {
+  input:not(.bpm, .bpm-mini), select, textarea { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; }
+  .back a, a.back { display: inline-flex; align-items: center; min-height: 44px; }
+}

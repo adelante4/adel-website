@@ -199,3 +199,19 @@ export function restore(saved, defaults = {}) {
   for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];
   return s;
 }
+
+const isBlack = (midi) => [1, 3, 6, 8, 10].includes(midi % 12);
+/** The keys of a piano from C2 to C7 in a box, in one row or in two (C5 starts the second one). Black keys come after the white ones, on top. */
+export function pianoKeys(width, height, rows = 1) {
+  const parts = rows === 2 ? [[36, 71], [72, 96]] : [[36, 96]];
+  const h = height / parts.length;
+  return parts.flatMap(([from, to], row) => {
+    const all = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const whites = all.filter((m) => !isBlack(m));
+    const w = width / whites.length, y = row * h;
+    return [
+      ...whites.map((m, i) => ({ m, x: i * w, y, w, h, black: false })),
+      ...all.filter(isBlack).map((m) => ({ m, x: (whites.indexOf(m - 1) + 1) * w - w * 0.3, y, w: w * 0.6, h: h * 0.6, black: true })),
+    ];
+  });
+}
