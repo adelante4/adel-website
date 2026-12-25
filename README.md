@@ -9,7 +9,7 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `post.html?slug=...`: a single note
 - `about.html`
 - `metronome.html`, `transcribe.html`: practice tools
-- `solos.html`: recorded solos on the top 100 standards and "My standards", with links to free transcriptions
+- `solos.html`: in the Notes section. Recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
 ## Solos
 

@@ -8,6 +8,13 @@
 .tr .back a:hover { color: var(--accent); }
 .tr .meta, .tr .hint { margin: 0; font-size: 12px; color: #5a5a55; line-height: 1.6; }
 .tr .hint { margin-top: 10px; }
+/* The way to the solos: a black bar that nobody misses. */
+.to-solos { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; margin-top: 16px; padding: 16px 20px; background: var(--ink); color: var(--bg); line-height: 1.5; }
+.to-solos strong { font-size: 20px; }
+.to-solos span { grid-column: 1; font-size: 13px; }
+.to-solos i { grid-area: 1 / 2 / 3 / 3; font-style: normal; font-size: 32px; font-weight: 700; color: var(--accent); transition: transform 0.2s; }
+.to-solos:hover, .to-solos:focus-visible { background: var(--accent); color: var(--ink); }
+.to-solos:hover i, .to-solos:focus-visible i { color: var(--ink); transform: translateX(4px); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row + .row { margin-top: 10px; }
 .tr .btn { min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
