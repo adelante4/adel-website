@@ -42,10 +42,13 @@ Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page
 - **Tab**: it scrolls with the music. Under each note stand its name and the finger. The page works out a fingering that keeps the hand still. Tap a note to play it on another string, and the fingers around it follow.
 - **Hands**: two 3D hands play the solo on an archtop. Four views: both hands, fretting, picking and the player's view. Drag to turn the view.
 - **Phrases**: the page cuts the solo at its rests and saves each phrase as a loop.
+- **The band**: piano, bass and drums play the harmony under the solo, with the sounds of the metronome's band. They follow the time of the player on the record, bar by bar, and also loops, speed and pitch. Each part has a level: turn the solo down to play it yourself. Pick another style, or turn the band off. The chords stand over the tab and next to the band's controls.
 - **Sound**: a hollow-body electric with every note recorded, two strengths and two takes each. A slower speed moves the notes apart and does not stretch the sound.
 - **Other files**: when a file has more tracks, the page picks the one that looks like the solo, and you can pick another. Of a chord it plays the top note. A line too low or too high for the neck moves by an octave, and the page says so. Bar lines show only when the notes sit on the bars of the file; a solo taken from a record does not.
 
 `solo.js` (the MIDI reader, phrases, which notes are due), `hands.js` (fingering, where the fingertips are) and `handpose.js` (every joint of both hands) are pure and tested (`test/solo.test.mjs`, `test/hands.test.mjs`). `notesplayer.js` plays, `soloview.js` draws the tab, `guitarview.js` draws the guitar and hands with three.js. The hands and three.js (about 1.4 MB) load only when they show. `tools/build-guitar.py` cuts the guitar from a CC0 library; `assets/transcribe/NOTICE.md` says where all of it comes from.
+
+**Where the band's chords come from.** A MIDI file of a solo has no chords and no real bar lines. The page knows 438 solos of the Weimar Jazz Database by their notes, whatever the file is called, and has the bar lines and chords for them in `assets/transcribe/changes.json` (ODbL, no notes in it). For any other file the page says that it does not know the chords. To build the list again, get `wjazzd.db` and the MIDI files from the database and run `node tools/build-changes.mjs wjazzd.db <folder>`. A bar holds one or two chords, so in the few bars with more the band leaves some out. A chord that the band does not have becomes the nearest one, and a slash chord loses its bass note unless it is a suspended chord. The style comes from the database, except that Maiden Voyage gets even eighths. `band.js` works out what the band plays and is pure and tested (`test/backing.test.mjs`); `backing.js` plays it.
 
 **Not tested:** a guitarist has not checked the fingerings, and nobody has judged the motion on a real phone. The solo has no slides, bends or slurs.
 
@@ -245,6 +248,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
 | Transcribe: loop, silence, saved loops, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
+| Transcribe, the band under a solo (Maiden Voyage, George Coleman): chords, bass and time at two speeds and in another key, a loop, levels, styles, band off and on, the session, an unknown file (25 December 2026) | right: the drums are within 25 ms of the bar lines that the database gives for the record. How it feels to play with was not judged |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |

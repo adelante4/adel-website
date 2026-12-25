@@ -26,9 +26,9 @@ const SOUNDS = {
 };
 
 // Recorded hits (Versilian Community Sample Library, CC0). Each voice has three files.
-import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20261225p";
-import { createSampler } from "./sampler.js?v=20261225p";
-import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20261225p";
+import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20261225r";
+import { createSampler } from "./sampler.js?v=20261225r";
+import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20261225r";
 
 const SYNTH_KEYS = new Set(["rhodes", "organ", "pad", "juno", "drone", "glass", "supersaw"]);
 // Bass bus voicing; the makeup keeps the level where the per-sound trims were measured.
@@ -76,7 +76,10 @@ async function measureChain(rate) {
   return at / rate;
 }
 
-/** @param {{context?: BaseAudioContext}} [options] pass an OfflineAudioContext to render to memory instead of playing */
+/**
+ * @param {{context?: BaseAudioContext, live?: boolean}} [options] pass an OfflineAudioContext to render to memory instead of playing.
+ * `live` says that the context is one that plays, shared with another player.
+ */
 export function createAudio(options = {}) {
   let ctx = null;
   let master = null;
@@ -152,8 +155,8 @@ export function createAudio(options = {}) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) throw new Error("This browser has no Web Audio.");
       ctx = new AC({ latencyHint: "interactive" });
-      measureChain(ctx.sampleRate).then((s) => (chainDelay = s), () => {});
     }
+    if (!options.context || options.live) measureChain(ctx.sampleRate).then((s) => (chainDelay = s), () => {});
     master = ctx.createGain();
     master.gain.value = 0.8;
     const { comp, limiter } = masterChain(ctx);
@@ -325,7 +328,7 @@ export function createAudio(options = {}) {
         stop() {
           const t = ctx.currentTime;
           run.gain.cancelScheduledValues(t);
-          run.gain.setValueAtTime(0, t);
+          run.gain.setTargetAtTime(0, t, 0.004); // a few ms, so a note that rings does not end in a click
           this.setDust(false);
           setTimeout(() => run.disconnect(), 400);
         },

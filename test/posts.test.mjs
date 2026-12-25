@@ -61,6 +61,11 @@ test("twinkle: what the text says about the styles is what the band plays", () =
   assert.deepEqual(lead("free").slice(0, 7).map((e) => e.name), ["C", "C", "G", "G", "A", "A", "G"]);
   const climb = lead("spiritual").filter((e) => e.at >= 32 && e.at < 44).map((e) => e.midi);
   assert.deepEqual([0, 3, 6, 9].map((i) => climb[i]), [77, 78, 79, 80]);
+  // Fusion: only notes of the raga, and the last phrase comes three times and lands on the first beat of bar 8.
+  for (const e of lead("fusion")) assert.ok([0, 1, 4, 5, 7, 9, 10].includes(e.midi % 12), e.name);
+  const tihai = lead("fusion").filter((e) => e.at >= 48 && e.at <= 56);
+  assert.deepEqual(tihai.map((e) => e.name).join(" "), "F E Db Bb C F E Db Bb C F E Db Bb C");
+  assert.deepEqual([4, 9, 14].map((i) => tihai[i].at), [50, 53, 56]);
   // Gypsy and stride have no drums, cool has no piano.
   for (const id of ["gypsy", "stride"]) assert.ok(makeStyle(id).events.every((e) => e.midi), id);
   assert.ok(makeStyle("cool").events.every((e) => !["upright", "harp", "fmpiano"].includes(e.sound)));

@@ -1,14 +1,15 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225p";
-import { buildPeaks, columns } from "./peaks.js?v=20261225p";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225p";
-import { createEngine } from "./engine.js?v=20261225p";
-import { createYouTube } from "./youtube.js?v=20261225p";
-import { createTimeline } from "./timeline.js?v=20261225p";
-import { isMidi, readSolo } from "./solo.js?v=20261225p";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225p";
-import { createSoloView } from "./soloview.js?v=20261225p";
-import * as store from "./store.js?v=20261225p";
+import * as C from "./core.js?v=20261225r";
+import { buildPeaks, columns } from "./peaks.js?v=20261225r";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225r";
+import { createEngine } from "./engine.js?v=20261225r";
+import { createYouTube } from "./youtube.js?v=20261225r";
+import { createTimeline } from "./timeline.js?v=20261225r";
+import { isMidi, readSolo } from "./solo.js?v=20261225r";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225r";
+import { createSoloView } from "./soloview.js?v=20261225r";
+import * as B from "./band.js?v=20261225r";
+import * as store from "./store.js?v=20261225r";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -58,7 +59,9 @@ function setRate(r) {
   S.rate = C.snapRate(r, player.rates);
   player.setRate(S.rate); ui(); save();
 }
-function applyPitch() { player.setPitch(S.semis + S.cents / 100); ui(); save(); }
+function applyPitch() { nameChords(); player.setPitch(S.semis + S.cents / 100); ui(); save(); }
+// The names of the chords, in the key that sounds.
+function nameChords() { const key = `${S.semis}`; if (chart && key !== chordsFor) { chordsFor = key; chords = B.changes(chart, S.semis); } }
 function applyHear() { player.setMode(S.mode); player.setBand(S.lo, S.hi); player.setVolume(S.vol); ui(); save(); }
 const snapPoints = () => (S.snap ? [...S.bars, ...S.marks.map((k) => k.t)] : []);
 const snapTol = () => (view[1] - view[0]) * 0.012;
@@ -114,7 +117,7 @@ function tick() {
     if ($("play").textContent !== label) $("play").textContent = label;
     if (performance.now() - hintAt > 90) { hintAt = performance.now(); hint(lastT); drawPiano(); }
   }
-  timeline.draw(); soloView.draw();
+  showChord(lastT); timeline.draw(); soloView.draw();
   requestAnimationFrame(tick);
 }
 
@@ -136,7 +139,7 @@ const zoomMid = (f) => (view = C.zoomAt(view, lastT >= view[0] && lastT <= view[
 
 // ---------- a solo on the guitar: tab and hands ----------
 let solo = null;
-const soloView = createSoloView(() => ({ t: lastT, rate: S.rate, playing: wantPlay && !waiting, loop: loop(), bars: S.bars, cam: S.cam }), {
+const soloView = createSoloView(() => ({ t: lastT, rate: S.rate, playing: wantPlay && !waiting, loop: loop(), bars: S.bars, chords, cam: S.cam }), {
   seek: (t) => seek(t),
   pick: (t) => { pause(); seek(t + 0.001); },
   locks: (locks) => { S.locks = locks; save(); },
@@ -151,6 +154,44 @@ function renderSolo() {
   if (solo && solo.octaves) say.push(`The line is ${Math.abs(solo.octaves)} octave${Math.abs(solo.octaves) > 1 ? "s" : ""} ${solo.octaves > 0 ? "higher" : "lower"} than in the file, to fit the guitar.`);
   if (solo && solo.moved) say.push(`${solo.moved} note${solo.moved > 1 ? "s are" : " is"} moved by an octave to fit the neck.`);
   $("soloInfo").textContent = say.join(" "); $("soloInfo").hidden = !say.length;
+}
+
+// ---------- the band under a solo ----------
+let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
+// The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
+async function findChart(read) {
+  try {
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225r").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    return B.chartOf((await kept).solos[read.id], read);
+  } catch { kept = null; return null; }
+}
+function renderBand() {
+  $("band").hidden = !solo;
+  all(".band-on").forEach((el) => (el.hidden = !chart));
+  if (!solo) return;
+  const pick = $("feel"); pick.textContent = "";
+  if (chart) for (const f of B.feelsFor(chart.beats)) pick.append(new Option(f.name, f.id));
+  $("bandInfo").textContent = chart
+    ? `${chart.title}, ${chart.player}. The band follows the time of the player on the record. Turn the solo down to play it yourself. Chords and bar lines: Weimar Jazz Database (ODbL).`
+    : "The page does not know the chords of this file, so there is no band. It knows most solos of the Weimar Jazz Database: open the MIDI file from there as it is.";
+}
+// Gives the player what the band plays, when that has changed.
+function applyBand() {
+  if (!solo) return;
+  const want = chart && S.band.on ? B.feelOf(chart, S.band.feel).id : "";
+  player.setMix(S.band);
+  if (want !== sentBand) {
+    sentBand = want;
+    $("bandWait").textContent = want ? "Loading the band ..." : "";
+    const mine = player;
+    player.setBacking(want ? B.backing(chart, want) : []).then(() => { if (mine === player && sentBand === want) $("bandWait").textContent = ""; });
+  }
+}
+function showChord(t) {
+  if (!chart) return;
+  const { now, next } = B.chordAt(chords, t), then = next ? `then ${next}` : "";
+  if ($("chordNow").textContent !== now) $("chordNow").textContent = now;
+  if ($("chordNext").textContent !== then) $("chordNext").textContent = then;
 }
 
 // ---------- piano and note hint ----------
@@ -272,6 +313,9 @@ function ui() {
   $("barInfo").textContent = S.bars.length ? `${S.bars.length} bar line${S.bars.length > 1 ? "s" : ""}${bpm ? `, about ${Math.round(bpm)} BPM` : ""}` : "";
   $("hands").setAttribute("aria-pressed", showHands()); $("hands").textContent = showHands() ? "Hide the hands" : "Show the hands";
   all("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cam === S.cam));
+  $("bandOn").setAttribute("aria-pressed", S.band.on); $("bandOn").textContent = S.band.on ? "Band on" : "Band off";
+  if (chart) $("feel").value = B.feelOf(chart, S.band.feel).id;
+  all("[data-level]").forEach((el) => (el.value = S.band[el.dataset.level]));
   $("title").textContent = meta.name || "No recording";
   $("kind").textContent = solo ? "Notes, kept on this device" : { file: "File, kept on this device", yt: "YouTube", example: "Example" }[meta.kind] || "";
 }
@@ -297,16 +341,16 @@ async function recent() {
     wrap.append(open, del); box.append(wrap);
   }
 }
-function adopt(p, m, saved, defaults, notes = null) {
+function adopt(p, m, saved, defaults, notes = null, found = null) {
   if (yt && p !== yt) { yt.destroy(); yt = null; }
   if (player && player !== p && player.kind === "notes") player.destroy();
-  solo = p.solo || null;
+  solo = p.solo || null; chart = found; chords = []; chordsFor = sentBand = "";
   player = p; meta = { ...m, opened: Date.now() };
   S = C.restore(saved, defaults); onId = null;
   knownDur = p.dur; view = [0, p.dur || 1]; reps = 0; lastT = 0; wantPlay = false; levels = null; version++;
   document.body.classList.toggle("yt", p.kind === "yt"); document.body.classList.toggle("notes", !!solo); $("video").hidden = p.kind !== "yt";
   S.rate = C.snapRate(S.rate, p.rates); p.setRate(S.rate); p.setPitch(S.semis + S.cents / 100); p.setMode(S.mode); p.setBand(S.lo, S.hi); p.setVolume(S.vol);
-  applyLoop(); renderMarks(); renderLoops(); renderSolo(); ui();
+  applyLoop(); renderMarks(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
   soloView.set(notes, S.locks); soloView.show(showHands());
 }
 async function openFile(file, id) {
@@ -330,16 +374,18 @@ async function openFile(file, id) {
 }
 // A MIDI file: the page plays the notes on a guitar and shows them. The phrases become the saved loops of a new session.
 async function openSolo(bytes, about, state) {
-  const read = readSolo(bytes, state ? state.track : null), made = await createNotesPlayer(engine, read);
+  const read = readSolo(bytes, state ? state.track : null), [made, found] = await Promise.all([createNotesPlayer(engine, read), findChart(read)]);
+  const bars = found ? found.bars.map((b) => b.t).filter((t) => t >= 0 && t < read.dur) : read.bars;
+  if (found && state && !state.band && !state.bars?.length) state = { ...state, bars, beats: found.beats }; // a session from before the band
   channels = made.channels; peaks = buildPeaks(channels); soloBytes = bytes;
-  adopt(made.player, about, state, { loops: read.phrases, bars: read.bars, beats: read.beats, track: read.track }, read.notes);
+  adopt(made.player, about, state, { loops: read.phrases, bars, beats: found?.beats ?? read.beats, track: read.track }, read.notes, found);
 }
 let soloBytes = null;
 // Another track of the same file: its own phrases and fingering. Marks, speed and the rest stay.
 async function setTrack(i) {
   pause(); status("Changing the track ...");
   const { loops, bars, locks, a, b, ...rest } = S;
-  try { await openSolo(soloBytes, meta, { ...rest, track: i, loops: readSolo(soloBytes, i).phrases, bars: readSolo(soloBytes, i).bars }); status(""); save(); }
+  try { await openSolo(soloBytes, meta, { ...rest, track: i, loops: readSolo(soloBytes, i).phrases }); status(""); save(); }
   catch (e) { status(e.message, true); renderSolo(); }
 }
 async function openYT(text) {
@@ -408,6 +454,9 @@ $("trOn").onchange = (e) => { S.trainer.on = e.target.checked; reps = 0; save();
 $("trEvery").onchange = (e) => { S.trainer.every = Math.max(1, Math.round(+e.target.value) || 4); ui(); save(); };
 $("trTarget").onchange = (e) => { S.trainer.target = Math.max(0.3, Math.min(1.5, (+e.target.value || 100) / 100)); ui(); save(); };
 $("track").onchange = (e) => setTrack(+e.target.value);
+$("bandOn").onclick = () => { S.band.on = !S.band.on; applyBand(); ui(); save(); };
+$("feel").onchange = (e) => { S.band.feel = e.target.value; applyBand(); ui(); save(); };
+all("[data-level]").forEach((el) => (el.oninput = () => { S.band[el.dataset.level] = +el.value; applyBand(); save(); }));
 $("hands").onclick = () => { S.hands = !showHands(); soloView.show(S.hands); ui(); save(); };
 all("[data-cam]").forEach((b) => (b.onclick = () => { S.cam = b.dataset.cam; soloView.camera(); ui(); save(); }));
 $("hint").onclick = () => { S.hint = !S.hint; ui(); save(); };

@@ -80,6 +80,12 @@ body.yt .files-note { display: block; }
 #spots { margin-top: 8px; }
 #spots:empty { display: none; }
 
+/* The band under the solo */
+#band[hidden], #band [hidden] { display: none; }
+#chords { margin: 12px 0 0; min-height: 1.8em; }
+#chordNow { font-size: 20px; margin-right: 10px; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 24px; margin-top: 12px; }
+
 /* Saved loops */
 .tr-page .btn[hidden] { display: none; }
 #loops { display: flex; flex-direction: column; }

@@ -1,6 +1,6 @@
 // The moving parts of the post "twinkle": a deck of tricks for the chords, the notes and the rhythm, one big solo, the styles, and the pictures.
 import { songs, share, solos, drift, styles, taste } from "./twinkle-data.js";
-import { makeStyle, tricksOfStyle } from "./twinkle-styles.js";
+import { labelsOfStyle, makeStyle, tricksOfStyle } from "./twinkle-styles.js";
 import { CHORD_TRICKS, FULL, NOTE_TRICKS, RHYTHM_TRICKS, SOLO_NAMES, TUNE, makeTune } from "./twinkle-tune.js";
 import { RANK, WORDS, wordsOf } from "./twinkle-tricks.js";
 import { button, html, onWidth, player, svg } from "./twinkle-player.js";
@@ -255,7 +255,8 @@ function stylePicker(root, open) {
     title.prepend(html("small", "", st.when));
     card.replaceChildren(title, html("p", "", st.define));
     const tricks = tricksOfStyle(st.id);
-    show(plain, [st.name, { make: () => makeStyle(st.id), share: st.share, late: st.late, ride: st.ride }], tricks.map((id) => (id ? nameOf(id) : "Home")));
+    const labels = labelsOfStyle(st.id);
+    show(plain, [st.name, { make: () => makeStyle(st.id), share: st.share, late: st.late, ride: st.ride }], tricks.map((id, bar) => labels[bar] ?? (id ? nameOf(id) : "Home")));
     const chart = html("div", "tw-count");
     if (st.what) chart.append(html("p", "tw-what", st.what));
     for (const [name, parts, hot] of st.parts ?? []) chart.append(split(name, parts, hot));

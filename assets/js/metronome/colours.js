@@ -2,7 +2,7 @@
 //
 // It counts what each note was in its chord, over all takes the page kept. A colour that good players use often and that
 // makes less than 1.5% of your notes is called missing. It is not zero, because the ear misreads a few notes in a hundred.
-import { formatChord, parseChord } from "./chords.js?v=20261225p";
+import { formatChord, parseChord } from "./chords.js?v=20261225r";
 
 export const CLASS_WORDS = { maj: "major", dom: "dominant", min: "minor", hdim: "half-diminished", dim: "diminished" };
 /** Colour notes that players use often, the most common first, with their height above the root. */
