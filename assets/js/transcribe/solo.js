@@ -95,6 +95,40 @@ export function oneLine(notes) {
   return out;
 }
 
+// The melody in the playing of two hands. The left hand's chords do not belong to it: the line takes high notes, goes on in small steps,
+// and leaves a chord between two notes of the melody alone. Each note ends when the next begins.
+export function topLine(notes) {
+  const all = [...notes].sort((x, y) => x.t - y.t || y.midi - x.midi), n = all.length;
+  if (!n) return [];
+  // The middle between the hands, near each note: halfway from the low to the high notes of the four seconds around it.
+  let a = 0, b = 0;
+  const worth = all.map((x) => {
+    while (all[a].t < x.t - 2) a++;
+    while (b < n && all[b].t <= x.t + 2) b++;
+    const near = all.slice(a, b).map((y) => y.midi).sort((p, q) => p - q);
+    const middle = Math.min(67, Math.max(57, (near[Math.floor(near.length * 0.1)] + near[Math.floor(near.length * 0.9)]) / 2));
+    const covered = all.slice(a, b).some((y) => y.midi > x.midi && y.t < x.t + 0.03 && y.t + y.len > x.t + 0.03);
+    const alone = !all.slice(a, b).some((y) => y !== x && Math.abs(y.t - x.t) < 0.03); // the left hand rarely plays one note
+    return Math.max(-1, Math.min(1, (x.midi - middle) / 6)) + (alone ? 1.2 : 0) - (covered ? 0.4 : 0);
+  });
+  // The best path from note to note. A leap costs, less after a rest.
+  const best = new Array(n), from = new Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    best[i] = worth[i];
+    for (let j = i - 1, seen = 0; j >= 0 && seen < 24; j--) {
+      const gap = all[i].t - all[j].t;
+      if (gap < 0.03) continue;
+      seen++;
+      const leap = Math.max(0, Math.abs(all[i].midi - all[j].midi) - 5) * 0.1 * (gap > 0.6 ? 0.4 : 1);
+      if (best[j] - leap + worth[i] > best[i]) { best[i] = best[j] - leap + worth[i]; from[i] = j; }
+    }
+  }
+  const out = [];
+  for (let i = best.indexOf(Math.max(...best)); i >= 0; i = from[i]) out.unshift({ ...all[i] });
+  out.forEach((x, i) => { if (out[i + 1]) x.len = Math.min(x.len, out[i + 1].t - x.t); });
+  return out;
+}
+
 // The track that is most likely the solo: named like one, else the one that is most a single line with many notes. -1 when there is none.
 export function soloTrack(tracks) {
   const score = (k) => {
@@ -148,12 +182,14 @@ export function readSolo(bytes, track = null) {
   const { tracks, bars, beats } = readMidi(bytes);
   const picked = tracks[track] && !tracks[track].drums ? track : soloTrack(tracks);
   if (picked < 0) throw new Error("There are no notes in this file.");
-  const raw = tracks[picked].notes, line = oneLine(raw), fit = onNeck(line), last = line[line.length - 1];
+  const raw = tracks[picked].notes, tops = oneLine(raw);
+  const line = tops.length < raw.length * 0.92 ? topLine(raw) : tops; // chords all the way: a piano, or a guitar that plays both
+  const fit = onNeck(line), last = line[line.length - 1];
   // A long silence before the first note goes away.
   const by = line[0].t > LEAD * 2 ? LEAD - line[0].t : 0, dur = last.t + last.len + by + TAIL;
   const notes = fit.notes.map(({ t, len, midi, vel }) => ({ t: t + by, len, midi, vel }));
   return {
-    id: idOf(raw), span: last.t - line[0].t, notes, dur, beats, phrases: phrases(notes),
+    id: idOf(raw), span: last.t - line[0].t, notes, dur, beats, shift: by, phrases: phrases(notes),
     bars: onGrid(raw) ? bars.map((t) => t + by).filter((t) => t >= -1e-6 && t < dur).map((t) => Math.max(0, t)) : [],
     tracks: tracks.map((k, i) => ({ i, name: k.name || `Track ${i + 1}`, count: k.notes.length, drums: k.drums })).filter((k) => !k.drums), track: picked,
     left: raw.length - line.length, octaves: fit.by / 12, moved: fit.moved,

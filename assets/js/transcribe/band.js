@@ -61,13 +61,14 @@ export function backing(chart, feelId) {
   const silent = flattenForm(bars.map((b) => b.chords), beats).map((s) => s.chord === null);
   const setup = {
     pattern: { bpm: chart.bpm, beats, den: 4, swing: feel.straight ? 0.501 : 0.5, humanize: 0.15, seed: 7 }, // 0.5 leaves the swing to the drums
-    practice: { gap: null, trade: 0, countIn: 0, ladder: null },
+    practice: { gap: null, trade: 0, countIn: 1, ladder: null },
     harmony: { on: true, form, comp: feel.comp, sound: SOUNDS.keys },
     bass: { on: true, style: feel.bass, sound: SOUNDS.bass },
     groove: { style: feel.groove, kit: feel.kit, intensity: 0.4, fills: true, pocket: true },
   };
-  const heard = (e) => { const i = Math.floor(e.beat / beats + 1e-9); return i < bars.length && e.beat - i * beats < bars[i].n; };
-  const band = bandEvents(setup, 0, bars.length * beats, clockOf(chart));
+  // The band counts one silent bar in, so a first note that comes a touch early is not lost.
+  const clock = clockOf(chart), band = bandEvents(setup, beats * 0.9, (bars.length + 1) * beats, (beat) => clock(beat - beats));
+  const heard = (e) => { const beat = e.beat - beats, i = Math.max(0, Math.floor(beat / beats + 1e-9)); return i < bars.length && beat - i * beats < bars[i].n; };
   const played = { clicks: [], chords: band.chords.filter((e) => !silent[e.slot]), bass: band.bass.filter((e) => !silent[e.slot]), drums: band.drums };
   return routeEvents(played, setup).filter((e) => heard(e) && e.time > 0).map(({ time, seconds, ...e }) => ({ ...e, t: time, len: seconds ?? 0.5 })).sort((x, y) => x.t - y.t);
 }
