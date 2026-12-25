@@ -1,7 +1,7 @@
 // What a person does with a solo that is notes: opens a MIDI file, hears it on the guitar, reads the tab, loops a phrase and moves a note.
-import { sleep } from "./player.mjs";
+import { sleep, Stutter } from "./player.mjs";
 import { RATE } from "./guitar.mjs";
-import { level } from "./ear.mjs";
+import { gapsIn, level } from "./ear.mjs";
 import { tones, toStart } from "./scenes.mjs";
 import { pitchAt } from "../../assets/js/metronome/line.js";
 import { midiFile } from "../../test/helpers/midi.mjs";
@@ -30,12 +30,13 @@ const FILE = Buffer.from(midiFile({
   ],
 }));
 
-/** Where notes start in a piece of sound, in seconds: the places where the level rises fast. */
-function starts(x) {
+/** Where notes start in a piece of sound, in seconds: the places where the level of the highs rises fast. The pick is bright, and a note that still rings is not. */
+function starts(sound) {
+  const x = sound.map((v, i) => (i > 1 ? v - 2 * sound[i - 1] + sound[i - 2] : 0));
   const step = Math.round(RATE * 0.001), env = [];
   for (let i = 0; i + 4 * step < x.length; i += step) env.push(level(x, i, 4 * step));
   const out = [], top = Math.max(...env);
-  for (let k = 12; k < env.length; k++) if (env[k] > top * 0.12 && env[k] > 1.8 * env[k - 12] && (!out.length || k / 1000 - out.at(-1) > 0.15)) out.push(k / 1000);
+  for (let k = 12; k < env.length; k++) if (env[k] > top * 0.05 && env[k] > 1.8 * env[k - 12] && (!out.length || k / 1000 - out.at(-1) > 0.15)) out.push(k / 1000);
   return out;
 }
 
@@ -58,7 +59,7 @@ export const soloScenes = {
       const { page } = p;
       const checks = [];
       await openSolo(p);
-      const listen = async (what, pace, shift) => {
+      const listen = async (what, pace, shift, tries = 5) => {
         await toStart(p);
         await toStart(p); // twelve seconds back is not always enough
         const from = p.room.now, said = [];
@@ -72,6 +73,10 @@ export const soloScenes = {
         const x = p.room.heard(from);
         await key(p, " ");
         await sleep(300);
+        if (gapsIn(x).length) {
+          if (tries > 1) return listen(what, pace, shift, tries - 1);
+          throw new Stutter("The sound had gaps five times in a row.");
+        }
         const at = starts(x);
         const heard = LINE.map((n) => pitchAt(x, RATE, (at[0] + (n.t + 0.2) / pace) * RATE)?.midi ?? NaN);
         checks.push({ what: `${what}: the notes`, meant: LINE.map((n) => n.midi + shift).join(" "), said: heard.map((m) => m.toFixed(1)).join(" "), ok: heard.every((m, i) => Math.abs(m - LINE[i].midi - shift) < 0.15) });

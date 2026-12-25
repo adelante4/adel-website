@@ -55,6 +55,19 @@ export function strikes(x, rate, at) {
   });
 }
 
+/**
+ * Gaps in the sound itself, as sample numbers: a sounding wave jumps to exactly nothing and stays there for `least` samples.
+ * A note that ends dies away first, so a gap means that the machine was too busy to play.
+ */
+export function gapsIn(x, { least = 30, from = 0.004 } = {}) {
+  const out = [];
+  for (let i = 1, run = 0; i < x.length; i++) {
+    run = x[i] === 0 ? run + 1 : 0;
+    if (run === least && Math.abs(x[i - least] ?? 0) > from) out.push(i - least + 1);
+  }
+  return out;
+}
+
 /** Where hits start: the places where the level jumps. */
 export function hits(x, rate, { gap = 0.06, over = 0.12 } = {}) {
   const step = Math.round(rate * 0.002);
