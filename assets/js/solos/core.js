@@ -11,15 +11,22 @@ const WEIMAR = "https://jazzomat.hfm-weimar.de/dbformat/synopsis/";
 const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").replace(/ +/g, " ").trim();
 
 /** The tunes that match, each with the solos that match. A tune's name keeps all its solos, a player's name keeps theirs. */
-export function find(tunes, { text = "", instrument = "", all = false } = {}) {
+export function find(tunes, { text = "", instrument = "", all = false, mine = false } = {}) {
   const want = plain(text);
   return tunes.flatMap((t) => {
+    if (mine && !t.mine) return [];
     const named = plain(t.name).includes(want);
     const solos = t.solos.filter((s) => (!instrument || s.instrument === instrument) && (named || plain(`${s.player} ${s.tune ?? ""}`).includes(want)));
     if (!solos.length && !(all && named && !instrument && !t.solos.length)) return [];
     return [{ ...t, solos }];
   });
 }
+
+/** The tune that an address like solos.html#my-stella names: by its own id, or by its chart in "My standards". */
+export const linked = (tunes, id) => tunes.find((t) => t.id === id) ?? tunes.find((t) => t.mine === id);
+
+/** The chart that the band plays for a tune. */
+export const chartOf = (t) => (t.rank ? t.id : t.mine);
 
 /** The instruments that have a solo, the most common first. */
 export function instruments(tunes) {
@@ -51,6 +58,9 @@ export function links(s, tuneName) {
       record,
     ];
   }
-  const text = { score: "Score", page: "Page with the score", email: "Page with the score (may ask for your email)" }[s.kind];
-  return [{ text, href: s.url }, record];
+  const text = { score: "Score", video: "Video of the transcription", page: "Page with the score", email: "Page with the score (may ask for your email)" }[s.kind];
+  const own = s.url ? [{ text, href: s.url }] : [];
+  // MuseScore has the MIDI file under Download. For tunes in copyright that can take a paid plan.
+  if (s.musescore) own.push({ text: "Score and MIDI on MuseScore (may need a paid plan)", href: s.musescore });
+  return [...own, record];
 }
