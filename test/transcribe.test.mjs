@@ -1,8 +1,8 @@
-// The transcribe page's pure logic: loop, marks, bars, speed, the trainer, the view, peaks and the note hint.
+// The transcribe page's pure logic: loop, saved loops, speed, the trainer, the view, peaks and the note hint.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fmt, youtubeId, setPoint, loopJump, playFrom, snapRate, stepRate, neighbour, markLoop, loopView, clampView, zoomAt, followView,
-  markPoint, addBar, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, tempoOf, pitchText, notesText, restore, saveLoop, sameLoop, onLoop, stepLoop, loopRows, DEFAULTS } from "../assets/js/transcribe/core.js";
+import { fmt, youtubeId, setPoint, loopJump, playFrom, snapRate, stepRate, loopView, clampView, zoomAt, followView,
+  markPoint, scaleLoop, shiftLoop, snapTime, cameRound, trainerRate, pitchText, notesText, restore, saveLoop, sameLoop, onLoop, stepLoop, loopRows, DEFAULTS } from "../assets/js/transcribe/core.js";
 import { buildPeaks, columns } from "../assets/js/transcribe/peaks.js";
 import { noteLevels, topNotes, noteName } from "../assets/js/transcribe/spectrum.js";
 
@@ -36,12 +36,6 @@ test("A and B from the playhead: a new start past the end begins a new loop", ()
   assert.deepEqual(markPoint({ a: 12, b: 16, on: true }, "b", 8, 100), { a: 8, b: 12, on: true });
 });
 
-test("a double tap makes one bar line", () => {
-  assert.deepEqual(addBar([2, 4], 6), [2, 4, 6]);
-  assert.deepEqual(addBar([2, 4], 4.1), [2, 4]);
-  assert.deepEqual(addBar([4], 2), [2, 4]);
-});
-
 test("playback jumps back at the loop end, only when the loop is on", () => {
   const loop = { a: 2, b: 5, on: true };
   assert.equal(loopJump(4.9, loop), null);
@@ -66,17 +60,6 @@ test("speed steps: 5% for files, the player's list for YouTube", () => {
   assert.equal(snapRate(0.65, yt), 0.75);
   assert.equal(stepRate(1, -1, yt), 0.75);
   assert.equal(stepRate(0.25, -1, yt), 0.25);
-});
-
-test("marks: neighbours and the loop for one mark", () => {
-  const marks = [{ id: 2, t: 30 }, { id: 1, t: 10 }, { id: 3, t: 60 }];
-  assert.equal(neighbour(marks, 10, 1).id, 2);
-  assert.equal(neighbour(marks, 30.2, -1).id, 1);
-  assert.equal(neighbour(marks, 45, -1).id, 2);
-  assert.equal(neighbour(marks, 70, 1), null);
-  assert.deepEqual(markLoop(marks, 1, 90), { a: 10, b: 30, on: true });
-  assert.deepEqual(markLoop(marks, 3, 90), { a: 60, b: 90, on: true });
-  assert.equal(markLoop(marks, 9, 90), null);
 });
 
 test("the view: zoom to loop, zoom at a point, follow the playhead", () => {
@@ -110,12 +93,6 @@ test("the speed trainer steps up every few repeats and stops at the target", () 
   assert.equal(trainerRate(0.78, 8, tr), 0.8);
   assert.equal(trainerRate(0.8, 12, tr), 0.8);
   assert.equal(trainerRate(0.7, 4, { ...tr, on: false }), 0.7);
-});
-
-test("tempo from tapped bars uses the median bar", () => {
-  assert.equal(tempoOf([0, 2, 4, 6.1, 8]), 120);
-  assert.equal(tempoOf([3]), null);
-  assert.equal(Math.round(tempoOf([0, 1.5, 3], 3)), 120);
 });
 
 test("pitch text", () => {
@@ -168,11 +145,12 @@ test("notes as text, in time order", () => {
 });
 
 test("a broken saved session falls back to the defaults", () => {
-  assert.deepEqual(restore(null), { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], loops: [], locks: {} });
+  assert.deepEqual(restore(null), { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], loops: [], locks: {} });
   const s = restore({ a: "x", marks: [{ t: 3, label: "A" }, null, { t: NaN }] }, { b: 8 });
   assert.equal(s.a, 0); assert.equal(s.b, 8);
   assert.deepEqual(restore({ locks: { 3: 2, x: 1, 4: 9, 5: "2" } }).locks, { 3: 2 }, "moved notes: only a note number and a string");
   assert.deepEqual(s.marks, [{ id: 1, t: 3, label: "A", note: "" }]);
+  assert.deepEqual(restore({ bars: [0, 2] }).bars, [0, 2], "bar lines tapped on the older page stay in the session");
 });
 
 test("a loop has come round when the time falls back by most of the loop", () => {

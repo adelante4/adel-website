@@ -1,8 +1,8 @@
 // The guitar and the two hands in 3D: a carved archtop, built from curves in code, and two hand models that follow the fingering. Needs WebGL.
 // Lengths are in metres from the bridge. It draws one picture when asked; soloview.js decides when.
-import * as T from "../vendor/three/three.module.min.js?v=20261225r";
-import { SCALE, TOP_FRET, clamp, ease, upper, fretAt, pressAt, gapAt, stringAt } from "./hands.js?v=20261225r";
-import { back, joints, createPoser } from "./handpose.js?v=20261225r";
+import * as T from "../vendor/three/three.module.min.js?v=20261225s";
+import { SCALE, TOP_FRET, clamp, ease, upper, fretAt, pressAt, gapAt, stringAt } from "./hands.js?v=20261225s";
+import { back, joints, createPoser } from "./handpose.js?v=20261225s";
 
 /** `models` is hands.json. Gives { set, size, draw, forget }. */
 export function createGuitarView(canvas, models) {
