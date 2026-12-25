@@ -118,7 +118,8 @@ summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transfor
   .mk textarea { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (max-width: 640px) {
-  .tr-page { padding: 72px 12px 150px 12px; }
+  .tr-page { padding: 100px 12px 150px 12px; }
+  .tr-page .menu { left: 12px; right: 12px; top: 44px; }
   .tr-page .name-tab { left: 12px; top: 12px; writing-mode: horizontal-tb; transform: none; padding: 6px 8px; }
   .tr .chip { padding: 14px; }
   #wave { height: 150px; }

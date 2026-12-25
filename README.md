@@ -4,7 +4,7 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 
 ## Pages
 
-- `index.html`: home, floating sections (About me, Notes)
+- `index.html`: home, a floating circle for each section. Every page also has the same menu at the top
 - `notes.html`: posts as tracks on a spinning vinyl, three per record
 - `post.html?slug=...`: a single note
 - `about.html`

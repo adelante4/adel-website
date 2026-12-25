@@ -1,15 +1,15 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225m";
-import { buildPeaks, columns } from "./peaks.js?v=20261225m";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225m";
-import { createEngine } from "./engine.js?v=20261225m";
-import { createYouTube } from "./youtube.js?v=20261225m";
-import { createTimeline } from "./timeline.js?v=20261225m";
-import { isMidi, readSolo } from "./solo.js?v=20261225m";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225m";
-import { createSoloView } from "./soloview.js?v=20261225m";
-import * as B from "./band.js?v=20261225m";
-import * as store from "./store.js?v=20261225m";
+import * as C from "./core.js?v=20261225n";
+import { buildPeaks, columns } from "./peaks.js?v=20261225n";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225n";
+import { createEngine } from "./engine.js?v=20261225n";
+import { createYouTube } from "./youtube.js?v=20261225n";
+import { createTimeline } from "./timeline.js?v=20261225n";
+import { isMidi, readSolo } from "./solo.js?v=20261225n";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225n";
+import { createSoloView } from "./soloview.js?v=20261225n";
+import * as B from "./band.js?v=20261225n";
+import * as store from "./store.js?v=20261225n";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -161,7 +161,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 async function findChart(read) {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225m").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225n").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return B.chartOf((await kept).solos[read.id], read);
   } catch { kept = null; return null; }
 }
