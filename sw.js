@@ -44,7 +44,9 @@ self.addEventListener("fetch", (event) => {
     if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) event.respondWith(staleWhileRevalidate(req));
     return;
   }
-  if (url.pathname.includes("/assets/audio/")) {
+  if (url.pathname.includes("/assets/audio/") && url.pathname.endsWith("/manifest.json")) {
+    event.respondWith(networkFirst(req)); // the list of an instrument's samples can change
+  } else if (url.pathname.includes("/assets/audio/")) {
     event.respondWith(cacheFirst(req, AUDIO));
   } else if (req.mode !== "navigate" && url.searchParams.has("v")) {
     event.respondWith(cacheFirst(req, APP, false));
@@ -72,10 +74,11 @@ async function networkFirst(req) {
     if (res.ok) cache.put(req, res.clone());
     return res;
   } catch {
-    const hit = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
+    const any = { ignoreSearch: true };
+    const hit = (await cache.match(req)) || (await cache.match(req, any)) || (await caches.match(req, any));
     if (hit) return hit;
-    const app = req.mode === "navigate" && (await cache.match("metronome.html", { ignoreSearch: true }));
-    if (app) return app;
+    const page = req.mode === "navigate" && (await cache.match("metronome.html", any));
+    if (page) return page;
     throw new Error("offline and not saved");
   }
 }

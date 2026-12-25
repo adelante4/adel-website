@@ -7,8 +7,8 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward, check a note, mark sections and keep notes. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261224e">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20261224e">
+<link rel="stylesheet" href="assets/css/site.css?v=20261224g">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20261224g">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -36,7 +36,7 @@
       <div id="video" hidden></div>
       <div class="titlebar"><strong id="title">Loading</strong><span id="kind"></span></div>
       <canvas id="over" aria-label="The whole recording. Drag to move the view."></canvas>
-      <canvas id="wave" tabindex="0" aria-label="Waveform. Click to move the playhead. Drag to set the loop. Drag a loop edge to adjust it."></canvas>
+      <canvas id="wave" tabindex="0" aria-label="Waveform. Click to move the playhead. Drag to set the loop. Drag a loop edge to adjust it. Click a saved loop to go to it."></canvas>
       <div class="under">
         <span class="num" id="clock">0:00.00</span>
         <div class="row">
@@ -53,6 +53,16 @@
         <span id="heard" class="num"></span>
       </div>
       <p class="hint">Click a key to hear the note and check your guess. The note hint lights the keys that sound at the playhead. It is a hint, so trust your ear first.</p>
+    </section>
+
+    <section class="chip" aria-labelledby="h-loops">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-loops" style="margin:0">Saved loops</h2>
+        <button class="btn sm" id="saveLoop" type="button">Save this loop</button>
+      </div>
+      <div id="loops"></div>
+      <p class="hint" id="noLoops">No saved loops yet. Set a loop, then press <kbd>S</kbd> to keep it. Your saved loops show on the waveform.</p>
+      <p class="hint">Click a saved loop, here or on the waveform, to go to it. <kbd>N</kbd> and <kbd>P</kbd> go to the next and the previous one, <kbd>1</kbd> to <kbd>9</kbd> straight to one.</p>
     </section>
 
     <div class="cols">
@@ -161,6 +171,7 @@
         <span><kbd>Space</kbd> play or pause</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> back or forward 2 s (Shift: 0.2 s)</span>
         <span><kbd>[</kbd> <kbd>]</kbd> set loop start, end</span><span><kbd>L</kbd> loop on or off</span>
         <span><kbd>R</kbd> back to the loop start</span><span><kbd>,</kbd> <kbd>.</kbd> previous, next phrase</span>
+        <span><kbd>S</kbd> save this loop</span><span><kbd>N</kbd> <kbd>P</kbd> next, previous saved loop</span><span><kbd>1</kbd> to <kbd>9</kbd> go to a saved loop</span>
         <span><kbd>-</kbd> <kbd>=</kbd> slower, faster</span><span><kbd>M</kbd> mark here</span>
         <span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous, next mark</span><span><kbd>B</kbd> tap a bar line</span>
         <span><kbd>Z</kbd> zoom to the loop</span><span><kbd>A</kbd> show all</span>
@@ -174,7 +185,9 @@
     <button class="btn go" id="play" type="button">Play</button>
     <button class="btn wide" id="fwd" type="button" aria-label="Forward 2 seconds">+2s</button>
     <span class="sep"></span>
+    <button class="btn sm" id="prevLoop" type="button" aria-label="Previous saved loop" hidden>&larr;</button>
     <button class="btn" id="loop" type="button" aria-pressed="true">Loop</button>
+    <button class="btn sm" id="nextLoop" type="button" aria-label="Next saved loop" hidden>&rarr;</button>
     <span class="sep"></span>
     <button class="btn sm" id="slower" type="button" aria-label="Slower">&minus;</button>
     <span class="num" id="dockRate">100%</span>
@@ -182,6 +195,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20261224e"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20261224g"></script>
 </body>
 </html>

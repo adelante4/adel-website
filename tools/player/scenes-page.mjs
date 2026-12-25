@@ -494,6 +494,122 @@ export const pageScenes = {
       return checks;
     },
   },
+  loops: {
+    says: "Transcribe: saves three phrases as loops, goes from one to the other by key, by waveform and by button, and finds them again the next day.",
+    options: { guitar: "made", path: "/transcribe.html" },
+    async run(p) {
+      const { page } = p;
+      const checks = [];
+      // Three phrases of two seconds. Each has two notes of its own, so the ear can tell which phrase sounds.
+      const phrases = { first: [57, 60], second: [62, 66], third: [71, 75] };
+      const names = Object.keys(phrases);
+      await open(p, names.flatMap((n) => [...phrases[n], ...phrases[n]]));
+      if ((await page.getAttribute("#loop", "aria-pressed")) !== "true") await page.click("#loop");
+      const key = async (k) => {
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.keyboard.press(k);
+      };
+      const heard = async (seconds = 2.4) => {
+        await sleep(350); // the sound that is still on its way out
+        const from = p.room.now;
+        await sleep(seconds * 1000);
+        const x = p.room.heard(from);
+        const by = Object.fromEntries(names.map((n) => [n, Math.min(...phrases[n].map((m) => strength(x, RATE, 0, seconds - 0.1, m)))]));
+        if (process.env.DEBUG) console.log(by);
+        const top = Math.max(...Object.values(by));
+        return level(x) < 0.003 ? "silence" : names.filter((n) => by[n] > top * 0.25).join(" and ");
+      };
+      const wave = page.locator("#wave");
+      const spot = async (seconds, up) => {
+        await wave.scrollIntoViewIfNeeded();
+        const box = await wave.boundingBox();
+        return [box.x + (seconds / 12.6) * box.width, up === undefined ? box.y + box.height * 0.4 : box.y + box.height - up];
+      };
+      const long = (await p.text("#dur")).split(":").reduce((m, s) => m * 60 + Number(s), 0);
+      const drag = async (a, b) => {
+        await page.mouse.move(...(await spot((a * 12.6) / long)));
+        await page.mouse.down();
+        await page.mouse.move(...(await spot((b * 12.6) / long)), { steps: 5 });
+        await page.mouse.up();
+      };
+      const rows = () => page.locator("#loops .go-loop").allTextContents();
+      const saved = async () => (await rows()).map((t) => t.match(/\d+:([\d.]+) to \d+:([\d.]+)/).slice(1).map(Number));
+      const near = (got, want) => got.length === want.length && got.every((g, i) => g.every((v, j) => Math.abs(v - want[i][j]) < 0.12));
+
+      // The third phrase first, then the first, then the second: the page puts them in the order of the music.
+      await drag(4, 6);
+      await key("s");
+      await drag(0, 2);
+      await page.click("#saveLoop");
+      await key("."); // the next phrase, as long as this one
+      await key("s");
+      const list = await saved();
+      checks.push({ what: "Three loops saved, the last phrase first", meant: "0 to 2, 2 to 4, 4 to 6", said: list.map((l) => l.join(" to ")).join(", "), ok: near(list, [[0, 2], [2, 4], [4, 6]]) });
+      await key("s");
+      checks.push({ what: "The same loop again", meant: "still 3 loops, and the page says so", said: `${(await rows()).length} loops, "${await p.text("#status")}"`, ok: (await rows()).length === 3 && /already saved/.test(await p.text("#status")) });
+      const name = page.locator("#loops input").nth(1);
+      await name.fill("Bridge 1 2 3 n p s");
+      await name.press("Enter");
+
+      await key("1");
+      await key(" ");
+      checks.push(same("Key 1, then Space", "first", await heard()));
+      await key("n");
+      checks.push(same("N while it plays", "second", await heard()));
+      await key("3");
+      checks.push(same("3 while it plays", "third", await heard()));
+      await key("n");
+      checks.push(same("N on the last one goes round", "first", await heard()));
+      await key("p");
+      checks.push(same("P on the first one goes round", "third", await heard()));
+      await page.mouse.click(...(await spot((3 * 12.6) / long, 24)));
+      checks.push(same("A click on the second loop in the waveform", "second", await heard()));
+      await page.click("#nextLoop");
+      checks.push(same("The arrow next to Play", "third", await heard()));
+      await page.locator("#loops .go-loop").first().click();
+      checks.push(same("A click in the list", "first", await heard()));
+
+      // In the silence for playing the phrase back, another loop starts at once.
+      await page.selectOption("#gap", { label: await page.locator("#gap option").evaluateAll((all) => all.find((o) => Number(o.value) < 0).textContent) });
+      await key("r");
+      await sleep(2700);
+      const quiet = p.room.now;
+      await sleep(300);
+      checks.push(same("The silence after the phrase", "silence", level(p.room.heard(quiet)) < 0.003 ? "silence" : "sound"));
+      await key("2");
+      checks.push(same("Key 2 in that silence", "second", await heard(1.4)));
+      await page.selectOption("#gap", "0");
+      await key(" ");
+
+      // Moves the end of the second loop, and keeps that.
+      const [, before] = (await saved())[1];
+      const update = page.locator("#loops .lp").nth(1).getByRole("button", { name: "Update" });
+      const offered = [await update.isVisible()];
+      for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Loop end earlier" }).click({ modifiers: ["Shift"] });
+      offered.push(await update.isVisible());
+      await update.click();
+      offered.push(await update.isVisible());
+      await key("1");
+      await key("2");
+      const end = Number((await p.text("#bOut")).split(":")[1]);
+      checks.push({ what: "Loop end 300 ms earlier, Update, away and back", meant: "0.30 s earlier; Update shows only while there is a change", said: `${(before - end).toFixed(2)} s earlier; Update ${offered.map((o) => (o ? "shows" : "hides")).join(", ")}`, ok: Math.abs(before - end - 0.3) < 0.011 && offered.join() === "false,true,false" });
+
+      const kept = await rows();
+      await sleep(900);
+      await page.reload();
+      await page.waitForFunction(() => /line/.test(document.querySelector("#title").textContent));
+      await sleep(700);
+      checks.push(same("After closing and opening the page", `${kept.join(", ")}, Bridge 1 2 3 n p s`, `${(await rows()).join(", ")}, ${await page.locator("#loops input").nth(1).inputValue()}`));
+      await key("3");
+      await page.click("#play");
+      checks.push(same("Key 3 the next day", "third", await heard()));
+      await page.click("#play");
+      await page.getByRole("button", { name: "Remove loop 1" }).click();
+      await key("1");
+      checks.push(same("Remove the first; 1 is now the one after it", `2 loops, ${kept[1].slice(3)}`, `${(await rows()).length} loops, ${await p.text("#aOut")} to ${await p.text("#bOut")}`));
+      return checks;
+    },
+  },
   offline: {
     says: "Opens the metronome, loses the connection, and plays. Then saves all sounds and does it again.",
     options: { guitar: "made" },

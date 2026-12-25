@@ -7,8 +7,8 @@
 // Patterns are lists of entries. An entry has a grid step, a voice, a gain, and an optional
 // chance (for ghost notes). Chances come from a seeded generator keyed by bar, step and voice,
 // so a ghost note that plays in bar 3 plays in bar 3 every time.
-import { slotRng } from "./prng.js?v=20261224e";
-import { barPlays } from "./overlay.js?v=20261224e";
+import { slotRng } from "./prng.js?v=20261224g";
+import { barPlays } from "./overlay.js?v=20261224g";
 
 export const GROOVE_STYLES = ["off", "lofi", "dilla", "halftime", "boombap", "jazz", "brushes", "bossa", "shuffle", "funk", "waltz", "trap", "house", "techno", "twostep", "idm", "minimal", "five4", "five8", "seven223", "seven322", "nine", "eleven", "teental", "rupak", "jhaptal", "keharwa", "dadra"];
 export const GROOVE_NAMES = {
@@ -191,7 +191,7 @@ const ELEVEN = [e(0, "kick", 1), e(3, "snare", 0.95), e(6, "kick", 0.85), e(9, "
 /** Teental, 16 matras, 4+4+4+4: Dha Dhin Dhin Dha | Dha Dhin Dhin Dha | Dha Tin Tin Ta | Ta Dhin Dhin Dha. */
 const TEENTAL = [
   ...dha(0, 1.1), ...dhin(1), ...dhin(2), ...dha(3), ...dha(4), ...dhin(5), ...dhin(6), ...dha(7),
-  ...tin(8), ...tin(9), ...na(10), ...na(11), ...tin(12, 0.9), ...dhin(13), ...dhin(14), ...dha(15),
+  ...dha(8), ...tin(9), ...tin(10), ...na(11), ...na(12), ...dhin(13), ...dhin(14), ...dha(15),
 ];
 /** Rupak, 7 matras, 3+2+2, opens on the empty beat: Tin Tin Na | Dhin Na | Dhin Na. */
 const RUPAK = [...tin(0), ...tin(1), ...na(2), ...dhin(3, 1.1), ...na(4), ...dhin(5), ...na(6)];

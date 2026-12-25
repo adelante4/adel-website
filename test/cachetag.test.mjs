@@ -21,3 +21,12 @@ test("all cache tags match", () => {
   }
   assert.equal(tags.size, 1, `different cache tags: ${[...tags].map(([t, f]) => `${t} (${f})`).join(", ")}`);
 });
+
+// The service worker saves each file under its address with the tag. An import without the tag is not found offline.
+test("every import carries a cache tag", () => {
+  const bare = [];
+  for (const f of [...files("assets/js/metronome"), ...files("assets/js/transcribe")]) {
+    for (const m of readFileSync(f, "utf8").matchAll(/^(?:import|export)\b[^;]*?["'](\.[^"']+)["']/gm)) if (!m[1].includes("?v=")) bare.push(`${m[1]} in ${f}`);
+  }
+  assert.deepEqual(bare, []);
+});
