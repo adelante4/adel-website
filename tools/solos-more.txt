@@ -1,5 +1,6 @@
 # Free solo transcriptions on other sites, by hand. One per line:
-# tune in top100.txt | player | instrument | year or nothing | record | what the link opens | address
+# tune in top100.txt or in MORE (build-solos.py) | player | instrument | year or nothing | record | what the link opens | address
+# "score" is the PDF, "page" a page with the score, "video" a video of the transcription (as youtu.be, so that it is not taken for a cache tag).
 # "email" as the kind means that the site asks for an email address before it gives the PDF.
 Autumn Leaves (Les Feuilles Mortes) | Cannonball Adderley | as | 1958 | Somethin' Else | score | https://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Cannonball_solo.pdf
 Autumn Leaves (Les Feuilles Mortes) | Bill Evans | p | | | score | http://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Bill_Evans_solo.pdf
@@ -39,3 +40,11 @@ My Funny Valentine | Vic Juris | g | | | email | https://www.jazzguitarlessons.n
 I'll Remember April | Jimmy Bruno | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
 Sweet Georgia Brown | Herb Ellis | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
 There Will Never Be Another You | Chet Baker | tp | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+Autumn Leaves (Les Feuilles Mortes) | Chet Baker | tp | | | page | https://www.tommytritone.com/transcriptions.html
+Softly, as in a Morning Sunrise | Russell Malone | g | | | page | https://www.tommytritone.com/transcriptions.html
+Blue Monk | Dexter Gordon | ts | | | score | https://www.tommytritone.com/uploads/5/5/9/9/55990041/blue_monk.pdf
+Manhã de Carnaval (Black Orpheus) | Jim Hall | g | 1963 | Paul Desmond: Take Ten | video | https://youtu.be/9Q_wlCpFutk
+Manhã de Carnaval (Black Orpheus) | Paul Desmond | as | 1963 | Take Ten | video | https://youtu.be/f6wQFdfO5dk
+Wave | Ed Bickert | g | 1974 | Pure Desmond | video | https://youtu.be/vTZ73Alqw-s
+Wave | Oscar Peterson | p | | The Will to Swing | video | https://youtu.be/HVTFy5ytvqM
+Days of Wine and Roses | Wes Montgomery | g | 1963 | Boss Guitar | video | https://youtu.be/qPkbQ-KUgBA

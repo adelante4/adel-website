@@ -1,6 +1,6 @@
 // Wires the Solos page: the search, the list, and a link straight to one tune.
-import { TUNES } from "./data.js?v=20261225b";
-import { find, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20261225b";
+import { TUNES } from "./data.js?v=20261225e";
+import { find, linked, chartOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20261225e";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -33,7 +33,7 @@ function tuneBlock(t, open) {
   box.id = t.id;
   box.open = open;
   const head = el("summary");
-  head.append(el("span", "rank", String(t.rank)), el("span", "name", t.name), el("span", "count", t.solos.length ? `${t.solos.length} ${t.solos.length === 1 ? "solo" : "solos"}` : "none yet"));
+  head.append(el("span", "rank", String(t.rank ?? "")), el("span", "name", t.name), el("span", "count", t.solos.length ? `${t.solos.length} ${t.solos.length === 1 ? "solo" : "solos"}` : "none yet"));
   box.append(head);
   const list = el("ul");
   list.append(...t.solos.map((s) => soloRow(s, t)));
@@ -41,14 +41,14 @@ function tuneBlock(t, open) {
   else box.append(list);
   const band = el("p", "band");
   const a = el("a", "", "Play this tune with the band");
-  a.href = `metronome.html?tune=${t.id}`;
+  a.href = `metronome.html?tune=${chartOf(t)}`;
   band.append(a);
   box.append(band);
   return box;
 }
 
 function render() {
-  const query = { text: $("search").value, instrument: $("instrument").value, all: $("all").checked };
+  const query = { text: $("search").value, instrument: $("instrument").value, all: $("all").checked, mine: $("mine").checked };
   const found = find(TUNES, query);
   const n = found.reduce((a, t) => a + t.solos.length, 0);
   $("count").textContent = found.length ? `${n} ${n === 1 ? "solo" : "solos"} on ${found.length} ${found.length === 1 ? "tune" : "tunes"}` : "Nothing found. Try another name.";
@@ -56,14 +56,15 @@ function render() {
 }
 
 $("instrument").append(...instruments(TUNES).map((id) => Object.assign(el("option", "", INSTRUMENTS[id]), { value: id })));
-for (const id of ["search", "instrument", "all"]) $(id).addEventListener("input", render);
+for (const id of ["search", "instrument", "mine", "all"]) $(id).addEventListener("input", render);
 
 // solos.html#top-body-and-soul opens that tune.
 function openLinked() {
-  const t = TUNES.find((x) => `#${x.id}` === location.hash);
+  const t = linked(TUNES, location.hash.slice(1));
   if (!t) return;
   $("search").value = "";
   $("instrument").value = "";
+  $("mine").checked = false;
   if (!t.solos.length) $("all").checked = true;
   render();
   $(t.id).open = true;

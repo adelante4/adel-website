@@ -730,9 +730,38 @@ export const pageScenes = {
       checks.push(none("Guitar only", others));
       await page.locator("#instrument").selectOption("");
       await page.check("#all");
-      checks.push(same("With the tunes that have no solo", "100", String((await names()).length)));
+      checks.push(same("With the tunes that have no solo: the top 100 and 9 more", "109", String((await names()).length)));
       await page.fill("#search", "xylophone polka");
       checks.push(same("A search with no result", "Nothing found. Try another name.", await p.text("#count")));
+
+      // The 15 tunes of the list "My Standards", each with a solo on it.
+      const wanted = ["All of Me", "Anthropology", "Autumn Leaves", "Blue Monk", "Days of Wine and Roses", "I Got Rhythm", "Maiden Voyage", "Manhã de Carnaval", "Night in Tunisia", "Oleo", "So What", "Softly", "Stella", "There Will Never Be Another You", "Wave"];
+      await page.fill("#search", "");
+      await page.uncheck("#all");
+      await page.getByLabel("My standards only").check();
+      const mine = await names();
+      checks.push(same("My standards only", "15 tunes, none missing", `${mine.length} tunes, ${wanted.filter((w) => !mine.some((n) => n.startsWith(w))).join(", ") || "none"} missing`));
+      const empty = [];
+      for (const box of await page.locator(".tune").all()) {
+        await box.locator("summary").click();
+        if (!(await box.locator(".solo a").count())) empty.push(await box.locator(".name").innerText());
+      }
+      checks.push(none("My standards without a link to a solo", empty));
+      // Wes Montgomery recorded Days of Wine and Roses in April 1963, for Boss Guitar.
+      const wes = await page.locator(".solo", { hasText: "Wes Montgomery" }).innerText();
+      checks.push(same("Wes Montgomery, the year, record and link", "yes", /1963/.test(wes) && /Boss Guitar/.test(wes) && /Video of the transcription/.test(wes) ? "yes" : wes));
+      // Oleo has no chart of its own: the band plays rhythm changes in B flat. So What starts on D minor.
+      for (const [tune, first] of [["Oleo", "Bb6"], ["So What", "Dm7"]]) {
+        await page.goto(`${site.url}/solos.html`);
+        await page.fill("#search", tune);
+        await page.locator(".tune", { has: page.locator(".name", { hasText: tune }) }).getByRole("link", { name: "Play this tune with the band" }).click();
+        await page.waitForSelector("#form .chord");
+        await page.waitForLoadState("networkidle");
+        checks.push(same(`${tune} with the band starts on`, first, (await chart(p))[0][0]));
+      }
+      await page.getByRole("link", { name: "Solos on this tune" }).click();
+      await page.waitForSelector(".tune[open]");
+      checks.push(same("Back from So What, the tune is open", "So What", await p.text(".tune[open] .name")));
 
       // The tune with the band, and back. Body and Soul in D flat starts on E flat minor.
       await page.fill("#search", "body and soul");

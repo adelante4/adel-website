@@ -1,4 +1,5 @@
-// Free transcriptions of recorded solos on the top 100 standards, as links (built by tools/build-solos.py).
+// Free transcriptions of recorded solos on the top 100 standards and "My standards", as links (built by tools/build-solos.py).
+// `mine` is the chart in "My standards" (standards.js).
 // Facts only, no notes. Rows with "weimar" come from the Weimar Jazz Database, (c) The Jazzomat Research Project,
 // and are made available here under the same licence, the ODbL: https://opendatacommons.org/licenses/odbl/1-0/
 export const TUNES = [
@@ -53,15 +54,16 @@ export const TUNES = [
     {"player": "Phil Woods", "instrument": "as", "kind": "score", "url": "https://scooby-sax.com/yesterdays%20-%20Full%20Score.pdf"},
     {"player": "Wes Montgomery", "instrument": "g", "kind": "email", "url": "https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive"},
   ] },
-  { rank: 10, id: "top-stella-by-starlight", name: "Stella By Starlight", solos: [
+  { rank: 10, id: "top-stella-by-starlight", name: "Stella By Starlight", mine: "my-stella", solos: [
     {"player": "Jackie McLean", "instrument": "as", "record": "Art Blakey: Hard Bop", "kind": "score", "url": "https://scooby-sax.com/McLean%20Stella%20By%20Starlight%20C.pdf"},
     {"player": "Phil Woods", "instrument": "as", "kind": "score", "url": "https://scooby-sax.com/stella.pdf"},
     {"player": "George Benson", "instrument": "g", "kind": "email", "url": "https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive"},
   ] },
-  { rank: 11, id: "top-autumn-leaves", name: "Autumn Leaves (Les Feuilles Mortes)", solos: [
+  { rank: 11, id: "top-autumn-leaves", name: "Autumn Leaves (Les Feuilles Mortes)", mine: "my-autumn-leaves", solos: [
     {"player": "Cannonball Adderley", "instrument": "as", "year": 1958, "record": "Somethin' Else", "kind": "score", "url": "https://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Cannonball_solo.pdf"},
     {"player": "Bill Evans", "instrument": "p", "kind": "score", "url": "http://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Bill_Evans_solo.pdf"},
     {"player": "Gene Ammons", "instrument": "ts", "record": "Boss Tenors", "kind": "score", "url": "https://scooby-sax.com/AutumnLeavesGeneAmmonsC.pdf"},
+    {"player": "Chet Baker", "instrument": "tp", "kind": "page", "url": "https://www.tommytritone.com/transcriptions.html"},
   ] },
   { rank: 12, id: "top-star-dust", name: "Star Dust", solos: [
     {"player": "Art Pepper", "instrument": "as", "year": 1979, "record": "Art Pepper, The Compelete Galaxy Recordings, CD 3", "key": "Eb major", "bpm": 61, "choruses": 2, "weimar": 5, "file": "ArtPepper_Stardust-1_FINAL"},
@@ -153,7 +155,7 @@ export const TUNES = [
     {"player": "Wynton Marsalis", "instrument": "tp", "year": 1986, "record": "Marsalis Standard Time, Vol. 1", "key": "Bb major", "bpm": 340, "choruses": 2, "weimar": 447, "file": "WyntonMarsalis_CherokeeII_FINAL"},
     {"player": "Lennie Niehaus", "instrument": "as", "record": "Contemporary Concepts", "kind": "score", "url": "https://scooby-sax.com/Cherokee%20-%20C.pdf"},
   ] },
-  { rank: 40, id: "top-night-in-tunisia", name: "Night in Tunisia", solos: [
+  { rank: 40, id: "top-night-in-tunisia", name: "Night in Tunisia", mine: "my-tunisia", solos: [
     {"player": "Clifford Brown", "instrument": "tp", "year": 1954, "record": "Quadromania Jazz Edition, Clifford Brown, Easy Living, CD 4", "key": "D minor", "bpm": 190, "choruses": 3, "weimar": 87, "file": "CliffordBrown_ANightInTunisia_FINAL"},
     {"player": "Pepper Adams", "instrument": "bs", "year": 1957, "record": "The Cooker", "key": "D minor", "bpm": 128, "choruses": 2, "weimar": 354, "file": "PepperAdams_ANightInTunisia_FINAL"},
   ] },
@@ -162,7 +164,7 @@ export const TUNES = [
   ] },
   { rank: 42, id: "top-you-go-to-my-head", name: "You Go to My Head", solos: [
   ] },
-  { rank: 43, id: "top-there-will-never-be-another-you", name: "There Will Never Be Another You", solos: [
+  { rank: 43, id: "top-there-will-never-be-another-you", name: "There Will Never Be Another You", mine: "my-never-another-you", solos: [
     {"player": "Chet Baker", "instrument": "tp", "year": 1954, "record": "Let's Get Lost", "key": "F major", "bpm": 169, "choruses": 1, "weimar": 74, "file": "ChetBaker_ThereWillNeverBeAnotherYou-1_FINAL"},
     {"player": "Chet Baker", "instrument": "tp", "year": 1954, "record": "Let's Get Lost", "key": "F major", "bpm": 170, "choruses": 1, "part": 2, "weimar": 75, "file": "ChetBaker_ThereWillNeverBeAnotherYou-2_FINAL"},
     {"player": "David Liebman", "instrument": "ts", "year": 1996, "record": "Return Of The Tenor", "key": "Eb major", "bpm": 152, "choruses": 3, "weimar": 114, "file": "DavidLiebman_ThereWillNeverBeAnotherYou_FINAL"},
@@ -241,12 +243,12 @@ export const TUNES = [
   ] },
   { rank: 70, id: "top-darn-that-dream", name: "Darn That Dream", solos: [
   ] },
-  { rank: 71, id: "top-all-of-me", name: "All of Me", solos: [
+  { rank: 71, id: "top-all-of-me", name: "All of Me", mine: "my-all-of-me", solos: [
     {"player": "Lester Young", "instrument": "ts", "year": 1941, "record": "with Billie Holiday", "kind": "page", "url": "https://saxteacheruk.com/transcriptions/lester-young-transcription-all-of-me.html"},
   ] },
   { rank: 72, id: "top-more-than-you-know", name: "More Than You Know", solos: [
   ] },
-  { rank: 73, id: "top-i-got-rhythm", name: "I Got Rhythm", solos: [
+  { rank: 73, id: "top-i-got-rhythm", name: "I Got Rhythm", mine: "my-igr", solos: [
     {"player": "Lester Young", "instrument": "ts", "year": 1939, "record": "Lester's Be-Bop Boogie", "key": "Bb major", "bpm": 251, "choruses": 2, "tune": "Lester Leaps In", "weimar": 283, "file": "LesterYoung_LesterLeapsIn_FINAL"},
     {"player": "Buck Clayton", "instrument": "tp", "year": 1944, "record": "Quadromania Jazz Edition, Lester Young, Lester's Be-Bop Boogie CD 2", "key": "Db major", "bpm": 176, "choruses": 1, "tune": "After Theatre Jump", "weimar": 44, "file": "BuckClayton_AfterTheatreJump_FINAL"},
     {"player": "Buck Clayton", "instrument": "tp", "year": 1944, "record": "Quadromania Jazz Edition, Lester Young, Lester's Be-Bop Boogie CD 2", "key": "C major", "bpm": 248, "choruses": 2, "tune": "Destination K.C.", "weimar": 45, "file": "BuckClayton_DestinationK.C._FINAL"},
@@ -256,17 +258,9 @@ export const TUNES = [
     {"player": "Lester Young", "instrument": "ts", "year": 1944, "record": "Quadromania Jazz Edition, Lester Young, Lester's Be-Bop Boogie CD 2", "key": "Db major", "bpm": 176, "choruses": 2, "tune": "After Theatre Jump", "weimar": 278, "file": "LesterYoung_AfterTheatreJump_FINAL"},
     {"player": "Lester Young", "instrument": "ts", "year": 1944, "record": "Quadromania Jazz Edition, Lester Young, Lester's Be-Bop Boogie CD 2", "key": "C major", "bpm": 246, "choruses": 2, "tune": "Destination K.C.", "weimar": 281, "file": "LesterYoung_DestinationK.C._FINAL"},
     {"player": "Charlie Parker", "instrument": "as", "year": 1945, "record": "Ornithology", "key": "Bb major", "bpm": 227, "choruses": 2, "tune": "Thriving on a Riff", "weimar": 67, "file": "CharlieParker_ThrivingOnARiff_FINAL"},
-    {"player": "Dizzy Gillespie", "instrument": "tp", "year": 1946, "record": "Jazz Gallery, Dizzy Gillespie, CD 2", "key": "Bb major", "bpm": 246, "choruses": 1, "tune": "Anthropology", "weimar": 133, "file": "DizzyGillespie_Anthropology_FINAL"},
     {"player": "Charlie Parker", "instrument": "as", "year": 1948, "record": "Boss Bird Disc 3", "key": "Bb major", "bpm": 175, "choruses": 1, "tune": "Steeplechase", "weimar": 66, "file": "CharlieParker_Steeplechase_FINAL"},
-    {"player": "Fats Navarro", "instrument": "tp", "year": 1948, "record": "From Swing to Bebop, Double Talk, Fats Navarro CD 1", "key": "Bb major", "bpm": 301, "choruses": 2, "take": "no1", "tune": "Anthropology", "weimar": 159, "file": "FatsNavarro_Anthropology_No1_FINAL"},
-    {"player": "John Coltrane", "instrument": "ts", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 266, "choruses": 4, "tune": "Oleo", "weimar": 231, "file": "JohnColtrane_Oleo_FINAL"},
-    {"player": "Miles Davis", "instrument": "tp", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 271, "choruses": 2, "tune": "Oleo", "weimar": 320, "file": "MilesDavis_Oleo-1_FINAL"},
-    {"player": "Miles Davis", "instrument": "tp", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 268, "choruses": 2, "part": 2, "tune": "Oleo", "weimar": 321, "file": "MilesDavis_Oleo-2_FINAL"},
-    {"player": "Red Garland", "instrument": "p", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 265, "choruses": 2, "tune": "Oleo", "weimar": 365, "file": "RedGarland_Oleo_FINAL"},
     {"player": "Phil Woods", "instrument": "as", "year": 1961, "record": "Further Definitions", "key": "Bb major", "bpm": 242, "choruses": 1, "tune": "Cotton Tail", "weimar": 360, "file": "PhilWoods_CottonTail_FINAL"},
-    {"player": "Art Pepper", "instrument": "cl", "year": 1979, "record": "Art Pepper, The Compelete Galaxy Recordings, CD 4", "key": "Bb major", "bpm": 219, "choruses": 4, "tune": "Anthropology", "weimar": 1, "file": "ArtPepper_Anthropology_FINAL"},
     {"player": "Bob Berg", "instrument": "ts", "year": 1993, "record": "Enter The Spirit", "key": "Bb major", "bpm": 162, "choruses": 2, "tune": "No Moe", "weimar": 35, "file": "BobBerg_NoMoe_FINAL"},
-    {"player": "Chris Potter", "instrument": "ts", "year": 1999, "record": "Diggin' In, Diggin' Out", "key": "Bb major", "bpm": 245, "choruses": 4, "tune": "Anthropology", "weimar": 78, "file": "ChrisPotter_Anthropology_FINAL"},
   ] },
   { rank: 74, id: "top-just-one-of-those-things", name: "Just One of Those Things", solos: [
     {"player": "Lee Morgan", "instrument": "tp", "year": 1957, "record": "The Cooker", "key": "D minor", "bpm": 319, "choruses": 2, "weimar": 275, "file": "LeeMorgan_JustOneOfThoseThings_FINAL"},
@@ -341,5 +335,47 @@ export const TUNES = [
   { rank: 99, id: "top-smoke-gets-in-your-eyes", name: "Smoke Gets in Your Eyes", solos: [
   ] },
   { rank: 100, id: "top-here-s-that-rainy-day", name: "Here's That Rainy Day", solos: [
+  ] },
+  { id: "my-softly", name: "Softly, as in a Morning Sunrise", mine: "my-softly", solos: [
+    {"player": "Milt Jackson", "instrument": "vib", "year": 1955, "record": "Quadromania Jazz Edition, Milt Jackson, La Ronde Suite, CD 4", "key": "C minor", "bpm": 137, "choruses": 3, "weimar": 332, "file": "MiltJackson_SoftlyAsInAMorningSunrise_FINAL"},
+    {"player": "David Liebman", "instrument": "ss", "year": 1988, "record": "Quest/Standards, The Jazz Workshop Series, David Liebman / Richard Beirach / Ron McClure / Billy Hart", "key": "C minor", "bpm": 261, "choruses": 7, "weimar": 113, "file": "DavidLiebman_SoftlyAsInAMorningSunrise_FINAL"},
+    {"player": "Russell Malone", "instrument": "g", "kind": "page", "url": "https://www.tommytritone.com/transcriptions.html"},
+  ] },
+  { id: "my-blue-monk", name: "Blue Monk", mine: "my-blue-monk", solos: [
+    {"player": "Dexter Gordon", "instrument": "ts", "kind": "score", "url": "https://www.tommytritone.com/uploads/5/5/9/9/55990041/blue_monk.pdf"},
+  ] },
+  { id: "my-manha", name: "Manhã de Carnaval (Black Orpheus)", mine: "my-manha", solos: [
+    {"player": "Jim Hall", "instrument": "g", "year": 1963, "record": "Paul Desmond: Take Ten", "kind": "video", "url": "https://youtu.be/9Q_wlCpFutk"},
+    {"player": "Paul Desmond", "instrument": "as", "year": 1963, "record": "Take Ten", "kind": "video", "url": "https://youtu.be/f6wQFdfO5dk"},
+  ] },
+  { id: "my-wave", name: "Wave", mine: "my-wave", solos: [
+    {"player": "Ed Bickert", "instrument": "g", "year": 1974, "record": "Pure Desmond", "kind": "video", "url": "https://youtu.be/vTZ73Alqw-s"},
+    {"player": "Oscar Peterson", "instrument": "p", "record": "The Will to Swing", "kind": "video", "url": "https://youtu.be/HVTFy5ytvqM"},
+  ] },
+  { id: "my-so-what", name: "So What", mine: "my-so-what", solos: [
+    {"player": "Cannonball Adderley", "instrument": "as", "year": 1959, "record": "Kind Of Blue", "key": "D dorian", "bpm": 142, "choruses": 2, "weimar": 48, "file": "CannonballAdderley_SoWhat_FINAL"},
+    {"player": "John Coltrane", "instrument": "ts", "year": 1959, "record": "Kind Of Blue", "key": "D major", "bpm": 142, "choruses": 2, "weimar": 233, "file": "JohnColtrane_SoWhat_FINAL"},
+    {"player": "Miles Davis", "instrument": "tp", "year": 1959, "record": "Kind Of Blue", "key": "D major", "bpm": 138, "choruses": 2, "weimar": 323, "file": "MilesDavis_SoWhat_FINAL"},
+    {"player": "John Coltrane", "instrument": "ts", "year": 1961, "record": "Impressions", "key": "D minor", "bpm": 293, "choruses": 31, "take": "1961", "tune": "Impressions", "weimar": 224, "file": "JohnColtrane_Impressions_1961_FINAL"},
+    {"player": "John Coltrane", "instrument": "ts", "year": 1963, "record": "Afro Blue Impressions", "key": "D minor", "bpm": 279, "choruses": 13, "take": "1963", "tune": "Impressions", "weimar": 225, "file": "JohnColtrane_Impressions_1963_FINAL"},
+  ] },
+  { id: "my-maiden-voyage", name: "Maiden Voyage", mine: "my-maiden-voyage", solos: [
+    {"player": "Freddie Hubbard", "instrument": "tp", "year": 1965, "record": "Maiden Voyage", "bpm": 126, "choruses": 2, "weimar": 168, "file": "FreddieHubbard_MaidenVoyage_FINAL"},
+    {"player": "George Coleman", "instrument": "ts", "year": 1965, "record": "Maiden Voyage", "bpm": 125, "choruses": 1, "weimar": 171, "file": "GeorgeColeman_MaidenVoyage_FINAL"},
+  ] },
+  { id: "my-days-of-wine", name: "Days of Wine and Roses", mine: "my-days-of-wine", solos: [
+    {"player": "Wes Montgomery", "instrument": "g", "year": 1963, "record": "Boss Guitar", "kind": "video", "url": "https://youtu.be/qPkbQ-KUgBA"},
+  ] },
+  { id: "my-anthropology", name: "Anthropology", mine: "my-igr", solos: [
+    {"player": "Dizzy Gillespie", "instrument": "tp", "year": 1946, "record": "Jazz Gallery, Dizzy Gillespie, CD 2", "key": "Bb major", "bpm": 246, "choruses": 1, "weimar": 133, "file": "DizzyGillespie_Anthropology_FINAL"},
+    {"player": "Fats Navarro", "instrument": "tp", "year": 1948, "record": "From Swing to Bebop, Double Talk, Fats Navarro CD 1", "key": "Bb major", "bpm": 301, "choruses": 2, "take": "no1", "weimar": 159, "file": "FatsNavarro_Anthropology_No1_FINAL"},
+    {"player": "Art Pepper", "instrument": "cl", "year": 1979, "record": "Art Pepper, The Compelete Galaxy Recordings, CD 4", "key": "Bb major", "bpm": 219, "choruses": 4, "weimar": 1, "file": "ArtPepper_Anthropology_FINAL"},
+    {"player": "Chris Potter", "instrument": "ts", "year": 1999, "record": "Diggin' In, Diggin' Out", "key": "Bb major", "bpm": 245, "choruses": 4, "weimar": 78, "file": "ChrisPotter_Anthropology_FINAL"},
+  ] },
+  { id: "my-oleo", name: "Oleo", mine: "my-igr", solos: [
+    {"player": "John Coltrane", "instrument": "ts", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 266, "choruses": 4, "weimar": 231, "file": "JohnColtrane_Oleo_FINAL"},
+    {"player": "Miles Davis", "instrument": "tp", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 271, "choruses": 2, "weimar": 320, "file": "MilesDavis_Oleo-1_FINAL"},
+    {"player": "Miles Davis", "instrument": "tp", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 268, "choruses": 2, "part": 2, "weimar": 321, "file": "MilesDavis_Oleo-2_FINAL"},
+    {"player": "Red Garland", "instrument": "p", "year": 1956, "record": "Relaxin' With The Miles Davis Quintet", "key": "Bb major", "bpm": 265, "choruses": 2, "weimar": 365, "file": "RedGarland_Oleo_FINAL"},
   ] },
 ];
