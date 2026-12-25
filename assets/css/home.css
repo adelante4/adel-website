@@ -19,6 +19,8 @@
 .s3 strong { font-size: 18px; }
 .s4 { left: 53%; top: 68%; width: clamp(100px, 13vw, 150px); background: var(--bg); border: 2px dashed var(--ink); animation: bob 11s ease-in-out -2s infinite; }
 .s4 strong { font-size: 16px; }
+.s5 { left: 76%; top: 16%; width: clamp(110px, 15vw, 170px); background: var(--ink); color: var(--bg); animation: bob 13s ease-in-out -9s infinite; }
+.s5 strong { font-size: 22px; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 
@@ -68,6 +70,7 @@
 @media (prefers-reduced-motion: reduce) { .deck-ring2, .deck.playing .deck-arm .arm { animation: none !important; } }
 
 @media (max-width: 640px) {
+  .chip-link { top: 60px; right: 4px; }
   .deck { scale: 0.62; transform-origin: right bottom; }
   .stones { position: static; height: auto; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 96px 24px 24px; }
   .stone { position: static; width: 200px; animation: none; }

@@ -44,6 +44,19 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
   background: var(--bg); padding: 14px 8px;
   font-size: 13px; letter-spacing: 0.12em;
 }
+/* The menu on every page, next to the name. The page you are on has the line under it. */
+.menu {
+  position: absolute; left: 80px; top: 16px; z-index: 2;
+  display: flex; gap: 0 20px; background: var(--bg); padding: 0 14px; font-size: 13px;
+}
+.menu a { display: inline-flex; align-items: center; min-height: 44px; }
+.menu a:hover { color: var(--accent); }
+.menu [aria-current] { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+@media (max-width: 640px) {
+  .menu { left: 64px; right: 4px; top: 12px; justify-content: space-between; gap: 0 6px; padding: 0 6px; font-size: 12px; }
+}
+@media (max-width: 370px) { .menu { font-size: 10px; } }
+
 .chip {
   background: var(--bg);
   padding: 16px;
