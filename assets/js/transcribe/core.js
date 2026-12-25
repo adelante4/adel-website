@@ -207,6 +207,7 @@ export const DEFAULTS = Object.freeze({
   mode: "stereo", lo: 20, hi: 20000, vol: 1, beats: 4,
   trainer: Object.freeze({ on: false, every: 4, step: 0.05, target: 1 }),
   track: null, cam: "both", hands: null, // for a solo that is notes: the track of the file, the camera, and if the hands show
+  band: Object.freeze({ on: true, feel: null, solo: 1, chords: 0.6, bass: 0.6, groove: 0.6 }), // the band under it: its style (null: the page chooses) and the levels
 });
 
 // A saved session read back, with anything missing or broken replaced by the defaults.
@@ -218,6 +219,9 @@ export function restore(saved, defaults = {}) {
   s.loops = sortLoops((Array.isArray(s.loops) ? s.loops : []).filter((k) => k && Number.isFinite(k.a) && Number.isFinite(k.b) && k.b > k.a))
     .map((k, i) => ({ id: i + 1, a: k.a, b: k.b, label: String(k.label ?? "") }));
   s.trainer = { ...DEFAULTS.trainer, ...(s.trainer && typeof s.trainer === "object" ? s.trainer : {}) };
+  s.band = { ...DEFAULTS.band, ...(s.band && typeof s.band === "object" ? s.band : {}) };
+  s.band.on = s.band.on !== false;
+  for (const f of ["solo", "chords", "bass", "groove"]) s.band[f] = Number.isFinite(s.band[f]) ? Math.max(0, Math.min(1, s.band[f])) : DEFAULTS.band[f];
   // The notes that the player moved to another string: { note number: string }.
   s.locks = Object.fromEntries(Object.entries(s.locks && typeof s.locks === "object" ? s.locks : {}).filter(([i, k]) => /^\d+$/.test(i) && Number.isInteger(k) && k >= 0 && k < 6));
   for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol", "beats"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];

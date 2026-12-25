@@ -1,8 +1,10 @@
 // Plays a solo that is notes, not a recording: a sampled hollow-body guitar, one note after the other. It has the same controls as the
 // audio engine (engine.js), so loops, speed, pitch and the practice aids work the same. A slower speed moves the notes apart; the guitar keeps its sound.
-import { placeOf, due } from "./solo.js?v=20261225k";
+// It also keeps the band under the solo in step (backing.js).
+import { placeOf, due } from "./solo.js?v=20261225m";
+import { createBacking } from "./backing.js?v=20261225m";
 
-const DIR = "assets/transcribe/guitar/", V = "?v=20261225k";
+const DIR = "assets/transcribe/guitar/", V = "?v=20261225m";
 const LOW = 40, HIGH = 84; // the notes that are recorded
 const AHEAD = 1.3; // seconds of notes handed to the sound card at a time, enough for a page in the background
 const layerOf = (vel) => (vel >= 85 ? "f" : "mf");
@@ -81,9 +83,12 @@ export async function createNotesPlayer(engine, solo) {
   let set = await load(0);
   const channels = [mixdown(ctx.sampleRate, dur, notes.map((n, i) => ({ at: n.t, seconds: n.len, gain: gainOf(n.vel), shift: pick(n, i, 0).shift, ...set[i] })))];
 
-  const amp = room(ctx), volume = ctx.createGain(), limit = ctx.createDynamicsCompressor();
+  const amp = room(ctx), own = ctx.createGain(), volume = ctx.createGain(), limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -4; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.1;
-  amp.out.connect(volume).connect(limit).connect(ctx.destination);
+  amp.out.connect(own).connect(volume).connect(limit).connect(ctx.destination);
+
+  let mix = { chords: 0.6, bass: 0.6, groove: 0.6 };
+  let backing = null; // the band, made when it is first asked for
 
   let playing = false, pos = 0, rate = 1, pitch = 0, loop = null;
   let u0 = 0, t0 = 0, sent = 0, voices = [], timer = null, wish = 0; // playing time u0 is at t0 on the clock of the sound card
@@ -94,6 +99,7 @@ export async function createNotesPlayer(engine, solo) {
   // Takes back the notes that have not begun. `all` also ends the ones that ring.
   function hush(all) {
     const now = ctx.currentTime;
+    backing?.hush();
     voices = voices.filter((v) => {
       if (v.at > now) { v.src.stop(); v.g.disconnect(); return false; }
       if (all) { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, 0.015); v.src.stop(now + 0.12); return false; }
@@ -108,6 +114,7 @@ export async function createNotesPlayer(engine, solo) {
       const n = notes[k.i];
       voices.push(pluck(ctx, amp.input, set[k.i], { at: Math.max(ctx.currentTime, t0 + (k.u - u0) / rate), seconds: k.len / rate, vel: n.vel, shift: pick(n, k.i, pitch).shift }));
     }
+    if (backing) backing.play(due(backing.events, inLoop(), sent, to).map((k) => ({ ...backing.events[k.i], time: t0 + (k.u - u0) / rate, seconds: k.len / rate })), pitch);
     sent = to;
     voices = voices.slice(-40);
   }
@@ -144,6 +151,13 @@ export async function createNotesPlayer(engine, solo) {
     setLoop(l) { const t = time(); loop = l ? { a: l.a, b: l.b } : null; if (playing) from(t, false); },
     setMode() {}, setBand() {}, // one guitar: no sides and no band to pull apart
     setVolume(v) { volume.gain.setTargetAtTime(v, ctx.currentTime, 0.01); },
+    /** The band under the solo: a list of events from band.js, or an empty list for none. It joins when its sounds are loaded. */
+    async setBacking(list) {
+      if (!backing) { if (!list.length) return; backing = createBacking(ctx, volume); backing.setMix(mix); }
+      if (await backing.set(list) && playing) from(time(), false);
+    },
+    /** Levels from 0 to 1: the solo, the piano, the bass and the drums. */
+    setMix(m) { mix = { chords: m.chords, bass: m.bass, groove: m.groove }; own.gain.setTargetAtTime(m.solo, ctx.currentTime, 0.01); backing?.setMix(mix); },
     destroy() { api.pause(); setTimeout(() => limit.disconnect(), 300); },
   };
   return { player: api, channels };

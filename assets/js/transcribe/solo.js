@@ -55,7 +55,8 @@ export function readMidi(bytes) {
 
   // Ticks to seconds, through the changes of tempo.
   tempos.sort((x, y) => x.tick - y.tick);
-  const smpte = division & 0x8000, perSecond = smpte ? (256 - (division >> 8)) * (division & 255) : 0;
+  // Some programs write more than 32767 ticks a beat, which looks like film time. Film time only has these four speeds.
+  const smpte = [24, 25, 29, 30].includes(256 - (division >> 8)), perSecond = smpte ? (256 - (division >> 8)) * (division & 255) : 0;
   const map = [{ tick: 0, sec: 0, per: smpte ? 1 / perSecond : 0.5 / division }];
   if (!smpte) for (const k of tempos) { const m = map[map.length - 1]; map.push({ tick: k.tick, sec: m.sec + (k.tick - m.tick) * m.per, per: k.us / 1e6 / division }); }
   const seconds = (tick) => { let i = map.length - 1; while (i && map[i].tick > tick) i--; return map[i].sec + (tick - map[i].tick) * map[i].per; };
@@ -135,6 +136,13 @@ export function phrases(notes, rest = 0.45) {
   });
 }
 
+// A short name for a line of notes, made from its pitches in order. The notes cannot be read back from it.
+export function idOf(notes) {
+  let h = 0xcbf29ce484222325n;
+  for (const n of [...notes].sort((x, y) => x.t - y.t || x.midi - y.midi)) h = BigInt.asUintN(64, (h ^ BigInt(n.midi)) * 0x100000001b3n);
+  return h.toString(36);
+}
+
 // Reads the solo in a MIDI file. `track` picks a track; without it the page chooses.
 export function readSolo(bytes, track = null) {
   const { tracks, bars, beats } = readMidi(bytes);
@@ -145,7 +153,7 @@ export function readSolo(bytes, track = null) {
   const by = line[0].t > LEAD * 2 ? LEAD - line[0].t : 0, dur = last.t + last.len + by + TAIL;
   const notes = fit.notes.map(({ t, len, midi, vel }) => ({ t: t + by, len, midi, vel }));
   return {
-    notes, dur, beats, phrases: phrases(notes),
+    id: idOf(raw), span: last.t - line[0].t, notes, dur, beats, phrases: phrases(notes),
     bars: onGrid(raw) ? bars.map((t) => t + by).filter((t) => t >= -1e-6 && t < dur).map((t) => Math.max(0, t)) : [],
     tracks: tracks.map((k, i) => ({ i, name: k.name || `Track ${i + 1}`, count: k.notes.length, drums: k.drums })).filter((k) => !k.drums), track: picked,
     left: raw.length - line.length, octaves: fit.by / 12, moved: fit.moved,

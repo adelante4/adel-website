@@ -6,12 +6,12 @@
 //
 // A smooth tempo change (retempo) moves the anchor to the first beat not yet handed out,
 // so the beat that was already queued keeps its time and the next one follows at the new tempo.
-import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20261225k";
-import { generateEvents } from "./pattern.js?v=20261225k";
-import { ladderMap } from "./overlay.js?v=20261225k";
-import { generateHarmony } from "./comping.js?v=20261225k";
-import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20261225k";
-import { generateBass } from "./bassline.js?v=20261225k";
+import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20261225m";
+import { generateEvents } from "./pattern.js?v=20261225m";
+import { ladderMap } from "./overlay.js?v=20261225m";
+import { generateHarmony } from "./comping.js?v=20261225m";
+import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20261225m";
+import { generateBass } from "./bassline.js?v=20261225m";
 
 /**
  * What the transport pulled, made ready to play: one list in which every event names its layer
@@ -30,6 +30,28 @@ export function routeEvents(pulled, setup) {
     ...pulled.bass.map((e) => ({ ...e, part: "bass", sound: bass.sound })),
     ...pulled.drums.map((e) => ({ ...e, part: "groove", style: groove.style, kit: groove.kit })),
   ];
+}
+
+/**
+ * What the band plays from one beat to another: chords, bass and drums, each event with its time and length in seconds.
+ * `timeOf(beat)` gives the time of a beat, so the band can follow any clock, also a player who drifts.
+ */
+export function bandEvents({ pattern, practice, harmony, groove, bass }, from, to, timeOf) {
+  const at = (e) => ({ ...e, time: timeOf(e.beat) });
+  const held = (e) => ({ ...at(e), seconds: timeOf(e.beat + e.dur) - timeOf(e.beat) });
+  // The band swings together: keys and bass follow the drums' feel, or the swing control when it is set.
+  const feel = bandFeel(groove, pattern);
+  const swung = (e) => ({ ...e, beat: swingBeat(e.beat, feel) });
+  const chords = harmony?.on ? generateHarmony(harmony, pattern, practice, from, to).map(swung).map(held) : [];
+  const bassNotes = bass?.on ? generateBass(bass, harmony, pattern, practice, from, to).map(swung).map(held) : [];
+  // Pocket: the bass sits a touch behind the beat, the ride a touch on top. Small, in seconds.
+  const pocket = groove?.pocket !== false && groove?.style !== "off";
+  const late = (e, ms) => (pocket ? { ...e, time: Math.max(0, e.time + ms / 1000) } : e);
+  const DRUM_POCKET = { ride: -5, snare: 5, ghost: 5, foot: 3 };
+  const drums = groove && groove.style !== "off"
+    ? generateGroove(groove, pattern, practice, from, to).map(at).map((e) => late(e, DRUM_POCKET[e.voice] ?? 0))
+    : [];
+  return { chords: chords.map((e) => late(e, 4)), bass: bassNotes.map((e) => late(e, 10)), drums };
 }
 
 /** Events worth scheduling at audio time `now`: one more than `late` seconds old is dropped, one just late plays now. */
@@ -85,37 +107,16 @@ export function createTransport(getConfig, getKnocks = null) {
       if (horizon <= cursor) return none;
       const { pattern, practice, harmony, groove, bass, mix } = getConfig();
       const at = (e) => ({ ...e, time: ctxTimeOfBeat(e.beat) });
-      // The band swings together: keys and bass follow the drums' feel, or the swing control when it is set.
-      const feel = bandFeel(groove, pattern);
-      const swung = (e) => ({ ...e, beat: swingBeat(e.beat, feel) });
       // While the drums play, the click steps aside. It returns in count-in bars and in the
       // bars where trade fours takes the drums out.
       const quiet = mix?.autoMute ? (bar) => grooveSounds(groove, pattern, practice, bar) : () => false;
       const clicks = generateEvents(pattern, practice, cursor, horizon)
         .filter((e) => !quiet(e.bar))
         .map(at);
-      const chords = harmony?.on
-        ? generateHarmony(harmony, pattern, practice, cursor, horizon).map(swung).map((e) => ({
-            ...at(e),
-            seconds: ctxTimeOfBeat(e.beat + e.dur) - ctxTimeOfBeat(e.beat),
-          }))
-        : [];
-      const bassNotes = bass?.on
-        ? generateBass(bass, harmony, pattern, practice, cursor, horizon).map(swung).map((e) => ({
-            ...at(e),
-            seconds: ctxTimeOfBeat(e.beat + e.dur) - ctxTimeOfBeat(e.beat),
-          }))
-        : [];
-      // Pocket: the bass sits a touch behind the beat, the ride a touch on top. Small, in seconds.
-      const pocket = groove?.pocket !== false && groove?.style !== "off";
-      const late = (e, ms) => (pocket ? { ...e, time: Math.max(0, e.time + ms / 1000) } : e);
-      const DRUM_POCKET = { ride: -5, snare: 5, ghost: 5, foot: 3 };
-      const drums = groove && groove.style !== "off"
-        ? generateGroove(groove, pattern, practice, cursor, horizon).map(at).map((e) => late(e, DRUM_POCKET[e.voice] ?? 0))
-        : [];
+      const band = bandEvents({ pattern, practice, harmony, groove, bass }, cursor, horizon, ctxTimeOfBeat);
       const knocks = getKnocks ? getKnocks(cursor, horizon).map((beat) => at({ beat })) : [];
       cursor = horizon;
-      return { clicks, chords: chords.map((e) => late(e, 4)), bass: bassNotes.map((e) => late(e, 10)), drums, knocks };
+      return { clicks, ...band, knocks };
     },
     /** Clicks only. */
     pull(nowCtx, lookahead) {
