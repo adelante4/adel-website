@@ -692,13 +692,54 @@ export const pageScenes = {
       ];
     },
   },
+  twinkle: {
+    says: "Reads the Twinkle post: opens every trick, plays one, changes to another while it plays, and hears the band.",
+    options: { guitar: "made", path: "/post.html?slug=twinkle" },
+    async run(p) {
+      const { page } = p;
+      const checks = [];
+      await page.waitForSelector("#tw-map svg");
+      const count = Number((await page.textContent("#body")).match(/(\d+) of them/)[1]);
+      const seen = new Set();
+      const bad = [];
+      for (const deck of await page.locator(".tw-deck").all()) {
+        for (const chip of await deck.locator(".tw-list button").all()) {
+          const name = await chip.textContent();
+          await chip.click();
+          const heading = await deck.locator("h3").textContent();
+          if (!heading.endsWith(name)) bad.push(`${name} shows ${heading}`);
+          if (!(await deck.locator(".tw-note").count())) bad.push(`${name} has no notes`);
+          seen.add(name);
+        }
+      }
+      checks.push({ what: "Tricks to open", meant: `${count}, as the text says`, said: `${seen.size}`, ok: seen.size === count });
+      checks.push(none("Every trick has its name and its notes", bad));
+      const notes = page.locator("#tw-notes");
+      const play = notes.locator(".btn").first();
+      const loud = async () => {
+        await sleep(1200);
+        const from = p.room.now;
+        await sleep(1500);
+        return level(p.room.heard(from), 0, RATE);
+      };
+      const before = await loud();
+      await play.click();
+      const during = await loud();
+      await notes.locator(".tw-list button", { hasText: "Whole tone" }).click();
+      const other = await loud();
+      await play.click();
+      const after = await loud();
+      checks.push({ what: "Play, another trick, Stop", meant: "silence, music, music, silence", said: [before, during, other, after].map((x) => x.toFixed(4)).join(", "), ok: during > 10 * before && other > 10 * before && after < during / 10 });
+      return checks;
+    },
+  },
   pages: {
     says: "Every page of the site, on a computer and in a window as small as a phone's: it opens, its links work, nothing sticks out.",
     options: { guitar: "made", path: "/index.html" },
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "about.html", "listening.html", "metronome.html", "transcribe.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });

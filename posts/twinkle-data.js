@@ -9,9 +9,6 @@ export const songs = [
 // Time on the home chord, the middle song of each group (%)
 export const home = { rock: 43, jazz: 20 };
 
-// How much of the 12 notes any 16 notes in a row use (%)
-export const used = { rock: 43, jazz: 68 };
-
 // The part of the beat the first of two eighths takes (%)
 export const share = { straight: 50, records: 55, textbook: 67 };
 

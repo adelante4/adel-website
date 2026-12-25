@@ -1,25 +1,33 @@
 <p class="tw-lead">Press play, then switch to jazz.</p>
 <figure class="tw-play" id="tw-hero"></figure>
-<p class="tw-key">Grey notes are Twinkle, red notes are new. The white box is the home chord.</p>
-<p>It's the same tune. So what makes it feel like jazz? There are four changes in it, and I measured each one on real songs and real solos. Here they are, one at a time.</p>
+<p class="tw-key">Grey is Twinkle. Red is the jazz.</p>
+<p>That's still the same song. The notes of Twinkle are the places where you land, and jazz is what you do on the way there. And there is a limited number of ways to do it! So here are the common ones, 33 of them, all on Twinkle. I also counted how often they show up in real solos and real songs.</p>
+<p>You don't have to read it from top to bottom. Pick a trick and listen with and without it.</p>
 
-<h2>1. Stay away from home</h2>
-<p>Every song has a home chord, the one where it can rest. Pop and rock go back to it all the time. Jazz keeps walking around it. If you play, you know this one.</p>
-<figure class="tw-play" id="tw-chords"></figure>
+<h2>1. The chords</h2>
+<p>First we leave the melody alone and only change what's under it, the new chords are red. Pop and rock go back to the home chord all the time. Jazz keeps walking around it.</p>
 <figure class="tw-fig" id="tw-home">
   <div data-el="chart"></div>
   <figcaption>Once around the record is once through the song. White is the time on the home chord. These two are pretty typical, the middle rock song is at 43% and the middle jazz standard at 20%.</figcaption>
 </figure>
+<div class="tw-deck" id="tw-chords"></div>
 
-<h2>2. Use more notes</h2>
-<p>There are only 12 notes. Take any 16 notes in a row from a rock singer and you find about 5 different ones. In a jazz solo it's about 8.</p>
-<figure class="tw-play" id="tw-notes"></figure>
-<figure class="tw-fig" id="tw-keys">
+<h2>2. The notes</h2>
+<p>Now the solo. Imagine you have to be on Twinkle's note in time, but until then you're free. Red notes are the trick, and with a white ring it's the trick and Twinkle at the same time.</p>
+<div class="tw-deck" id="tw-notes"></div>
+
+<h2>What do they really play?</h2>
+<p>I looked for these tricks in 347 recorded solos. The fancy scales get a chapter in every book, but they are the rare ones. The simple one, a half step into a good note, is in almost every solo. So if you only practice one thing, take that.</p>
+<figure class="tw-fig" id="tw-rank">
   <div data-el="chart"></div>
-  <figcaption>How much of the 12 notes they use. Which keys light up is just an example.</figcaption>
+  <figcaption>How many solos do it at least once</figcaption>
 </figure>
 
-<h2>3. Swing, but less than you think</h2>
+<h2>3. The rhythm</h2>
+<p>You can play all the right notes and it still sounds like homework. That's the rhythm.</p>
+<div class="tw-deck" id="tw-rhythm"></div>
+
+<h3>Swing, but less than you think</h3>
 <p>Swing means that the first of two notes gets a bit longer. The textbook says twice as long. I measured 239 solos from records and not one of them goes that far.</p>
 <figure class="tw-play" id="tw-swing"></figure>
 <figure class="tw-fig" id="tw-beat">
@@ -27,7 +35,7 @@
   <figcaption>One beat, split into two notes</figcaption>
 </figure>
 
-<h2>4. Be late</h2>
+<h3>Be late</h3>
 <p>The band keeps the beat and the soloist comes in a tiny bit after it, in almost every solo.</p>
 <figure class="tw-play" id="tw-late"></figure>
 <figure class="tw-fig" id="tw-dots">
@@ -35,26 +43,29 @@
   <figcaption data-el="read">One dot is one solo. Touch a dot to see whose it is.</figcaption>
 </figure>
 
-<h2>Now pick your jazz</h2>
-<p>That was jazz in general. But jazz kept changing, and every style is kind of an answer to the one before. Go from left to right and you hear about 40 years in Twinkle.</p>
+<h2>4. All of it in one solo</h2>
+<p>A trick alone is only an exercise. It gets good when one ends where the next one starts. This is the whole song with a new trick in almost every bar, and the name of the trick is on top.</p>
+<figure class="tw-play" id="tw-solo"></figure>
+
+<h2>5. Pick your jazz</h2>
+<p>Every style takes other tricks from this list, and every style is kind of an answer to the one before. Go from left to right and you hear about 40 years in Twinkle.</p>
 <figure class="tw-play" id="tw-styles"></figure>
 <div class="tw-card" id="tw-card" aria-live="polite"></div>
-
-<h2>Less swing, more late</h2>
-<p>From swing to hard bop the notes get more even, and the players sit further behind the beat. Listen to the same line with both timings, it's a small difference.</p>
-<figure class="tw-play" id="tw-timing"></figure>
 <figure class="tw-fig" id="tw-map">
   <div data-el="chart"></div>
-  <figcaption>Up is a longer first note, right is later. One dot is the middle solo of a style.</figcaption>
+  <figcaption>From swing to hard bop the notes get more even and the players sit further behind the beat. Up is a longer first note, right is later. One dot is the middle solo of a style.</figcaption>
 </figure>
 
 <h2>Now you</h2>
-<p>If you play an instrument, my <a href="metronome.html">metronome</a> has a band you can play with. Turn the microphone on and it tells you how late you are.</p>
+<p>Take one trick and one song you know, and do it in every bar until it's boring. Then take the next one. My <a href="metronome.html">metronome</a> has a band you can play with, and a section with licks.</p>
 
 <details class="tw-more">
   <summary>Where the numbers come from</summary>
-  <p>The solos are from the <a href="https://jazzomat.hfm-weimar.de/">Weimar Jazz Database</a>, where people wrote down recorded solos note by note, with the timing. I used the swing solos in 4/4: 347 for the notes, and the 239 with enough pairs of eighths for the timing. The rock songs are from the <a href="https://github.com/Computational-Cognitive-Musicology-Lab/CoCoPops-RollingStone-legacy">Rolling Stone Corpus</a>. The jazz chords are 84 of the 100 most recorded standards, from <a href="https://github.com/veltzer/openbook">OpenBook</a>. Home is the major chord of the key.</p>
-  <p>The styles use the labels of the same database: 32 solos for New Orleans (called traditional there), 65 for swing, 54 for bebop, 43 for cool, 71 for hard bop and 16 for modal. The timing needs enough pairs of eighths, so it uses 38, 36, 34 and 48 solos for the four dots. Swing and hard bop differ clearly, also at the same tempo and with any one player taken out. The steps in between are small, so read them as a direction.</p>
+  <p>The solos are from the <a href="https://jazzomat.hfm-weimar.de/">Weimar Jazz Database</a>, where people wrote down recorded solos note by note, with the chords and the timing. I used the 347 swing solos in 4/4. The songs are the 100 most recorded standards, with chords from <a href="https://github.com/veltzer/openbook">OpenBook</a>. The time on the home chord uses 84 of them, the ones in major. The rock songs are from the <a href="https://github.com/Computational-Cognitive-Musicology-Lab/CoCoPops-RollingStone-legacy">Rolling Stone Corpus</a>.</p>
+  <p>A computer did the counting with simple rules. For example, an arpeggio is four chord notes in a row in one direction, going around a note means one note above and one below it before it lands on the beat, and whole tone means five notes in a row with only whole steps. Other rules give other numbers. A pattern can also happen by accident, and a long solo has more chances than a short one. So read it as "about this common". When I say that a player does something the most, I mean per note, among the players with at least four solos in the database.</p>
+  <p>A <a href="http://www.mu-on.org/download/frieler_patternology_2017_en.pdf">study of 56 Charlie Parker solos</a> found the same direction, his most common pattern is a row of half steps. Another <a href="https://jjs.libraries.rutgers.edu/index.php/jjs/article/download/107/79">study of 688 standards</a> looks at how much of them is really made of 2-5-1.</p>
+  <p>The names and rules of the tricks are the usual ones from jazz teaching, for example the <a href="https://en.wikipedia.org/wiki/Bebop_scale">bebop scale</a>, the <a href="https://en.wikipedia.org/wiki/Tritone_substitution">tritone sub</a>, <a href="https://en.wikipedia.org/wiki/Coltrane_changes">Coltrane's changes</a>, <a href="https://en.wikipedia.org/wiki/Outside_(jazz)">playing outside</a> and Bob Keller's <a href="https://www.cs.hmc.edu/~keller/jazz/improvisor/HowToImproviseJazz.pdf">How to Improvise Jazz Melodies</a>. The Twinkle lines are written for this post, they are not from a record.</p>
+  <p>The styles use the labels of the same database: 32 solos for New Orleans (called traditional there), 65 for swing, 54 for bebop, 43 for cool, 71 for hard bop and 16 for modal. The timing needs enough pairs of eighths, so it uses 239 solos in total, and 38, 36, 34 and 48 for the four dots. Swing and hard bop differ clearly, also at the same tempo and with any one player taken out. The steps in between are small, so read them as a direction.</p>
   <p>Spiritual jazz is not in the database, so nothing there is measured. The 12 keys are from <a href="https://www.wbgo.org/music/2020-07-17/a-deep-dive-into-john-coltranes-a-love-supreme-by-his-biographer-lewis-porter-pt-1">Lewis Porter</a>, Coltrane's biographer. The short definitions follow what critics write about <a href="https://en.wikipedia.org/wiki/Jazz">jazz</a>, <a href="https://en.wikipedia.org/wiki/Hard_bop">hard bop</a> and <a href="https://en.wikipedia.org/wiki/Spiritual_jazz">spiritual jazz</a>. The Twinkle versions are only sketches of each style.</p>
   <p>Swing and lateness are for the soloist only, drummers can swing harder. I have no timing for the rock songs, so I can't say that only jazz is late. But in an <a href="https://www.ds.mpg.de/swing">experiment</a>, jazz musicians were much more likely to say a recording swings when the notes on the beat came a little late.</p>
 </details>
