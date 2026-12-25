@@ -9,15 +9,15 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `post.html?slug=...`: a single note
 - `about.html`
 - `metronome.html`, `transcribe.html`: practice tools
-- `solos.html`: recorded solos on the top 100 standards, with links to free transcriptions
+- `solos.html`: recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
 ## Solos
 
-`solos.html` lists what players recorded on the JazzStandards.com top 100: player, instrument, year, record, key, tempo. Search by tune or player, or pick an instrument. Each solo links to its score, and most to a MIDI file and a page with the sound and the changes. A tune on the changes of a standard (Ko-Ko on Cherokee) stands under that standard. 52 of the 100 tunes have a solo, and 2 more have one on their changes only.
+`solos.html` lists what players recorded on the JazzStandards.com top 100, and on 9 tunes of "My standards" that are not in it: player, instrument, year, record, key, tempo. Search by tune or player, pick an instrument, or show "My standards only". Each solo links to its score, and most to a MIDI file and a page with the sound and the changes. A tune on the changes of a standard (Ko-Ko on Cherokee) stands under that standard. 52 of the 100 tunes have a solo, and 2 more have one on their changes only. All 15 of "My standards" have one. Anthropology and Oleo are entries of their own, and the band plays I Got Rhythm for them. For Manhã de Carnaval, Wave and Days of Wine and Roses the solos are videos of a transcription, or on MuseScore. Each of the 15 has a solo with a MIDI file: 8 from the Weimar database, free, and 7 on MuseScore, which may ask for a paid plan.
 
 **The site holds no notes.** The scores are on other sites, because the tunes and the solos may still be in copyright. The page only has facts and links.
 
-Most solos (102) come from the [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/) (The Jazzomat Research Project, ODbL). To build the list again, download `wjazzd.db` from there and run `python3 tools/build-solos.py wjazzd.db`. The other links (38) are in `tools/solos-more.txt`, written by hand; add a line there for a new one. The list is `assets/js/solos/data.js`, and it is under the ODbL too.
+Most solos (111) come from the [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/) (The Jazzomat Research Project, ODbL). To build the list again, download `wjazzd.db` from there and run `python3 tools/build-solos.py wjazzd.db`. The other links (53) are in `tools/solos-more.txt`, written by hand; add a line there for a new one. Tunes outside the top 100 are in `MORE` in `build-solos.py`. The list is `assets/js/solos/data.js`, and it is under the ODbL too.
 
 Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links to other sites, about half were opened; the rest are as the index page of their site gives them.
 

@@ -7,8 +7,8 @@
 //   keys   for each key (0 to 11): [times it came out, times you tried, fastest tempo it came out at]
 //   use    whether the page calls for it when the band plays
 // The book is { licks, days, calls, knock }: `days` are the days you practised, `calls` how often the page calls for a lick.
-import { textToForm, formToText } from "./mine.js?v=20261225e";
-import { keyOf, CYCLE } from "./places.js?v=20261225e";
+import { textToForm, formToText } from "./mine.js?v=20261225k";
+import { keyOf, CYCLE } from "./places.js?v=20261225k";
 
 const STORE = "adelLickBook";
 export const CALLS = [0, 1, 2, "all"];

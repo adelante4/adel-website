@@ -1,7 +1,7 @@
 // How the two hands hold themselves: every joint of the fretting hand and the picking hand at any moment. Pure code: it needs the numbers of three.js, not a screen.
 // Lengths are in metres. x runs from the bridge to the nut, y up across the strings to the low E, z out of the fretboard.
-import * as T from "../vendor/three/three.module.min.js?v=20261225e";
-import { clamp, ease, upper, pressAt, stringAt, motion } from "./hands.js?v=20261225e";
+import * as T from "../vendor/three/three.module.min.js?v=20261225k";
+import { clamp, ease, upper, pressAt, stringAt, motion } from "./hands.js?v=20261225k";
 
 export const FINGERS = ["index", "middle", "ring", "pinky"];
 export const PAD = 0.0052; // the pad that touches the string sits a little past the tip joint
