@@ -72,6 +72,20 @@ function note(out, set, midi, when, seconds, gain) {
   hit(out, best.buffer, when, gain, 2 ** ((midi - best.midi) / 12), seconds);
 }
 
+// An electric guitar: the sound goes through a small amp that is turned up too much.
+function amp(out) {
+  const drive = ctx.createWaveShaper();
+  drive.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(((i - 512) / 512) * 12));
+  drive.oversample = "4x";
+  const box = ctx.createBiquadFilter();
+  box.type = "lowpass";
+  box.frequency.value = 3200;
+  const level = ctx.createGain();
+  level.gain.value = 0.2;
+  drive.connect(box).connect(level).connect(out);
+  return drive;
+}
+
 // --- The player ---
 
 const SLOW = 0.6;
@@ -183,7 +197,7 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
       const split = e.lead ? now.share : now.ride;
       const at = inBeats(e, e.at, split);
       const t = when + (at - b + (e.lead ? now.late / 100 : 0)) * length;
-      if (e.midi) note(out, sounds[e.sound], e.midi, t, (inBeats(e, e.at + e.len, split) - at) * length * 0.95, e.gain);
+      if (e.midi) note(e.drive ? run.amp : out, sounds[e.sound], e.midi, t, (inBeats(e, e.at + e.len, split) - at) * length * 0.95, e.gain);
       else hit(out, sounds[e.sound], t, e.gain);
     }
   }
@@ -192,7 +206,7 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     const out = ctx.createGain();
     out.gain.value = 0.65;
     out.connect(ctx.destination);
-    const me = { out, next: from, at: ctx.currentTime + 0.12, marks: [], timer: 0, frame: 0, bar: -1 };
+    const me = { out, amp: tune.events.some((e) => e.drive) ? amp(out) : null, next: from, at: ctx.currentTime + 0.12, marks: [], timer: 0, frame: 0, bar: -1 };
     run = me;
     stopOther = stop;
     // One beat is planned at a time, so a change of timing or speed is heard on the next beat. The tune loops until Stop.
