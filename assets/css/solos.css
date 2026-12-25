@@ -1,0 +1,31 @@
+/* Solos page. Uses the shared tokens from site.css. */
+.solos-page { display: flex; justify-content: center; padding: 72px 24px 72px 80px; }
+.solos { width: min(100%, 760px); padding: 32px; font-size: 14px; line-height: 1.7; min-width: 0; }
+.solos h1 { margin: 16px 0 4px; font-size: 28px; line-height: 1.25; }
+.solos h2 { margin: 32px 0 8px; font-size: 18px; }
+.solos .back { margin: 0; font-size: 13px; }
+.solos p a, .solos li a { text-decoration: underline; text-underline-offset: 3px; }
+.solos a:hover { color: var(--accent); }
+.solos .meta { margin: 0 0 8px; font-size: 12px; color: #5a5a55; }
+.find { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0 8px; }
+.find input[type="search"], .find select { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 0; padding: 8px 10px; min-height: 44px; min-width: 0; }
+.find input[type="search"] { flex: 1 1 220px; }
+.find input:focus-visible, .find select:focus-visible, .tune summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.find label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; min-height: 44px; }
+.tune { border-top: 1.5px solid var(--ink); scroll-margin-top: 16px; }
+.tune summary { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+.tune summary::-webkit-details-marker { display: none; }
+.tune summary:hover, .tune[open] summary .name { color: var(--accent); }
+.tune .name { font-weight: 700; overflow-wrap: anywhere; }
+.tune .rank, .tune .count { font-size: 12px; color: #5a5a55; }
+.tune ul { list-style: none; margin: 0; padding: 0; }
+.solo { display: flex; flex-direction: column; padding: 12px 0 12px 40px; border-top: 1px solid rgba(17, 17, 17, 0.25); }
+.solo span { font-size: 12px; color: #5a5a55; overflow-wrap: anywhere; }
+.solo .links { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; }
+.solo .links a { display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; }
+.tune > .meta, .tune .band { margin: 0; padding: 8px 0 16px 40px; font-size: 13px; }
+@media (max-width: 640px) {
+  .solos-page { padding: 72px 16px 40px 56px; }
+  .solos { padding: 20px; }
+  .solo, .tune > .meta, .tune .band { padding-left: 0; }
+}
