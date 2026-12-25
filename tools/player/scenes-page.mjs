@@ -692,7 +692,6 @@ export const pageScenes = {
       ];
     },
   },
-<<<<<<< HEAD
   twinkle: {
     says: "Reads the Twinkle post: opens every trick, plays one, changes to another while it plays, and hears the band.",
     options: { guitar: "made", path: "/post.html?slug=twinkle" },
@@ -731,7 +730,9 @@ export const pageScenes = {
       await play.click();
       const after = await loud();
       checks.push({ what: "Play, another trick, Stop", meant: "silence, music, music, silence", said: [before, during, other, after].map((x) => x.toFixed(4)).join(", "), ok: during > 10 * before && other > 10 * before && after < during / 10 });
-=======
+      return checks;
+    },
+  },
   solos: {
     says: "Solos: comes from Transcribe, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
     options: { guitar: "made", path: "/transcribe.html" },
@@ -795,7 +796,6 @@ export const pageScenes = {
       await page.getByRole("link", { name: "Solos on this tune" }).click();
       await page.waitForSelector(".tune[open]");
       checks.push(same("Back from the metronome, the tune is open", "I Can't Get Started (with You)", await p.text(".tune[open] .name")));
->>>>>>> origin/main
       return checks;
     },
   },
@@ -805,11 +805,7 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-<<<<<<< HEAD
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html"];
-=======
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
->>>>>>> origin/main
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });
