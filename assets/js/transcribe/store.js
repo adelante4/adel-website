@@ -40,3 +40,11 @@ export async function list() {
     return all.slice(0, KEEP);
   } catch { return []; }
 }
+
+// ---- collections of solos: the zip files, and one list of what is in them ----
+const LIST = "collections";
+const plainList = (all) => all.map(({ id, name, items }) => ({ id, name, items }));
+const writeList = (all) => run("files", "readwrite", (s) => s.put(plainList(all), LIST));
+export const collections = async () => (await getFile(LIST)) ?? [];
+export const putCollection = (id, zip, all) => run("files", "readwrite", (s) => s.put(zip, id)).then(() => writeList(all)).then(() => true, () => false);
+export const removeCollection = (id, all) => writeList(all).then(() => run("files", "readwrite", (s) => s.delete(id))).catch(() => {});

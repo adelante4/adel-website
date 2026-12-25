@@ -7,8 +7,8 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward and check a note. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225t">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225t">
+<link rel="stylesheet" href="assets/css/site.css?v=20261225u">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225u">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -25,14 +25,42 @@
 
     <section class="chip src" aria-label="Recording">
       <div class="row">
-        <label class="btn go filebtn">Open a recording<input type="file" id="file" accept="audio/*,video/*,.mid,.midi,audio/midi,audio/x-midi"></label>
-        <span class="meta">or a MIDI file of a solo<span class="mouse">, or drop a file anywhere</span></span>
+        <label class="btn go filebtn">Open a recording<input type="file" id="file" accept="audio/*,video/*,.mid,.midi,audio/midi,audio/x-midi,.zip,application/zip"></label>
+        <span class="meta">or a MIDI file of a solo<span class="mouse">, or drop a file or a zip of solos anywhere</span><span class="touch">, or a zip of solos</span></span>
         <input id="ytUrl" type="url" placeholder="or paste a YouTube link" aria-label="YouTube link">
         <button class="btn" id="ytLoad" type="button">Load video</button>
       </div>
       <p id="status" role="status"></p>
       <div class="row" id="oldNotesBox" hidden><span class="meta" id="oldNotesInfo"></span><button class="btn sm" id="oldNotes" type="button">Save them as text</button></div>
       <div class="row" id="recent" aria-label="Recent sessions"></div>
+    </section>
+
+    <section class="chip" id="collection" aria-labelledby="h-col">
+      <h2 id="h-col">A whole collection</h2>
+      <div class="row">
+        <label class="btn filebtn">Open a zip of solos<input type="file" id="colZip" accept=".zip,application/zip"></label>
+        <label class="btn sm filebtn">or a folder<input type="file" id="colFolder" webkitdirectory></label>
+        <span class="row" id="colNames"></span>
+      </div>
+      <p class="meta" id="colStatus" role="status"></p>
+      <div id="colFind" hidden>
+        <div class="row">
+          <input type="search" id="colSearch" placeholder="Tune, player, year or record" aria-label="Search the collection">
+          <label><input type="checkbox" id="colTunes"> Only the top 100 and My standards</label>
+          <span class="meta" id="colCount" role="status"></span>
+        </div>
+        <ul id="colList"></ul>
+        <button class="btn sm" id="colMore" type="button">Show more</button>
+      </div>
+      <details id="colGet" open>
+        <summary>Where to get one</summary>
+        <p class="hint">Download a zip, then open it here as it is. It stays on this device.</p>
+        <ul>
+          <li><a href="https://jazzomat.hfm-weimar.de/download/downloads/RELEASE2.0_mid_unquant.zip">Weimar Jazz Database</a>: 456 solos on horns and more, written down by people. 1.3 MB.</li>
+          <li><a href="https://github.com/HuwCheston/Jazz-Trio-Database/releases/download/v02-zenodo/jazz-trio-database-v02.zip">Jazz Trio Database</a>: 1,294 piano solos, written down by software, so some notes are wrong. 24 MB.</li>
+        </ul>
+        <p class="hint">Any other zip of MIDI files works too.</p>
+      </details>
     </section>
 
     <section class="chip stage" aria-label="Timeline">
@@ -217,6 +245,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225t"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225u"></script>
 </body>
 </html>

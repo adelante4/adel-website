@@ -25,7 +25,7 @@ Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links 
 
 ## Transcribe
 
-`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a MIDI file of a solo), then:
+`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a MIDI file or a whole zip of solos), then:
 
 - **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. In a solo with bar lines, the loop can snap to them.
 - **Saved loops**: `S` keeps the loop you have, with a name. Saved loops show as strips on the waveform and in a list, in the order of the recording. Click one to go to it, or press `N` and `P` for the next and the previous one and `1` to `9` for the first nine; the arrows next to Loop at the bottom do the same. While it plays, the music goes on from the start of the loop you pick. Move an edge of a saved loop and press Update to keep the change.
@@ -43,13 +43,26 @@ Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page
 - **Phrases**: the page cuts the solo at its rests and saves each phrase as a loop.
 - **The band**: piano, bass and drums play the harmony under the solo, with the sounds of the metronome's band. They follow the time of the player on the record, bar by bar, and also loops, speed and pitch. Each part has a level: turn the solo down to play it yourself. Pick another style, or turn the band off. The chords stand over the tab and next to the band's controls.
 - **Sound**: a hollow-body electric with every note recorded, two strengths and two takes each. A slower speed moves the notes apart and does not stretch the sound.
-- **Other files**: when a file has more tracks, the page picks the one that looks like the solo, and you can pick another. Of a chord it plays the top note. A line too low or too high for the neck moves by an octave, and the page says so. Bar lines show only when the notes sit on the bars of the file; a solo taken from a record does not.
+- **Other files**: when a file has more tracks, the page picks the one that looks like the solo, and you can pick another. From playing with chords it takes the melody and leaves the left hand out. A line too low or too high for the neck moves by an octave, and the page says so. Bar lines show only when the notes sit on the bars of the file; a solo taken from a record does not.
 
 `solo.js` (the MIDI reader, phrases, which notes are due), `hands.js` (fingering, where the fingertips are) and `handpose.js` (every joint of both hands) are pure and tested (`test/solo.test.mjs`, `test/hands.test.mjs`). `notesplayer.js` plays, `soloview.js` draws the tab, `guitarview.js` draws the guitar and hands with three.js. The hands and three.js (about 1.4 MB) load only when they show. `tools/build-guitar.py` cuts the guitar from a CC0 library; `assets/transcribe/NOTICE.md` says where all of it comes from.
 
 **Where the band's chords come from.** A MIDI file of a solo has no chords and no real bar lines. The page knows 438 solos of the Weimar Jazz Database by their notes, whatever the file is called, and has the bar lines and chords for them in `assets/transcribe/changes.json` (ODbL, no notes in it). For any other file the page says that it does not know the chords. To build the list again, get `wjazzd.db` and the MIDI files from the database and run `node tools/build-changes.mjs wjazzd.db <folder>`. A bar holds one or two chords, so in the few bars with more the band leaves some out. A chord that the band does not have becomes the nearest one, and a slash chord loses its bass note unless it is a suspended chord. The style comes from the database, except that Maiden Voyage gets even eighths. `band.js` works out what the band plays and is pure and tested (`test/backing.test.mjs`); `backing.js` plays it.
 
 **Not tested:** a guitarist has not checked the fingerings, and nobody has judged the motion on a real phone. The solo has no slides, bends or slurs.
+
+### A whole collection of solos
+
+Download a zip of MIDI files and open it as it is. The page lists the solos, searches them by tune, player, year and record, and opens one with a click. The zip stays in the browser and is there the next time. **The site holds none of these notes.** A folder works too, for a computer that unpacks a zip by itself.
+
+- [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/download/download.html): 456 solos, written down by people, ODbL. The band has the chords for 438.
+- [Jazz Trio Database](https://github.com/HuwCheston/Jazz-Trio-Database): 1,294 piano solos, written down by software, MIT. It has the beats of the record but no chords. It has 65 of the top 100 standards; together the two have 75. The licences cover the work of the two projects, not the rights in the tunes and solos.
+
+**The band under a trio solo.** The page takes the usual changes of the tune from the top 100 or "My standards" and lays them under the solo. `fitform.js` tries all twelve keys and every place in the form, and keeps the one whose chords go best with the notes. To be sure, the form must fit better than its own bars in reverse order. That holds for 138 of the 211 solos on a tune with known changes; the others play with bar lines and no band. No list of the right chords exists for these solos. A sign that it works: nobody tells the page where a solo starts, and of the solos that pass, about 87% come out within two bars of the top of the form. The trio may play other chords than the chart.
+
+**The melody of a piano.** `topLine` in `solo.js` leaves out the left hand. Measured on 72 Weimar solos with made-up chords added under them: 97% of the melody stays, and 6% of the notes that play are not melody (13% with the top note alone).
+
+`collection.js` (zip, names, search, bar lines) and `fitform.js` are pure and tested (`test/collection.test.mjs`). `collectionview.js` is the section on the page.
 
 Sessions are kept in the browser (IndexedDB), the audio file with them, so the page opens where you left it. Nothing is uploaded.
 
@@ -248,6 +261,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Transcribe: loop, silence, saved loops, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
 | Transcribe, the band under a solo (Maiden Voyage, George Coleman): chords, bass and time at two speeds and in another key, a loop, levels, styles, band off and on, the session, an unknown file (25 December 2026) | right: the drums are within 25 ms of the bar lines that the database gives for the record. How it feels to play with was not judged |
+| Transcribe, a whole collection: the two real zips (0.7 s and 1.3 s to open), search, a solo with its band, a made-up trio solo in another key from the middle of the form, a folder, a broken zip, the next day (25 December 2026) | right: the bass has the root on beat 1 in at least 11 of 12 bars |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |

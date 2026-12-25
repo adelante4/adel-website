@@ -1,10 +1,10 @@
 // Plays a solo that is notes, not a recording: a sampled hollow-body guitar, one note after the other. It has the same controls as the
 // audio engine (engine.js), so loops, speed, pitch and the practice aids work the same. A slower speed moves the notes apart; the guitar keeps its sound.
 // It also keeps the band under the solo in step (backing.js).
-import { placeOf, due } from "./solo.js?v=20261225t";
-import { createBacking } from "./backing.js?v=20261225t";
+import { placeOf, due } from "./solo.js?v=20261225u";
+import { createBacking } from "./backing.js?v=20261225u";
 
-const DIR = "assets/transcribe/guitar/", V = "?v=20261225t";
+const DIR = "assets/transcribe/guitar/", V = "?v=20261225u";
 const LOW = 40, HIGH = 84; // the notes that are recorded
 const AHEAD = 1.3; // seconds of notes handed to the sound card at a time, enough for a page in the background
 const layerOf = (vel) => (vel >= 85 ? "f" : "mf");
