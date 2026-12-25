@@ -58,9 +58,20 @@ body.drop .src { outline: 3px dashed var(--accent); outline-offset: 4px; }
 .pt { display: inline-flex; align-items: center; gap: 4px; }
 .pt .num { min-width: 78px; text-align: center; font-size: 14px; }
 .big { font-size: 20px; font-weight: 700; min-width: 64px; text-align: right; }
-body.yt .files-only { opacity: 0.35; pointer-events: none; }
+body.yt .files-only, body.notes .sound-only { opacity: 0.35; pointer-events: none; }
 body.yt .files-note { display: block; }
 .files-note { display: none; margin: 0 0 10px; font-size: 12px; }
+
+/* The solo on the guitar */
+#solo[hidden], #solo [hidden] { display: none; }
+#stage3d { position: relative; height: clamp(250px, 42vh, 460px); margin-top: 12px; background: #232321; border: 1.5px solid var(--ink); }
+#guitar { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+#handsWait { position: absolute; inset: 0; margin: 0; padding: 20px; display: grid; place-content: center; text-align: center; font-size: 13px; color: var(--bg); pointer-events: none; }
+#cams { margin-top: 10px; }
+#tab { display: block; width: 100%; height: 214px; margin-top: 12px; border: 1.5px solid var(--ink); cursor: grab; touch-action: pan-y; }
+#soloNow { font-size: 13px; min-height: 1.6em; margin: 10px 0 0; }
+#spots { margin-top: 8px; }
+#spots:empty { display: none; }
 
 /* Saved loops */
 .tr-page .btn[hidden] { display: none; }

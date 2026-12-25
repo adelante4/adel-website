@@ -13,10 +13,10 @@ Personal site with a jazz practice metronome. Plain HTML, CSS and ES modules. No
 ## Where things are
 
 - `metronome.html`: the metronome page. All its code is in `assets/js/metronome/`, styles in `assets/css/metronome.css`.
-- `transcribe.html`: the transcribe page (slow down, loop, pitch, marks). Code in `assets/js/transcribe/`, styles in `assets/css/transcribe.css`. `core.js`, `peaks.js` and `spectrum.js` are pure and tested; the rest needs a browser. `assets/js/vendor/` holds third-party code, unchanged.
+- `transcribe.html`: the transcribe page (slow down, loop, pitch, marks). Code in `assets/js/transcribe/`, styles in `assets/css/transcribe.css`. `core.js`, `peaks.js`, `spectrum.js`, `solo.js` (MIDI in) and `hands.js` (fingering) are pure and tested; the rest needs a browser. A MIDI file opens as a solo: `notesplayer.js` stands in for `engine.js`, `soloview.js` and `guitarview.js` show the tab and the 3D hands. `assets/js/vendor/` holds third-party code, unchanged.
 - `index.html`, `notes.html`, `post.html`, `about.html`, `listening.html`: the rest of the site. `worker/` is a Cloudflare Worker for the "now playing" chip (own `package.json` and tests).
 - `tools/`: scripts that generate committed files (sample sets, `top100.js`, the MPC template, `offline-manifest.json`). Python scripts need numpy and scipy and local clones of the sample libraries named in `README.md`.
-- `tools/player/`: the simulated player. It drives the real page in Chromium through a virtual sound card and compares the report with what was played. `person.mjs` is pure and tested; the `scenes*.mjs` files say what the player does (`scenes.mjs` Listen and practice, `scenes-band.mjs` the band by ear, `scenes-licks.mjs` licks, `scenes-page.mjs` charts, files, Transcribe, offline). `ear.mjs` hears hits, chords and bass notes; `files.mjs` opens the exports.
+- `tools/player/`: the simulated player. It drives the real page in Chromium through a virtual sound card and compares the report with what was played. `person.mjs` is pure and tested; the `scenes*.mjs` files say what the player does (`scenes.mjs` Listen and practice, `scenes-band.mjs` the band by ear, `scenes-licks.mjs` licks, `scenes-page.mjs` charts, files, Transcribe, offline, `scenes-solo.mjs` a solo from a MIDI file). `ear.mjs` hears hits, chords and bass notes; `files.mjs` opens the exports.
 - `test/helpers/`: a synthetic guitar (`synth.mjs`) and a bench (`bench.mjs`) for the listening code.
 
 Every module starts with a one-line comment that says what it is. Read that first.
