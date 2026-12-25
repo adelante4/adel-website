@@ -1,7 +1,7 @@
 // A solo as notes: reads a MIDI file, keeps one line, splits it into phrases, and says which notes are due. Pure code.
 // A note is { t, len, midi, vel }: seconds, seconds, note number, 1 to 127.
 
-import { TOP_FRET } from "./hands.js?v=20261225w";
+import { TOP_FRET } from "./hands.js?v=20261225y";
 
 const LEAD = 0.5; // silence before the first note
 const TAIL = 2; // the last note rings out
@@ -204,6 +204,22 @@ export function soloFrom({ tracks, bars, beats, grid = false }, track = null) {
     tracks: tracks.map((k, i) => ({ i, name: k.name || `Track ${i + 1}`, count: k.notes.length, drums: k.drums })).filter((k) => !k.drums && k.count), track: picked,
     left: raw.length - line.length, octaves: fit.by / 12, moved: fit.moved, written: notes.filter((n) => n.s != null).length,
   };
+}
+
+// ---- MIDI out ----
+/** A line of notes as a MIDI file: one track at 120 BPM, 960 ticks a second, so each note keeps its time to the millisecond. */
+export function writeMidi(notes, name = "Solo") {
+  const TICKS = 960, vlq = (n) => { const b = [n & 127]; while ((n >>= 7)) b.unshift((n & 127) | 128); return b; };
+  const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const title = [...new TextEncoder().encode(name)].slice(0, 120);
+  // A note ends before another one starts at the same tick.
+  const events = notes.flatMap((n) => { const on = Math.max(0, Math.round(n.t * TICKS)), off = Math.max(on + 1, Math.round((n.t + n.len) * TICKS)), vel = Math.max(1, Math.min(127, Math.round(n.vel ?? 90))); return [{ at: on, order: 1, bytes: [0x90, n.midi, vel] }, { at: off, order: 0, bytes: [0x80, n.midi, 0] }]; })
+    .sort((a, b) => a.at - b.at || a.order - b.order);
+  const body = [0, 0xff, 3, title.length, ...title, 0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0, 0xff, 0x58, 4, 4, 2, 24, 8];
+  let last = 0;
+  for (const e of events) { body.push(...vlq(e.at - last), ...e.bytes); last = e.at; }
+  body.push(0, 0xff, 0x2f, 0);
+  return new Uint8Array([0x4d, 0x54, 0x68, 0x64, ...u32(6), 0, 0, 0, 1, (TICKS / 2) >> 8, (TICKS / 2) & 255, 0x4d, 0x54, 0x72, 0x6b, ...u32(body.length), ...body]);
 }
 
 // ---- which notes are due ----

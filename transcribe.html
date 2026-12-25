@@ -7,8 +7,8 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward and check a note. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225w">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225w">
+<link rel="stylesheet" href="assets/css/site.css?v=20261225y">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225y">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -84,6 +84,30 @@
         <span id="heard" class="num"></span>
       </div>
       <p class="hint"><span class="mouse">Click</span><span class="touch">Tap</span> a key to hear the note and check your guess. The note hint lights the keys that sound at the playhead. It is a hint, so trust your ear first.</p>
+    </section>
+
+    <section class="chip" id="write" aria-labelledby="h-write" hidden>
+      <h2 id="h-write">Write the notes down</h2>
+      <p class="hint">The page listens to the recording and writes the solo down as a draft: tab, hands and a MIDI file. It does this on your device. It mishears some notes, more so under a loud band, so check the draft by ear and correct it. It listens to what the Hear buttons choose: on an old stereo record, one side can be the horn almost alone.</p>
+      <div class="row">
+        <label>The solo is played on <select id="playedOn"></select></label>
+        <button class="btn" id="find" type="button">Find the notes</button>
+        <button class="btn sm" id="findStop" type="button" hidden>Stop</button>
+      </div>
+      <p class="meta" id="findWait" role="status"></p>
+      <div id="draftBox" hidden>
+        <p class="num" id="draftInfo"></p>
+        <div class="row">
+          <span class="row" role="group" aria-label="What sounds">
+            <button class="btn sm" data-sound="record" type="button">The record</button><button class="btn sm" data-sound="both" type="button">Both</button><button class="btn sm" data-sound="notes" type="button">The notes</button>
+          </span>
+          <button class="btn sm" id="addNote" type="button">Add a note here</button>
+          <button class="btn sm" id="saveMidi" type="button">Save as MIDI</button>
+          <button class="btn sm" id="dropDraft" type="button">Remove the notes</button>
+        </div>
+        <p class="meta" id="soundWait" role="status"></p>
+        <p class="hint">Both plays the notes on a guitar over the record, so a wrong note stands out. <span class="mouse">Click</span><span class="touch">Tap</span> a note in the tab below to make it lower or higher or to take it out. Add a note here puts one at the playhead.</p>
+      </div>
     </section>
 
     <section class="chip" id="solo" aria-labelledby="h-solo" hidden>
@@ -245,6 +269,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225w"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225y"></script>
 </body>
 </html>

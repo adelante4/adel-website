@@ -20,7 +20,7 @@ const FIRST = [0, 0.167, 0.322, 0.502, 0.661, 0.804, 1.147, 1.551];
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9 };
 
 /** The file, fetched once and kept outside the repo, because the notes belong to others. */
-async function record() {
+export async function record() {
   const dir = path.join(os.homedir(), ".cache", "adel-website-player"), file = path.join(dir, NAME);
   if (!fs.existsSync(file)) {
     const r = await fetch(`https://jazzomat.hfm-weimar.de/dbformat/synopsis/midi/${NAME}`);

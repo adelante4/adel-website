@@ -1,7 +1,7 @@
 // A solo from a tab or a score: says if a file is Guitar Pro or MusicXML, and turns what alphaTab reads into tracks of notes with string and fret, bar lines and chords. Pure code.
 // alphaTab is handed in, so this module loads without it.
-import { parseChord, formatChord, transposeChord } from "../metronome/chords.js?v=20261225w";
-import { OPEN } from "./hands.js?v=20261225w";
+import { parseChord, formatChord, transposeChord } from "../metronome/chords.js?v=20261225y";
+import { OPEN } from "./hands.js?v=20261225y";
 
 const TICKS = 960; // alphaTab counts 960 ticks to a quarter note
 const text = (b) => new TextDecoder("utf-8", { fatal: false }).decode(b);

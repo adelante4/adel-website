@@ -15,10 +15,10 @@
 // An event has: beat, midi, dur (beats), gain, bar, slot, and `art`, how the note is played:
 //   undefined  a normal note        "dead"   a muted thud (a ghost note)
 //   "slide"    glides up into the note   "fall"   the pitch sags away at the end
-import { slotRng } from "./prng.js?v=20261225w";
-import { barPlays } from "./overlay.js?v=20261225w";
-import { chordTones, parseChord } from "./chords.js?v=20261225w";
-import { formPosition } from "./position.js?v=20261225w";
+import { slotRng } from "./prng.js?v=20261225y";
+import { barPlays } from "./overlay.js?v=20261225y";
+import { chordTones, parseChord } from "./chords.js?v=20261225y";
+import { formPosition } from "./position.js?v=20261225y";
 
 const WINDOW_LOW = 28;
 const MAX_NUDGE_BEATS = 0.03;

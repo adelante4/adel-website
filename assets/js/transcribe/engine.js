@@ -1,6 +1,6 @@
 // The audio engine for files on the transcribe page. Signalsmith Stretch slows the audio and shifts its pitch and loops it with no gap;
 // after it come the channel mix (stereo, one side, mono, centre removed), a band filter and the volume.
-import SignalsmithStretch from "../vendor/signalsmith-stretch/SignalsmithStretch.mjs?v=20261225w";
+import SignalsmithStretch from "../vendor/signalsmith-stretch/SignalsmithStretch.mjs?v=20261225y";
 
 // Gains from [L to L, L to R, R to L, R to R] for each channel mode.
 export const MIXES = {
@@ -63,6 +63,14 @@ export async function createEngine() {
       await node.addBuffers(channels); // the node plays a single channel on both sides
       dur = buffer.duration; pos = 0;
       return channels;
+    },
+    // Other sound of the same length in the place of what was loaded, at the same spot: the record with notes added, or the notes alone.
+    async swap(channels) {
+      const was = playing;
+      api.pause();
+      await node.dropBuffers();
+      await node.addBuffers(channels);
+      if (was) await api.play();
     },
     async play() {
       if (playing || !dur) return;
