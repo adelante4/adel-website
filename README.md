@@ -4,7 +4,7 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 
 ## Pages
 
-- `index.html`: home, floating sections (About me, Notes)
+- `index.html`: home, a floating circle for each section. Every page also has the same menu at the top
 - `notes.html`: posts as tracks on a spinning vinyl, three per record
 - `post.html?slug=...`: a single note
 - `about.html`
@@ -45,7 +45,7 @@ Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page
 - **Sound**: a hollow-body electric with every note recorded, two strengths and two takes each. A slower speed moves the notes apart and does not stretch the sound.
 - **Other files**: when a file has more tracks, the page picks the one that looks like the solo, and you can pick another. Of a chord it plays the top note. A line too low or too high for the neck moves by an octave, and the page says so. Bar lines show only when the notes sit on the bars of the file; a solo taken from a record does not.
 
-`solo.js` (the MIDI reader, phrases, which notes are due) and `hands.js` (fingering, where the hands are) are pure and tested (`test/solo.test.mjs`). `notesplayer.js` plays, `soloview.js` draws the tab, `guitarview.js` draws the guitar and hands with three.js. The hands and three.js (about 1.4 MB) load only when they show. `tools/build-guitar.py` cuts the guitar from a CC0 library; `assets/transcribe/NOTICE.md` says where all of it comes from.
+`solo.js` (the MIDI reader, phrases, which notes are due), `hands.js` (fingering, where the fingertips are) and `handpose.js` (every joint of both hands) are pure and tested (`test/solo.test.mjs`, `test/hands.test.mjs`). `notesplayer.js` plays, `soloview.js` draws the tab, `guitarview.js` draws the guitar and hands with three.js. The hands and three.js (about 1.4 MB) load only when they show. `tools/build-guitar.py` cuts the guitar from a CC0 library; `assets/transcribe/NOTICE.md` says where all of it comes from.
 
 **Not tested:** a guitarist has not checked the fingerings, and nobody has judged the motion on a real phone. The solo has no slides, bends or slurs.
 

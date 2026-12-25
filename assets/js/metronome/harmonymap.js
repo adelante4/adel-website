@@ -16,10 +16,10 @@
 //     (the voice leading in Ligon's outlines);
 //   - a map of the form: how inside the playing is in each bar, over all choruses.
 // Octaves do not matter here, only note names, so an octave slip of the pitch reader changes nothing.
-import { parseChord } from "./chords.js?v=20261225h";
-import { formPosition } from "./position.js?v=20261225h";
-import { analyze, classOf, noteName } from "./analysis.js?v=20261225h";
-import { scaleFor } from "./scales.js?v=20261225h";
+import { parseChord } from "./chords.js?v=20261225m";
+import { formPosition } from "./position.js?v=20261225m";
+import { analyze, classOf, noteName } from "./analysis.js?v=20261225m";
+import { scaleFor } from "./scales.js?v=20261225m";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 

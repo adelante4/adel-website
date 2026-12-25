@@ -39,13 +39,13 @@ function starts(x) {
   return out;
 }
 
-async function openSolo(p, file = FILE, name = "tenor.mid") {
+export async function openSolo(p, file = FILE, name = "tenor.mid") {
   await p.page.setInputFiles("#file", { name, mimeType: "audio/midi", buffer: file });
   await p.page.waitForFunction((n) => document.querySelector("#title").textContent.includes(n), name);
   await p.page.waitForFunction(() => !document.querySelector("#handsWait").textContent);
   await sleep(500);
 }
-const key = async (p, k) => {
+export const key = async (p, k) => {
   await p.page.evaluate(() => document.activeElement?.blur());
   await p.page.keyboard.press(k);
 };

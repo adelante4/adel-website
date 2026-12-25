@@ -15,10 +15,10 @@
 //   4. A start that the band's own signal explains (a drum hit that was not fully removed) is dropped.
 //   5. The pitch is read from the cleaned waveform just after the start (pitch.js).
 // Pure code, no Web Audio, so all of it is tested under Node with synthetic guitars and rooms.
-import { createFFT, hann } from "./fft.js?v=20261225h";
-import { createEchoModel } from "./echo.js?v=20261225h";
-import { createDelayTracker } from "./latency.js?v=20261225h";
-import { detectPitch, detectNewPitch, hzToMidi } from "./pitch.js?v=20261225h";
+import { createFFT, hann } from "./fft.js?v=20261225m";
+import { createEchoModel } from "./echo.js?v=20261225m";
+import { createDelayTracker } from "./latency.js?v=20261225m";
+import { detectPitch, detectNewPitch, hzToMidi } from "./pitch.js?v=20261225m";
 
 const db = (x) => 10 * Math.log10(Math.max(x, 1e-20));
 
