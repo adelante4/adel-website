@@ -763,7 +763,7 @@ export const pageScenes = {
       const { page } = p;
       const checks = [];
       const names = () => page.locator(".tune summary .name").allInnerTexts();
-      await page.getByRole("link", { name: "solos on 100 standards" }).click();
+      await page.getByRole("link", { name: /^Find a solo to learn/ }).click();
       await page.waitForSelector(".tune");
       checks.push(same("The link on Transcribe opens", "Solos", await p.text("h1")));
 
@@ -875,7 +875,7 @@ export const pageScenes = {
         }
         checks.push(none(`${all.length} pages, ${word}`, bad));
       }
-      // The way to Solos: from every page through the menu, and from the circle on the home page.
+      // The way to Solos: Notes in the menu of every page, then the ring on the vinyl or the button next to it. And the bar on Transcribe.
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"], [320, 640, "smallest phone"]]) {
         await page.setViewportSize({ width: w, height: h });
         const lost = [], over = [];
@@ -892,15 +892,29 @@ export const pageScenes = {
           });
           if (r.others.length) over.push(`${name}: ${r.others}`);
           if (r.cut || r.wide > 1) over.push(`${name}: the menu does not fit`);
-          await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Solos" }).click();
+          await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Notes" }).click();
+          await page.waitForSelector(".trk", { timeout: 5000 }).catch(() => lost.push(name));
+          await page.locator(".panel").getByRole("link", { name: /^Solos/ }).click();
           await page.waitForSelector(".tune", { timeout: 5000 }).catch(() => lost.push(name));
         }
-        checks.push(none(`Solos from the menu of ${all.length} pages, ${word}`, lost));
+        checks.push(none(`Solos through Notes, from ${all.length} pages, ${word}`, lost));
         checks.push(none(`The menu covers nothing and fits, ${word}`, over));
-        await page.goto(`${site.url}/index.html`);
-        await page.locator("main").getByRole("link", { name: /^Solos/ }).click({ force: true }); // the circles never stand still
+        // The record turns, so the ring is clicked where its words are at that moment.
+        await page.goto(`${site.url}/notes.html`);
+        await page.waitForSelector(".trk");
+        const at = await page.evaluate(() => {
+          const r = document.querySelector('.trk[href="solos.html"] .band').getBoundingClientRect(), k = r.width / (2 * 262);
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 - 262 * k };
+        });
+        await page.mouse.click(at.x, at.y);
+        await page.waitForSelector(".tune", { timeout: 5000 }).catch(() => {});
+        checks.push(same(`The Solos ring on the vinyl, ${word}`, "Solos", await p.text("h1")));
+        await page.goto(`${site.url}/transcribe.html`);
+        const bar = page.getByRole("link", { name: /^Find a solo to learn/ });
+        const seen = await bar.evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
+        await bar.click();
         await page.waitForSelector(".tune");
-        checks.push(same(`Solos from the home page, ${word}`, "Solos", await p.text("h1")));
+        checks.push(same(`Solos from Transcribe, seen without scrolling, ${word}`, "yes, Solos", `${seen ? "yes" : "no"}, ${await p.text("h1")}`));
       }
       const dead = [];
       for (const l of links) if ((await page.request.get(l)).status() !== 200) dead.push(l.replace(site.url, ""));

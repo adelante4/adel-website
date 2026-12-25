@@ -14,6 +14,11 @@ test("a post with moving parts has its three files", () => {
   }
 });
 
+test("an entry on the vinyl is a post or a page that exists", () => {
+  for (const p of posts) assert.ok(p.href ? existsSync(p.href) : existsSync(`posts/${p.slug}.html`), p.title);
+  assert.ok(posts.some((p) => p.href === "solos.html"));
+});
+
 test("twinkle: the numbers in the text match the data", () => {
   const text = readFileSync("posts/twinkle.html", "utf8");
   assert.ok(text.includes(`${solos.length} solos`));

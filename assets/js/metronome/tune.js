@@ -7,12 +7,12 @@
 //   guide     the 3rd and 7th of each chord, with the 7th-to-3rd links that make a line
 //   voicing   a four-string guitar shape per chord, chosen so the hand barely moves
 
-import { analyze, noteName, keyName } from "./analysis.js?v=20261225n";
-import { voiceForm, degreeLabel, guideSemis, handMove } from "./voicing.js?v=20261225n";
-import { buildIndex, sharedPieces, shortName } from "./dna.js?v=20261225n";
-import { parseChord } from "./chords.js?v=20261225n";
-import { detectForm, locate } from "./sections.js?v=20261225n";
-import { playFor, targetFor } from "./scales.js?v=20261225n";
+import { analyze, noteName, keyName } from "./analysis.js?v=20261225r";
+import { voiceForm, degreeLabel, guideSemis, handMove } from "./voicing.js?v=20261225r";
+import { buildIndex, sharedPieces, shortName } from "./dna.js?v=20261225r";
+import { parseChord } from "./chords.js?v=20261225r";
+import { detectForm, locate } from "./sections.js?v=20261225r";
+import { playFor, targetFor } from "./scales.js?v=20261225r";
 
 const LENSES = [
   ["chords", "Chords", "Chord names only."],

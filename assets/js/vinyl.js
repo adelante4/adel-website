@@ -44,7 +44,7 @@ function render() {
   const slice = posts.slice(page * PER_VINYL, page * PER_VINYL + PER_VINYL);
   tracksEl.innerHTML = slice
     .map((p, i) => `
-      <a class="trk" href="post.html?slug=${encodeURIComponent(p.slug)}" data-i="${i}" aria-label="${esc(p.title)}">
+      <a class="trk" href="${p.href ?? `post.html?slug=${encodeURIComponent(p.slug)}`}" data-i="${i}" aria-label="${esc(p.title)}">
         <circle class="band" cx="450" cy="450" r="${RADII[i]}" fill="none" stroke="#fff" stroke-width="62"/>
         <text font-size="${FONT_SIZES[i]}" letter-spacing="1">
           <textPath href="#t${i}" dy="${OFFSETS[i]}">${esc(p.title)}  ·  ${esc(p.date)}</textPath>
