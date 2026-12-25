@@ -96,7 +96,7 @@ const near = (pc, to) => {
   const d = (((pc - to) % 12) + 12) % 12;
   return to + (d > 6 ? d - 12 : d);
 };
-const inBass = (n) => (n < 36 ? n + 12 : n > 53 ? n - 12 : n);
+export const inBass = (n) => (n < 36 ? n + 12 : n > 53 ? n - 12 : n);
 // The bass walks: the root on the first beat, notes of the chord, and a half step into the next root.
 export function walkBass(chords) {
   const out = [];
@@ -130,7 +130,7 @@ const rideBeat = (b) => [
 ];
 // Short chords, sometimes on the beat and sometimes just before the next one.
 const HITS = [[0, 3], [1, 6], [0, 5], [3, 6]];
-function comp(chords) {
+export function comp(chords) {
   const shapes = voice(chords);
   const beats = chords.reduce((sum, c) => sum + c.beats, 0);
   const at = (slot) => {
@@ -145,18 +145,30 @@ function comp(chords) {
   }
   return out;
 }
+/** The ride pattern for a number of beats. */
+export const rideBeats = (beats, loud = 1) => [...Array(beats).keys()].flatMap(rideBeat).map((e) => ({ ...e, gain: e.gain * loud }));
+/** The solo: a top note is a little louder, a note between two beats a little softer. */
+export function makeLead(line, sound, gain) {
+  const { notes } = parseLine(line);
+  return notes.map((n, i) => {
+    const top = n.midi > (notes[i - 1]?.midi ?? 0) && n.midi >= (notes[i + 1]?.midi ?? 0);
+    return { ...n, sound, gain: gain * (top ? 1.12 : n.at % 2 ? 0.88 : 1), lead: true };
+  });
+}
+// Where an eighth falls, in beats, when the first of two takes `split` percent of the beat.
+export function place(at, split) {
+  const beat = Math.floor(at / 2);
+  const rest = at - beat * 2;
+  const s = split / 100;
+  return beat + (rest < 1 ? rest * s : s + (rest - 1) * (1 - s));
+}
 const isHome = (c) => c.pc === 0 && ["C", "C6", "Cmaj7"].includes(c.symbol);
 
 /** One version of the tune, ready to play: beats, tempo, chords and events. */
 export function makeTune({ line, chords, bpm = 144, inner = "", plainBand = false }) {
   const list = readChords(chords);
   const beats = list.reduce((sum, c) => sum + c.beats, 0);
-  const { notes } = parseLine(line);
-  const lead = notes.map((n, i) => {
-    // A top note is a little louder, a note between two beats a little softer.
-    const top = n.midi > (notes[i - 1]?.midi ?? 0) && n.midi >= (notes[i + 1]?.midi ?? 0);
-    return { ...n, sound: "vibes", gain: 0.56 * (top ? 1.12 : n.at % 2 ? 0.88 : 1), lead: true };
-  });
+  const lead = makeLead(line, "vibes", 0.56);
   const second = inner ? parseLine(inner).notes.map((n) => ({ ...n, kind: "trick", sound: "horn", gain: 0.5, second: true })) : [];
   const shapes = voice(list);
   let at = 0;
@@ -168,7 +180,7 @@ export function makeTune({ line, chords, bpm = 144, inner = "", plainBand = fals
   return {
     beats, bpm,
     chords: list.map((c) => [c.symbol, c.beats, isHome(c)]),
-    events: [...lead, ...second, ...(plainBand ? pads : [...comp(list), ...walkBass(list), ...[...Array(beats).keys()].flatMap(rideBeat)])],
+    events: [...lead, ...second, ...(plainBand ? pads : [...comp(list), ...walkBass(list), ...rideBeats(beats)])],
   };
 }
 
@@ -200,22 +212,23 @@ const LONG = "G7 | Cmaj7 | G7 | C6";
 const line = (text, chords = CHANGES, more = {}) => ({ line: text, chords, ...more });
 const solo = (id, text, chords = CHANGES, before = LAST, under = chords) => ({ id, before: line(before, under), after: line(text, chords) });
 
+// The most used one is first.
 export const NOTE_TRICKS = [
-  solo("arpeggio", "D5* F5!* A5* C6* B5* G5* F5!* D5* | C5* E5!* G5* B5* A5* G5* E5!* C#5* | D5!* F5* A5* C6* B5* G5* F5* D5!* | C5! - E5* G5* C6* - _ _"),
-  solo("third", "F5!* A5* C6* E6* D6 B5 G5 F5! | E5!* G5* B5* D6* C#6 A5 G5 E5! | F5* A5* C6* E6* D6! B5 G5 F5 | E5* G5* B5* D6* C6! - _ _"),
-  solo("guide", "F5! A5 D6 C6* B5* A5 G5 F5!* | E5!* G5 C5 B4 C#5 E5! A5 G5* | F5* E5 D5! C5* B4* D5! G5 F5* | E5* - C5! - - - _ _"),
   solo("halfstep", "F5! G#5* A5 C#6* D6 A#5* B5 D#5* | E5! F#5* G5 G#5* A5 D#5* E5! C#5* | D5! E5* F5 A#5* B5 F#5* G5 B4* | C5! D#5* E5 F#5* G5 - _ _"),
   solo("enclosure", "F5! A5 C6* A#5* B5 G5 F5* D#5* | E5! G5 B5* G#5* A5 G5 E5* C#5* | D5! F5 C6* A#5* B5 G5 D5* B4* | C5! - - - _ _ _ _"),
   solo("chromatic", "F5! A5 C6 E6 D6 Db6* C6* B5 | E5! G5 B5 G5 A5 Ab5* G5* F#5* | F5 A5 D5! A5 B5 Bb5* A5* Ab5* | G5 F#5* F5* E5 C5! - _ _"),
+  solo("bluenote", "F5! - Eb5* C5 Eb5* F5! F#5* G5 | Eb5* E5! - C5 G5 F#5* F5 Eb5* | D5! F5 D5! C5 Bb4* G4 Bb4* B4 | C5! - Eb5* C5 _ _ _ _", "F7 | C7 | G7 | C7"),
+  solo("altered", "F5! Ab5* B5 Eb6* Db6* B5 Bb5* Ab5* | G5 E5! C5 D5 E5! G5 B5 A5 | Bb5* Ab5* F5 Eb5* Db5* B4 Bb4* Ab4* | G4 B4 C5! - - - _ _", "G7alt | Cmaj7 | G7alt | C6", LAST, LONG),
+  solo("arpeggio", "D5* F5!* A5* C6* B5* G5* F5!* D5* | C5* E5!* G5* B5* A5* G5* E5!* C#5* | D5!* F5* A5* C6* B5* G5* F5* D5!* | C5! - E5* G5* C6* - _ _"),
+  solo("guide", "F5! A5 D6 C6* B5* A5 G5 F5!* | E5!* G5 C5 B4 C#5 E5! A5 G5* | F5* E5 D5! C5* B4* D5! G5 F5* | E5* - C5! - - - _ _"),
   solo("bebop", "G5 F#5* F5! E5 D5 F5 A5 B5 | C6 B5 A5 Ab5* G5 F5 E5! C5 | G5 F#5* F5 E5 D5! C5 B4 D5 | C5! - - - _ _ _ _", LONG,
     "G5 F5! E5 D5 C5 B4 A4 G4 | C6 B5 A5 G5 F5 E5! D5 C5 | G5 F5 E5 D5! C5 B4 A4 G4 | C5! - - - _ _ _ _"),
-  solo("bluenote", "F5! - Eb5* C5 Eb5* F5! F#5* G5 | Eb5* E5! - C5 G5 F#5* F5 Eb5* | D5! F5 D5! C5 Bb4* G4 Bb4* B4 | C5! - Eb5* C5 _ _ _ _", "F7 | C7 | G7 | C7"),
-  solo("flatnine", "F5! E5 D5 C5 B4* D5* F5!* Ab5* | G5 E5! C5 B4 C#5* E5!* G5* Bb5* | A5 F5 D5! C5 B4* D5!* F5* Ab5* | G5 E5 D5 B4 C5! - _ _"),
+  solo("third", "F5!* A5* C6* E6* D6 B5 G5 F5! | E5!* G5* B5* D6* C#6 A5 G5 E5! | F5* A5* C6* E6* D6! B5 G5 F5 | E5* G5* B5* D6* C6! - _ _"),
   solo("diminished", "F5! Ab5* B5 D6 C#6* Bb5* G5 F5 | E5! G5 C6 B5 G5 E5! D5 C5 | D5! E5* F5 G5 Ab5* Bb5* B5 C#6* | D6 B5 C6! - - - _ _", "G7b9 | Cmaj7 | G7b9 | C6", LAST, LONG),
-  solo("altered", "F5! Ab5* B5 Eb6* Db6* B5 Bb5* Ab5* | G5 E5! C5 D5 E5! G5 B5 A5 | Bb5* Ab5* F5 Eb5* Db5* B4 Bb4* Ab4* | G4 B4 C5! - - - _ _", "G7alt | Cmaj7 | G7alt | C6", LAST, LONG),
-  solo("wholetone", "F5!* G5* A5* B5* C#6* D#6* C#6* B5* | G5 E5! C5 E5! G5 B5 A5 G5 | F5* Eb5* C#5* B4* A4* B4* C#5* Eb5* | E5 - C5! - - - _ _", "G7#5 | Cmaj7 | G7#5 | C6", LAST, LONG),
-  solo("swap", "F5! A5 C6 A5 Ab5* F5!* Db5* B4* | C5 E5! G5 B5 Bb5* G5* Eb5* Db5* | D5! F5 A5 C6 B5* Ab5* F5* Db5* | C5! - - - _ _ _ _"),
   solo("fourths", "D5* G5* C6* A5 F5! C5* G5* D5 | E5!* A5* D6* B5 G5 D5* A5* E5! | D5!* G5* C6* F6* D6! A5 G5 E5 | C5! G5 D6 G5 C6! - _ _", "Dm7 | Cmaj7 | G9sus | C6"),
+  solo("wholetone", "F5!* G5* A5* B5* C#6* D#6* C#6* B5* | G5 E5! C5 E5! G5 B5 A5 G5 | F5* Eb5* C#5* B4* A4* B4* C#5* Eb5* | E5 - C5! - - - _ _", "G7#5 | Cmaj7 | G7#5 | C6", LAST, LONG),
+  solo("flatnine", "F5! E5 D5 C5 B4* D5* F5!* Ab5* | G5 E5! C5 B4 C#5* E5!* G5* Bb5* | A5 F5 D5! C5 B4* D5!* F5* Ab5* | G5 E5 D5 B4 C5! - _ _"),
+  solo("swap", "F5! A5 C6 A5 Ab5* F5!* Db5* B4* | C5 E5! G5 B5 Bb5* G5* Eb5* Db5* | D5! F5 A5 C6 B5* Ab5* F5* Db5* | C5! - - - _ _ _ _"),
   solo("outside", "F5! D5 E5 F5! A5 G5 F5 E5 | F#5* D#5* F5* F#5* A#5* G#5* F#5* D#5* | D5! B4 C5 D5! F5 E5 D5! B4 | C5! - - - _ _ _ _", "Dm7 | Dm7 | G7 | C6"),
 ];
 

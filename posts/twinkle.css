@@ -18,6 +18,7 @@
 }
 .tw-switch button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
 .tw-note rect { fill: #a9a9a4; }
+.tw-note.under rect { fill: #3d3d3d; }
 .tw-note.trick rect { fill: var(--accent); }
 .tw-note.trick.both rect { stroke: #fff; stroke-width: 2; }
 .tw-note.line rect { fill: #0d0d0d; stroke: #a9a9a4; stroke-width: 1.2; }
@@ -84,12 +85,21 @@
 .tw-meter.jazz { font-weight: 700; }
 .tw-meter.jazz i { height: 46px; background: var(--accent); }
 .tw-meter.jazz b { font-size: 22px; }
-.tw-card { min-height: 460px; margin: 24px 0; }
-.tw-card .tw-when { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; color: #c22a12; }
-.tw-card .tw-define { margin: 12px 0 0; font-size: 18px; line-height: 1.6; }
-.tw-card .tw-listen { margin: 20px 0 0; font-weight: 700; }
-.tw-card .tw-what { margin-top: 12px; font-size: 12px; }
-#tw-styles .tw-switch { flex-wrap: wrap; }
+.tw-under .tw-count { margin-top: 20px; }
+.tw-under .tw-what { font-size: 13px; }
+.tw-under .tw-uses, .tw-under .tw-listen { margin-top: 16px; }
+.tw-uses button { padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.tw-listen { font-weight: 700; }
+
+/* The ranking: a row is a button. */
+button.tw-meter { width: 100%; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+button.tw-meter:hover span { text-decoration: underline; }
+button.tw-meter i, button.tw-meter.jazz i { height: 36px; }
+
+.tw-taste { width: 100%; border-spacing: 3px; font-size: 13px; }
+.tw-taste th { font-weight: 400; text-align: left; line-height: 1.3; }
+.tw-taste tr:first-child th { padding-bottom: 4px; text-align: center; vertical-align: bottom; }
+.tw-taste td { width: 16%; height: 44px; font-weight: 700; text-align: center; }
 
 .tw-dot { fill: var(--accent); }
 .tw-dot.early { fill: #a9a9a4; }
@@ -100,7 +110,7 @@
 .tw-more summary { min-height: 44px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
 
 @media (max-width: 640px) {
-  .tw-key, .tw-fig figcaption, .tw-card .tw-what { font-size: 14px; }
+  .tw-key, .tw-fig figcaption { font-size: 14px; }
   .tw-play { margin-inline: -20px; padding: 16px; }
   .tw-switch { width: 100%; }
   .tw-switch button { flex: 1; padding: 8px 6px; font-size: 12px; }
@@ -116,5 +126,6 @@
   .tw-meter { grid-template-columns: 104px 1fr; font-size: 12px; }
   .tw-beat i { min-width: 0; padding-inline: 6px; }
   .tw-beat small { font-size: 10px; }
-  #tw-styles .tw-switch { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .tw-taste { font-size: 12px; }
+  .tw-taste th { font-size: 11px; }
 }

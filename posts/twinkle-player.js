@@ -1,5 +1,5 @@
 // The player of the post "twinkle": sound, and the notes and chords as a moving picture.
-import { place } from "./twinkle-styles.js";
+import { place } from "./twinkle-tune.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export function svg(name, attrs = {}, parent = null, text = "") {
@@ -240,11 +240,12 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     if (page >= pages()) page = 0;
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     draw();
-    onPick?.(now);
+    onPick?.(now, page);
   }
   /** New versions. While it plays, it goes on with the new one from the top. */
   function show(list, index = 0) {
-    const playing = Boolean(run);
+    // "Stop" is on the button while the sounds still load, too.
+    const playing = play.textContent === "Stop";
     if (playing) stop();
     options = list;
     page = 0;
@@ -260,7 +261,7 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     if (playing) start();
   }
   function goTo(p) {
-    const playing = Boolean(run);
+    const playing = play.textContent === "Stop";
     stop();
     page = p;
     draw();

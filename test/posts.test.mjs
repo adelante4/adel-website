@@ -3,9 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { posts } from "../assets/js/posts.js";
-import { songs, home, share, solos, drift, styles } from "../posts/twinkle-data.js";
-import { makeStyle, place } from "../posts/twinkle-styles.js";
-import { CHORD_TRICKS, FULL, NOTE_TRICKS, RHYTHM_TRICKS, SOLO_NAMES, SOLO_TUNE, TUNE, makeTune, parseLine, readChords, voice, walkBass } from "../posts/twinkle-tune.js";
+import { songs, home, share, solos, drift, styles, taste } from "../posts/twinkle-data.js";
+import { STYLE_IDS, makeStyle, textOfStyle, tricksOfStyle } from "../posts/twinkle-styles.js";
+import { CHORD_TRICKS, FULL, NOTE_TRICKS, RHYTHM_TRICKS, SOLO_NAMES, SOLO_TUNE, TUNE, makeTune, parseLine, place, readChords, voice, walkBass } from "../posts/twinkle-tune.js";
 import { RANK, WORDS, wordsOf } from "../posts/twinkle-tricks.js";
 
 test("a post with moving parts has its three files", () => {
@@ -37,7 +37,8 @@ test("twinkle: place puts the second eighth where the split says", () => {
 });
 
 test("twinkle: every version fills its bars and uses sounds that exist", () => {
-  for (const id of ["plain", "chords", "notes", "band", ...styles.map((s) => s.id)]) {
+  assert.deepEqual(styles.map((s) => s.id), STYLE_IDS);
+  for (const id of STYLE_IDS) {
     const { beats, bpm, chords, events } = makeStyle(id);
     assert.ok(bpm > 0, id);
     assert.equal(chords.reduce((sum, [, n]) => sum + n, 0), beats, id);
@@ -50,12 +51,22 @@ test("twinkle: every version fills its bars and uses sounds that exist", () => {
 });
 
 test("twinkle: what the text says about the styles is what the band plays", () => {
-  const spiritual = makeStyle("spiritual").events.filter((e) => e.lead);
-  assert.equal(new Set(spiritual.filter((e) => e.at % 8 === 0).map((e) => e.midi % 12)).size, 12);
+  const lead = (id) => makeStyle(id).events.filter((e) => e.lead);
+  // Free: bar 1 is Twinkle in eighths. Spiritual: a phrase of three notes climbs by half steps.
+  assert.deepEqual(lead("free").slice(0, 7).map((e) => e.name), ["C", "C", "G", "G", "A", "A", "G"]);
+  const climb = lead("spiritual").filter((e) => e.at >= 32 && e.at < 44).map((e) => e.midi);
+  assert.deepEqual([0, 3, 6, 9].map((i) => climb[i]), [77, 78, 79, 80]);
+  // Gypsy and stride have no drums, cool has no piano.
+  for (const id of ["gypsy", "stride"]) assert.ok(makeStyle(id).events.every((e) => e.midi), id);
+  assert.ok(makeStyle("cool").events.every((e) => !["upright", "harp", "fmpiano"].includes(e.sound)));
   const modal = makeStyle("modal");
   const c = modal.chords.filter(([name]) => name === "C minor").reduce((sum, [, n]) => sum + n, 0);
   assert.equal(c / modal.beats, 0.75);
-  for (const s of styles) assert.ok(s.define && s.text && s.what && s.who && s.record, s.id);
+  for (const s of styles) {
+    assert.ok(s.define && s.text && s.who && s.record, s.id);
+    assert.equal(Boolean(s.what), Boolean(s.bars || s.parts), s.id);
+  }
+  for (const [name, values] of taste.rows) assert.equal(values.length, taste.tricks.length, name);
   for (const s of styles) for (const [, parts] of s.parts ?? []) assert.equal(parts.reduce((sum, [v]) => sum + v, 0), 100, s.id);
   for (const [name, first, late] of drift) {
     const s = styles.find((x) => x.name === name);
@@ -69,6 +80,7 @@ const phrase = (from, to) => TUNE.split(" | ").slice(from, to).join(" | ");
 const tuneOf = (part, id) => (part === "chords" ? TUNE : id === "quote" ? phrase(0, 4) : phrase(4, 8));
 const VERSIONS = [
   ...Object.entries(DECKS).flatMap(([part, list]) => list.flatMap(({ id, before, after }) => [[`${id} before`, before, tuneOf(part, id)], [id, after, tuneOf(part, id)]])),
+  ...STYLE_IDS.map((id) => [id, textOfStyle(id), TUNE]),
   ["the whole song", FULL.before, SOLO_TUNE], ["the solo", FULL.after, SOLO_TUNE],
 ];
 
@@ -118,5 +130,7 @@ test("twinkle: every trick has its words, and the text has the right count", () 
   assert.equal(new Set(all).size, Object.keys(WORDS).length);
   assert.ok(readFileSync("posts/twinkle.html", "utf8").includes(`${all.length} of them`));
   RANK.forEach((id, i) => assert.ok(i === 0 || WORDS[RANK[i - 1]].percent >= WORDS[id].percent, id));
+  for (const id of STYLE_IDS) for (const trick of tricksOfStyle(id)) assert.ok(!trick || WORDS[trick], `${id}: ${trick}`);
+  assert.ok(readFileSync("posts/twinkle.html", "utf8").includes(`${styles.length} styles`));
   assert.equal(SOLO_NAMES.length * 4, makeTune(FULL.after).beats);
 });

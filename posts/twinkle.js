@@ -1,7 +1,7 @@
-// The moving parts of the post "twinkle": a deck of tricks for the chords, the notes and the rhythm, one big solo, six styles, and the pictures.
-import { songs, share, solos, drift, styles } from "./twinkle-data.js";
-import { LINES, makeStyle } from "./twinkle-styles.js";
-import { CHORD_TRICKS, FULL, NOTE_TRICKS, RHYTHM_TRICKS, SOLO_NAMES, makeTune } from "./twinkle-tune.js";
+// The moving parts of the post "twinkle": a deck of tricks for the chords, the notes and the rhythm, one big solo, the styles, and the pictures.
+import { songs, share, solos, drift, styles, taste } from "./twinkle-data.js";
+import { makeStyle, tricksOfStyle } from "./twinkle-styles.js";
+import { CHORD_TRICKS, FULL, NOTE_TRICKS, RHYTHM_TRICKS, SOLO_NAMES, TUNE, makeTune } from "./twinkle-tune.js";
 import { RANK, WORDS, wordsOf } from "./twinkle-tricks.js";
 import { button, html, onWidth, player, svg } from "./twinkle-player.js";
 
@@ -21,18 +21,12 @@ const news = (version, before) => () => {
   return { ...t, chords: t.chords.map(([name, beats, home]) => { const hot = old[at] !== name; at += beats; return [name, beats, home, hot]; }) };
 };
 const made = (version) => ({ make: () => makeTune(version), ...(version.plainBand ? straight : FEEL) });
-// The bands of the styles. A note is grey when the nursery rhyme has it at that moment.
-const bands = new Map();
-const band = (id) => {
-  if (!bands.has(id)) bands.set(id, () => {
-    const t = makeStyle(id);
-    return { ...t, events: t.events.map((e) => (e.lead ? { ...e, kind: LINES.plain[e.at] === e.midi ? "tune" : "trick" } : e)) };
-  });
-  return bands.get(id);
-};
-const timing = (more) => ({ make: band("band"), ...FEEL, ...more });
 const part = ({ line, chords, ...more }, from, to) => ({ ...more, line: line.split(" | ").slice(from, to).join(" | "), chords: chords.split(" | ").slice(from, to).join(" | ") });
 
+// One line for the timing, with eighths almost all the time. Only the feel changes.
+const steady = { ...part(FULL.after, 16, 24), bpm: 140 };
+const makeSteady = () => makeTune(steady);
+const timing = (more) => ({ make: makeSteady, ...FEEL, ...more });
 const STEPS = {
   "#tw-swing": [["Straight", timing({ share: 50, late: 0, ride: 50 })], ["Records", timing({ late: 0 })], ["Textbook", timing({ share: share.textbook, late: 0, ride: 67 })]],
   "#tw-late": [["On the beat", timing({ late: 0 })], ["Records", timing({})], ["Too late", timing({ late: 25 })]],
@@ -69,6 +63,10 @@ function deck(root, tricks, part, settings) {
     under.replaceChildren(html("p", "", w.hear), ...(w.percent ? [bigMeter(w.percent, w.of)] : []), next);
   }
   pick(0, false);
+  return (id) => {
+    pick(tricks.findIndex((t) => t.id === id));
+    root.scrollIntoView({ behavior: "smooth" });
+  };
 }
 // A number as a bar with words under it.
 function bigMeter(percent, words) {
@@ -80,35 +78,42 @@ function bigMeter(percent, words) {
   m.append(html("b", "", `${percent}%`), track, html("span", "", words));
   return m;
 }
-function rank(holder) {
+// Every bar is a button that opens its trick.
+function rank(holder, open) {
   RANK.forEach((id, i) => {
     const w = WORDS[id];
-    holder.append(meter(id === "giant" ? "1-2-3-5" : w.name, w.percent, 100, i < 3));
+    const row = meter(id === "giant" ? "1-2-3-5" : w.name, w.percent, 100, i < 3);
+    const b = button("", () => open(id === "diminished_scale" ? "diminished" : id), row.className);
+    b.append(...row.childNodes);
+    holder.append(b);
   });
 }
 
-// The whole song. The name of the trick is on top, and the numbers jump to a part.
-function wholeSolo(root) {
-  const title = html("p", "tw-now", SOLO_NAMES[0]);
-  root.append(title);
+// A player for a long solo. The name of the trick is on top, and the numbers jump to a part.
+function longSolo(root) {
+  let names = [];
+  let jazz = true;
+  const title = html("p", "tw-now");
   const jumps = html("div", "tw-jumps");
   const size = 4;
-  const parts = [...Array(SOLO_NAMES.length / size).keys()].map((i) => {
-    const b = button(`${i * size + 1}-${(i + 1) * size}`, () => p.goTo(i));
-    b.setAttribute("aria-label", `Bars ${i * size + 1} to ${(i + 1) * size}`);
-    return b;
-  });
-  let jazz = true;
+  let parts = [];
+  root.append(title);
   const mark = (bar, page) => {
-    title.textContent = jazz ? SOLO_NAMES[bar] : "Just Twinkle";
+    title.textContent = jazz ? names[bar] : "Just Twinkle";
     parts.forEach((b, i) => b.setAttribute("aria-pressed", String(i === page)));
   };
-  const after = made(FULL.after);
-  const p = player(root, { slow: true, names: true, rowBars: [2, 4], pageBars: size, onBar: mark, onPick: (set) => { jazz = set === after; } });
-  jumps.append(html("span", "", "Bars"), ...parts);
+  const p = player(root, { slow: true, names: true, rowBars: [2, 4], pageBars: size, onBar: mark, onPick: (set, page) => { jazz = !set.plain; mark(page * size, page); } });
   root.append(jumps);
-  p.show([["Twinkle", made(FULL.before)], ["The solo", after]], 1);
-  mark(0, 0);
+  return (before, [name, after], list) => {
+    names = list;
+    parts = [...Array(names.length / size).keys()].map((i) => {
+      const b = button(`${i * size + 1}-${(i + 1) * size}`, () => p.goTo(i));
+      b.setAttribute("aria-label", `Bars ${i * size + 1} to ${(i + 1) * size}`);
+      return b;
+    });
+    jumps.replaceChildren(html("span", "", "Bars"), ...parts);
+    p.show([["Twinkle", { ...before, plain: true }], [name, after]], 1);
+  };
 }
 
 // --- Pictures ---
@@ -225,24 +230,65 @@ function meter(name, v, max, hot) {
   return row;
 }
 
-function stylePicker(body) {
-  const card = body.querySelector("#tw-card");
-  const show = ({ id }) => {
-    const st = styles.find((x) => x.id === id);
-    const top = html("p", "tw-when", st.when);
-    const define = html("p", "tw-define", st.define);
-    const listen = html("p", "tw-listen", "Listen to: ");
+// The word for a trick id, and the deck it is in.
+const deckOf = (id) => [["notes", NOTE_TRICKS], ["rhythm", RHYTHM_TRICKS], ["chords", CHORD_TRICKS]].find(([, list]) => list.some((t) => t.id === id))[0];
+const nameOf = (id) => wordsOf(id, deckOf(id)).name;
+
+function stylePicker(root, open) {
+  const list = html("div", "tw-list");
+  list.setAttribute("role", "group");
+  list.setAttribute("aria-label", "Styles");
+  const card = html("div", "tw-words");
+  card.setAttribute("aria-live", "polite");
+  const screen = html("figure", "tw-play");
+  const under = html("div", "tw-under");
+  root.append(list, card, screen, under);
+  const show = longSolo(screen);
+  const plain = made({ line: TUNE, chords: "C | C | F | C | F | C | G | C", plainBand: true });
+  const chips = styles.map((st, i) => button(st.name, () => pick(i)));
+  list.append(...chips);
+  function pick(i, move = true) {
+    const st = styles[i];
+    chips.forEach((c, k) => c.setAttribute("aria-pressed", String(k === i)));
+    if (move) list.scrollTo({ left: chips[i].offsetLeft - list.offsetLeft - 20, behavior: "smooth" });
+    const title = html("h3", "", st.name);
+    title.prepend(html("small", "", st.when));
+    card.replaceChildren(title, html("p", "", st.define));
+    const tricks = tricksOfStyle(st.id);
+    show(plain, [st.name, { make: () => makeStyle(st.id), share: st.share, late: st.late, ride: st.ride }], tricks.map((id) => (id ? nameOf(id) : "Home")));
+    const chart = html("div", "tw-count");
+    if (st.what) chart.append(html("p", "tw-what", st.what));
+    for (const [name, parts, hot] of st.parts ?? []) chart.append(split(name, parts, hot));
+    for (const [name, v, hot] of st.bars ?? []) chart.append(meter(name, v, st.max, hot));
+    const uses = html("p", "tw-uses", "Tricks in this one: ");
+    [...new Set(tricks.filter(Boolean))].forEach((id, k) => uses.append(k ? ", " : "", button(nameOf(id).toLowerCase(), () => open[deckOf(id)](id))));
+    const listen = html("p", "tw-listen", "The real thing: ");
     const link = html("a", "", `${st.who}, ${st.record}`);
     link.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${st.who} ${st.record}`)}`;
     listen.append(link);
-    const text = html("p", "", st.text);
-    const chart = html("div");
-    if (st.parts) for (const [name, parts, hot] of st.parts) chart.append(split(name, parts, hot));
-    if (st.bars) for (const [name, v, hot] of st.bars) chart.append(meter(name, v, st.max, hot));
-    card.replaceChildren(top, define, text, chart);
-    card.append(html("p", "tw-what", st.what), listen);
-  };
-  player(body.querySelector("#tw-styles"), { onPick: show, rowBars: [4, 6] }).show(styles.map((st) => [st.name, { make: band(st.id), id: st.id, share: st.share, late: st.late, ride: st.ride }]));
+    const next = styles[(i + 1) % styles.length];
+    under.replaceChildren(html("p", "", st.text), ...(st.what ? [chart] : []), uses, listen, button(`Next: ${next.name}`, () => pick((i + 1) % styles.length), "btn"));
+  }
+  pick(0, false);
+}
+
+// Which style uses which trick. The more solos do it, the more red.
+function tasteTable(holder) {
+  const table = html("table", "tw-taste");
+  const top = html("tr");
+  top.append(html("td"), ...taste.tricks.map((t) => html("th", "", t)));
+  table.append(top);
+  for (const [name, values] of taste.rows) {
+    const row = html("tr");
+    row.append(html("th", "", name));
+    for (const v of values) {
+      const cell = html("td", "", `${v}%`);
+      cell.style.background = `color-mix(in srgb, #ff3b1f ${v}%, #ececea)`;
+      row.append(cell);
+    }
+    table.append(row);
+  }
+  holder.append(table);
 }
 
 // Four styles on one map: how late, and how long the first note is.
@@ -280,14 +326,17 @@ export function mount(body) {
     percent: Math.round((100 * song.ring.replaceAll("0", "").length) / song.ring.length),
     name: song.title,
   })));
-  deck(body.querySelector("#tw-chords"), CHORD_TRICKS, "chords", { rowBars: [4, 4] });
-  deck(body.querySelector("#tw-notes"), NOTE_TRICKS, "notes", { rowBars: [2, 4], names: true });
-  rank(chartOf(body, "#tw-rank"));
-  deck(body.querySelector("#tw-rhythm"), RHYTHM_TRICKS, "rhythm", { rowBars: [2, 4], names: true });
+  const open = {
+    chords: deck(body.querySelector("#tw-chords"), CHORD_TRICKS, "chords", { rowBars: [4, 4] }),
+    notes: deck(body.querySelector("#tw-notes"), NOTE_TRICKS, "notes", { rowBars: [2, 4], names: true }),
+    rhythm: deck(body.querySelector("#tw-rhythm"), RHYTHM_TRICKS, "rhythm", { rowBars: [2, 4], names: true }),
+  };
+  rank(chartOf(body, "#tw-rank"), (id) => (id === "giant" ? open.chords : open.notes)(id));
   for (const [id, options] of Object.entries(STEPS)) player(body.querySelector(id)).show(options);
   beats(chartOf(body, "#tw-beat"));
   dots(body.querySelector("#tw-dots"));
-  wholeSolo(body.querySelector("#tw-solo"));
-  stylePicker(body);
+  longSolo(body.querySelector("#tw-solo"))(made(FULL.before), ["The solo", made(FULL.after)], SOLO_NAMES);
+  stylePicker(body.querySelector("#tw-styles"), open);
+  tasteTable(chartOf(body, "#tw-taste"));
   map(body.querySelector("#tw-map"));
 }
