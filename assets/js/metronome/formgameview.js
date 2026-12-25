@@ -1,7 +1,7 @@
 // The form game on the page: hides the chart, takes your taps while the band plays, and shows how you did. Browser only.
-import { chorusesFor, formMarks, scoreForm, nearFor } from "./formgame.js?v=20261225w";
-import { detectForm } from "./sections.js?v=20261225w";
-import { el, button } from "./tabview.js?v=20261225w";
+import { chorusesFor, formMarks, scoreForm, nearFor } from "./formgame.js?v=20261225y";
+import { detectForm } from "./sections.js?v=20261225y";
+import { el, button } from "./tabview.js?v=20261225y";
 
 const $ = (id) => document.getElementById(id);
 

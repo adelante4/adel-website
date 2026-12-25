@@ -1,12 +1,12 @@
 // The section "On the guitar": the scrolling tab, the choice of another string for a note, and the 3D hands, which load only when they show.
-import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20261225w";
+import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20261225y";
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 const TOP = 40, ROW = 25, HEIGHT = 214;
 
 /**
- * `get()` gives { t, rate, playing, loop, bars, chords, cam }. `on` hears seek(t) and locks(locks).
+ * `get()` gives { t, rate, playing, loop, bars, chords, cam, draft }. `on` hears seek(t), locks(locks) and, for a draft, fix(note, semitones or null).
  * Gives { set, show, camera, draw }.
  */
 export function createSoloView(get, on) {
@@ -83,6 +83,8 @@ export function createSoloView(get, on) {
     for (const k of all) button(`${STRING_NAMES[k.s]}, ${k.f ? `fret ${k.f}` : "open"}`, way[sel].s === k.s, () => change({ ...locks, [sel]: k.s }));
     if (locks[sel] != null) button(notes[sel].s != null ? "As written in the file" : "Let the page choose", false, () => { const { [sel]: _, ...rest } = locks; change(rest); });
     if (Object.keys(locks).length > 1) button("Undo all moved notes", false, () => change({}));
+    // A draft that the page heard: the note itself can be wrong.
+    if (get().draft) for (const [label, by] of [["Lower", -1], ["Higher", 1], ["Octave down", -12], ["Octave up", 12], ["Take this note out", null]]) button(label, false, () => on.fix(sel, by));
   }
   function finger() { way = fingering(notes, locks); view?.set(notes, way); key = ""; spots(); }
   function change(next) { locks = next; on.locks(locks); finger(); }
@@ -93,8 +95,8 @@ export function createSoloView(get, on) {
     say("Loading the guitar and the hands ...");
     try {
       const [{ createGuitarView }, models] = await Promise.all([
-        import("./guitarview.js?v=20261225w"),
-        fetch("assets/transcribe/hands.json?v=20261225w").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
+        import("./guitarview.js?v=20261225y"),
+        fetch("assets/transcribe/hands.json?v=20261225y").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
       ]);
       view = createGuitarView($("guitar"), models);
       view.set(notes, way); key = "";
@@ -149,9 +151,9 @@ export function createSoloView(get, on) {
   drag($("guitar"), (dx, dy, e) => { turn = { az: clamp(turn.az - dx * 0.006, -1.1, 1.1), el: e.pointerType === "mouse" ? clamp(turn.el - dy * 0.005, -0.7, 0.7) : turn.el }; });
 
   return {
-    /** The notes to show, or null for none. */
-    set(list, moved) {
-      notes = list || []; locks = { ...moved }; sel = null; starts = notes.map((n) => n.t);
+    /** The notes to show, or null for none. `pick` is the note that stays chosen. */
+    set(list, moved, pick = null) {
+      notes = list || []; locks = { ...moved }; sel = pick != null && pick < notes.length ? pick : null; starts = notes.map((n) => n.t);
       xs = [0];
       for (let i = 1; i < notes.length; i++) xs[i] = xs[i - 1] + clamp((starts[i] - starts[i - 1]) * 170, 30, 150);
       $("solo").hidden = !notes.length;

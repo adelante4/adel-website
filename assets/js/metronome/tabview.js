@@ -1,6 +1,6 @@
 // Draws a line of notes as guitar tab, and a neck to pick a note from. Browser only.
-import { STRINGS, FRETS, tab } from "./fretboard.js?v=20261225w";
-import { noteName } from "./analysis.js?v=20261225w";
+import { STRINGS, FRETS, tab } from "./fretboard.js?v=20261225y";
+import { noteName } from "./analysis.js?v=20261225y";
 
 const LETTERS = ["E", "A", "D", "G", "B", "e"];
 const ROWS = [5, 4, 3, 2, 1, 0]; // the high e on top, as tab is written

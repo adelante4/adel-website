@@ -1,18 +1,19 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225w";
-import { buildPeaks, columns } from "./peaks.js?v=20261225w";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225w";
-import { createEngine } from "./engine.js?v=20261225w";
-import { createYouTube } from "./youtube.js?v=20261225w";
-import { createTimeline } from "./timeline.js?v=20261225w";
-import { isMidi, readMidi, soloFrom } from "./solo.js?v=20261225w";
-import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20261225w";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225w";
-import { createSoloView } from "./soloview.js?v=20261225w";
-import * as B from "./band.js?v=20261225w";
-import { isZip, chartFrom } from "./collection.js?v=20261225w";
-import { createCollections } from "./collectionview.js?v=20261225w";
-import * as store from "./store.js?v=20261225w";
+import * as C from "./core.js?v=20261225y";
+import { buildPeaks, columns } from "./peaks.js?v=20261225y";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225y";
+import { createEngine } from "./engine.js?v=20261225y";
+import { createYouTube } from "./youtube.js?v=20261225y";
+import { createTimeline } from "./timeline.js?v=20261225y";
+import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20261225y";
+import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20261225y";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20261225y";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225y";
+import { createSoloView } from "./soloview.js?v=20261225y";
+import * as B from "./band.js?v=20261225y";
+import { isZip, chartFrom } from "./collection.js?v=20261225y";
+import { createCollections } from "./collectionview.js?v=20261225y";
+import * as store from "./store.js?v=20261225y";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -143,10 +144,11 @@ const zoomMid = (f) => (view = C.zoomAt(view, lastT >= view[0] && lastT <= view[
 
 // ---------- a solo on the guitar: tab and hands ----------
 let solo = null;
-const soloView = createSoloView(() => ({ t: lastT, rate: S.rate, playing: wantPlay && !waiting, loop: loop(), bars, chords, cam: S.cam }), {
+const soloView = createSoloView(() => ({ t: lastT, rate: S.rate, playing: wantPlay && !waiting, loop: loop(), bars, chords, cam: S.cam, draft: !!S.draft && canWrite() }), {
   seek: (t) => seek(t),
   pick: (t) => { pause(); seek(t + 0.001); },
   locks: (locks) => { S.locks = locks; save(); },
+  fix: (i, by) => fixDraft(i, by),
 });
 const showHands = () => (S.hands ?? meta.kind !== "example");
 function renderSolo() {
@@ -161,12 +163,113 @@ function renderSolo() {
   $("soloInfo").textContent = say.join(" "); $("soloInfo").hidden = !say.length;
 }
 
+// ---------- the notes of a recording, written down by the page ----------
+let finder = null, finding = null, draftRev = 0, noteSound = null, soundKey = "record", soundRun = 0;
+const canWrite = () => player === engine && meta.kind === "file" && !!channels;
+// The draft as the guitar shows it: a line too high or too low for the neck moves by octaves. The MIDI file keeps the notes as heard.
+const shownDraft = () => (canWrite() && S.draft && S.draft.length ? onNeck(S.draft).notes : null);
+function renderDraft() {
+  $("write").hidden = !canWrite();
+  const n = canWrite() && S.draft ? S.draft.length : 0;
+  $("draftBox").hidden = !n;
+  $("find").textContent = finding ? "Listening ..." : active() ? "Find the notes in the loop" : n ? "Find the notes again" : "Find the notes";
+  $("find").disabled = !!finding; $("findStop").hidden = !finding;
+  $("playedOn").value = playedOn(S.playedOn).id;
+  if (n) $("draftInfo").textContent = `${n} note${n > 1 ? "s" : ""} in the draft.`;
+  all("[data-sound]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sound === S.sound));
+}
+function showDraft(pick = null) {
+  draftRev++;
+  soloView.set(shownDraft(), S.locks, pick); soloView.show(showHands());
+  renderDraft(); applySound(); save();
+}
+async function findNotes() {
+  if (finding || !canWrite()) return;
+  const [a, b] = active() ? [S.a, S.b] : [0, dur()], rate = engine.rate, mine = (finding = { stop: false }), id = meta.id, of = channels;
+  const say = (text) => ($("findWait").textContent = text), same = () => !mine.stop && meta.id === id && channels === of;
+  renderDraft();
+  try {
+    say("Loading the note finder (2 MB) ...");
+    finder ??= import("./notemodel.js?v=20261225y");
+    const model = await finder;
+    await model.ready();
+    const answer = same() && (await model.listen(heard(of.map((c) => c.subarray(Math.floor(a * rate), Math.ceil(b * rate))), rate, S.mode), (part) => { say(`Listening ... ${Math.round(part * 100)}%`); return same(); }));
+    if (answer && same()) {
+      const found = soloIn(answer, S.playedOn, a);
+      S.draft = putFound(S.draft, found, a, b); S.locks = {};
+      say(found.length ? "" : "The page heard no notes here.");
+      showDraft();
+    } else say("");
+  } catch {
+    finder = null;
+    say("The note finder did not load or cannot run in this browser. Check the connection and try again.");
+  }
+  if (finding === mine) finding = null;
+  renderDraft();
+}
+// Note i of the draft: by semitones, or out (null). The note stays chosen, and the new pitch sounds.
+function fixDraft(i, by) {
+  if (!S.draft || !S.draft[i]) return;
+  const next = fixNote(S.draft, S.locks, i, by == null ? null : S.draft[i].midi + by);
+  S.draft = next.notes; S.locks = next.locks;
+  if (by != null && !wantPlay) engine.tone(midiHz(S.draft[i].midi), 0.5);
+  showDraft(by == null ? null : i);
+}
+// A new note at the playhead: the key that the note model is surest of there, else the note before it.
+async function addDraftNote() {
+  if (!canWrite() || !S.draft || finding) return;
+  pause();
+  const t = now(), rate = engine.rate, from = Math.max(0, t - 0.4), id = meta.id, of = channels;
+  let midi = [...S.draft].reverse().find((n) => n.t <= t)?.midi ?? 60;
+  try {
+    finder ??= import("./notemodel.js?v=20261225y");
+    const answer = await (await finder).listen(heard(of.map((c) => c.subarray(Math.floor(from * rate), Math.ceil((from + 1.6) * rate))), rate, S.mode));
+    const key = keyAt(answer, t - from, S.playedOn);
+    if (key.sure >= 0.3) midi = key.midi;
+  } catch { finder = null; } // without the model the note before it stands in
+  if (meta.id !== id || channels !== of || !S.draft) return;
+  const next = addNote(S.draft, S.locks, t, midi);
+  S.draft = next.notes; S.locks = next.locks;
+  if (engine) engine.tone(midiHz(midi), 0.5);
+  showDraft(next.i);
+}
+// What sounds: the record, the notes on a guitar, or both. The notes are mixed into the sound that the engine plays, so speed, pitch and loop stay in step.
+async function applySound() {
+  if (player !== engine || !channels) return;
+  const want = shownDraft() ? S.sound : "record", key = want === "record" ? "record" : `${want} ${draftRev}`;
+  if (key === soundKey) return;
+  const run = ++soundRun, of = channels, rev = draftRev;
+  let next = of;
+  if (want !== "record") {
+    try {
+      if (!noteSound || noteSound.rev !== rev || noteSound.of !== of) {
+        $("soundWait").textContent = "Loading the guitar ...";
+        const made = await createNotesPlayer(engine, { notes: S.draft, dur: dur() });
+        made.player.destroy();
+        noteSound = { rev, of, x: made.channels[0] };
+      }
+    } catch { if (run === soundRun) $("soundWait").textContent = "The guitar sound did not load, so the record plays alone."; return; }
+    if (run !== soundRun || of !== channels) return;
+    const x = noteSound.x;
+    next = want === "notes" ? [x.length === of[0].length ? x : Float32Array.from({ length: of[0].length }, (_, i) => x[i] ?? 0)] : of.map((c) => { const out = Float32Array.from(c), n = Math.min(out.length, x.length); for (let i = 0; i < n; i++) out[i] += x[i]; return out; });
+  }
+  $("soundWait").textContent = "";
+  soundKey = key;
+  await engine.swap(next);
+}
+function saveMidi() {
+  if (!S.draft || !S.draft.length) return;
+  const base = (meta.name || "solo").replace(/\.[^.]+$/, "");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([writeMidi(S.draft, base)], { type: "audio/midi" })), download: `${base}.mid` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 // ---------- the band under a solo ----------
 let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225w").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225y").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -300,6 +403,7 @@ function ui() {
   $("bandOn").setAttribute("aria-pressed", S.band.on); $("bandOn").textContent = S.band.on ? "Band on" : "Band off";
   if (chart) $("feel").value = B.feelOf(chart, S.band.feel).id;
   all("[data-level]").forEach((el) => (el.value = S.band[el.dataset.level]));
+  renderDraft();
   $("title").textContent = meta.name || "No recording";
   $("kind").textContent = solo ? "Notes, kept on this device" : { file: "File, kept on this device", yt: "YouTube", example: "Example" }[meta.kind] || "";
 }
@@ -340,8 +444,11 @@ function adopt(p, m, saved, defaults, notes = null, found = null, lines = []) {
   knownDur = p.dur; view = [0, p.dur || 1]; reps = 0; lastT = 0; wantPlay = false; levels = null; version++;
   document.body.classList.toggle("yt", p.kind === "yt"); document.body.classList.toggle("notes", !!solo); $("video").hidden = p.kind !== "yt";
   S.rate = C.snapRate(S.rate, p.rates); p.setRate(S.rate); p.setPitch(S.semis + S.cents / 100); p.setMode(S.mode); p.setBand(S.lo, S.hi); p.setVolume(S.vol);
+  if (finding) finding.stop = true;
+  soundKey = "record"; noteSound = null; $("findWait").textContent = $("soundWait").textContent = "";
   applyLoop(); renderOldNotes(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
-  soloView.set(notes, S.locks); soloView.show(showHands());
+  soloView.set(notes ?? shownDraft(), S.locks); soloView.show(showHands());
+  applySound();
 }
 async function openFile(file, id, grid) {
   if (!engine) return status("This browser cannot run the audio engine (no AudioWorklet).", true);
@@ -369,7 +476,7 @@ async function openFile(file, id, grid) {
 let reader = null;
 async function tabFile(bytes) {
   status("Loading the tab reader ...");
-  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20261225w"); await reader; }
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20261225y"); await reader; }
   catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
   return readTab(await reader, bytes);
 }
@@ -465,6 +572,12 @@ all("[data-level]").forEach((el) => (el.oninput = () => { S.band[el.dataset.leve
 $("hands").onclick = () => { S.hands = !showHands(); soloView.show(S.hands); ui(); save(); };
 all("[data-cam]").forEach((b) => (b.onclick = () => { S.cam = b.dataset.cam; soloView.camera(); ui(); save(); }));
 $("hint").onclick = () => { S.hint = !S.hint; ui(); save(); };
+for (const p of PLAYED_ON) $("playedOn").append(new Option(p.name, p.id));
+$("playedOn").onchange = (e) => { S.playedOn = e.target.value; save(); };
+$("find").onclick = findNotes; $("findStop").onclick = () => { if (finding) finding.stop = true; };
+all("[data-sound]").forEach((b) => (b.onclick = () => { S.sound = b.dataset.sound; renderDraft(); applySound(); save(); }));
+$("addNote").onclick = addDraftNote; $("saveMidi").onclick = saveMidi;
+$("dropDraft").onclick = () => { S.draft = null; S.sound = "record"; S.locks = {}; showDraft(); };
 $("zoomIn").onclick = () => zoomMid(0.5); $("zoomOut").onclick = () => zoomMid(2);
 $("zoomFit").onclick = () => (view = [0, dur() || 1]); $("zoomLoop").onclick = () => (view = C.clampView(C.loopView(loop(), dur()), dur()));
 $("saveLoop").onclick = saveLoop; $("prevLoop").onclick = () => stepLoop(-1); $("nextLoop").onclick = () => stepLoop(1);

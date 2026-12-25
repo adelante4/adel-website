@@ -68,8 +68,8 @@ function worstFit(X, y) {
 
 const STRINGS = ["high E", "B", "G", "D", "A", "low E"];
 
-/** The camera of the first view stands still. So the badge at the fingertip must follow the frets of a real neck, where each fret is a twelfth of an octave. */
-export function fingertip(seen) {
+/** The camera of the first view stands still. So the badge at the fingertip must follow the frets of a real neck, where each fret is a twelfth of an octave. The line must use at least `least` frets. */
+export function fingertip(seen, least = 5) {
   const X = [], x = [], y = [], frets = new Set();
   for (const { says, badge } of seen) {
     const m = says.match(/: (.+) string, fret (\d+)/);
@@ -84,7 +84,7 @@ export function fingertip(seen) {
   }
   const one = 0.0561 * 0.65 * 0.7; // about one fret in the middle of the neck, as a part of the picture
   const across = worstFit(X, y), along = worstFit(X.map((r) => r.slice(0, 2)), x);
-  return { what: "The fingertip against the tab, frame by frame", meant: "at the fret and string that the tab says, within a third of a fret and half a string", said: `${X.length} pictures, ${frets.size} frets, off by ${(along / one).toFixed(2)} fret and ${(across / 0.0105).toFixed(2)} string at most`, ok: X.length > 12 && frets.size > 4 && along < one / 3 && across < 0.0105 / 2 };
+  return { what: "The fingertip against the tab, frame by frame", meant: "at the fret and string that the tab says, within a third of a fret and half a string", said: `${X.length} pictures, ${frets.size} frets, off by ${(along / one).toFixed(2)} fret and ${(across / 0.0105).toFixed(2)} string at most`, ok: X.length > 12 && frets.size >= least && along < one / 3 && across < 0.0105 / 2 };
 }
 
 export const handScenes = {
