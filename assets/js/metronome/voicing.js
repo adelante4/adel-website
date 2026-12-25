@@ -3,7 +3,7 @@
 // table, so every chord quality works in every key. A path search (Viterbi) then picks one shape per
 // chord so the hand and the voices move as little as possible.
 
-import { parseChord } from "./chords.js?v=20261225b";
+import { parseChord } from "./chords.js?v=20261225c";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 const OPEN = [40, 45, 50, 55, 59, 64]; // E A D G B e

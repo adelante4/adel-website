@@ -1,14 +1,14 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225b";
-import { buildPeaks, columns } from "./peaks.js?v=20261225b";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225b";
-import { createEngine } from "./engine.js?v=20261225b";
-import { createYouTube } from "./youtube.js?v=20261225b";
-import { createTimeline } from "./timeline.js?v=20261225b";
-import { isMidi, readSolo } from "./solo.js?v=20261225b";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225b";
-import { createSoloView } from "./soloview.js?v=20261225b";
-import * as store from "./store.js?v=20261225b";
+import * as C from "./core.js?v=20261225c";
+import { buildPeaks, columns } from "./peaks.js?v=20261225c";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225c";
+import { createEngine } from "./engine.js?v=20261225c";
+import { createYouTube } from "./youtube.js?v=20261225c";
+import { createTimeline } from "./timeline.js?v=20261225c";
+import { isMidi, readSolo } from "./solo.js?v=20261225c";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225c";
+import { createSoloView } from "./soloview.js?v=20261225c";
+import * as store from "./store.js?v=20261225c";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];

@@ -2,8 +2,8 @@
 //
 // It tries ten common chord shapes (one chord, ii-V, ii-V-I...) in all twelve keys, reads the line against each one
 // with the harmony map, and ranks them: chord tones on strong places count most, notes outside the scale count against.
-import { formatChord } from "./chords.js?v=20261225b";
-import { analyzeHarmony } from "./harmonymap.js?v=20261225b";
+import { formatChord } from "./chords.js?v=20261225c";
+import { analyzeHarmony } from "./harmonymap.js?v=20261225c";
 
 /** Each part: semitones above the key, the chord quality, the length in bars. For one chord, the key is its root. */
 export const SHAPES = [
