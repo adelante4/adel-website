@@ -1,4 +1,4 @@
-// The transcribe page's timeline: an overview of the whole recording and a zoomable waveform with the loop, saved loops, marks, bars and playhead.
+// The transcribe page's timeline: an overview of the whole recording and a zoomable waveform with the loop, saved loops, bars and playhead.
 // It draws what `get()` returns and reports clicks and drags through `on`.
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -49,14 +49,6 @@ export function createTimeline(wave, over, get, on) {
     // bars
     wx.font = `${9 * dp}px Space Mono, monospace`;
     s.bars.forEach((t, i) => { const x = X(t); if (x < -20 || x > w) return; wx.fillStyle = c.dim; wx.fillRect(x, h - 14 * dp, dp, 14 * dp); wx.fillText(String(i + 1), x + 3 * dp, h - 3 * dp); });
-    // marks
-    wx.font = `700 ${10 * dp}px Space Mono, monospace`;
-    for (const k of s.marks) {
-      const x = X(k.t); if (x < -200 || x > w) continue;
-      const text = (k.label || "").slice(0, 18), tw = wx.measureText(text).width + 8 * dp;
-      wx.fillStyle = c.ink; wx.fillRect(x, 14 * dp, dp * 1.5, h - 14 * dp); wx.fillRect(x, 14 * dp, tw, 15 * dp);
-      wx.fillStyle = c.bg; wx.fillText(text, x + 4 * dp, 25 * dp);
-    }
     // saved loops
     wx.font = `${10 * dp}px Space Mono, monospace`;
     for (const k of s.saved) {
@@ -90,7 +82,6 @@ export function createTimeline(wave, over, get, on) {
     if (s.loop.b > s.loop.a) { ox.fillStyle = c.loop; ox.fillRect(X(s.loop.a), 0, Math.max(2, X(s.loop.b) - X(s.loop.a)), h); }
     ox.drawImage(overLayer, 0, 0);
     for (const k of s.saved) { ox.fillStyle = k.id === s.on ? c.accent : c.ink; ox.fillRect(X(k.a), h - (k.row + 1) * h * 0.12, Math.max(2, X(k.b) - X(k.a)), h * 0.09); }
-    ox.fillStyle = c.ink; for (const k of s.marks) ox.fillRect(X(k.t), 0, 2, h);
     ox.strokeStyle = c.ink; ox.lineWidth = 3; ox.strokeRect(X(s.view[0]) + 1.5, 1.5, Math.max(4, X(s.view[1]) - X(s.view[0]) - 3), h - 3);
     ox.fillStyle = c.accent; ox.fillRect(X(s.t) - 1, 0, 2, h);
   }
