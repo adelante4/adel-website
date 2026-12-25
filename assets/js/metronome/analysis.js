@@ -5,7 +5,7 @@
 // V-I), name each chord by its function in the key that cadence points at, and name everything else
 // by its function in the key of the tune.
 
-import { parseChord, ROOTS } from "./chords.js?v=20261225s";
+import { parseChord, ROOTS } from "./chords.js?v=20261225t";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 

@@ -27,17 +27,16 @@ Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links 
 
 `transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a MIDI file of a solo), then:
 
-- **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. The loop can snap to bar lines and marks.
+- **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. In a solo with bar lines, the loop can snap to them.
 - **Saved loops**: `S` keeps the loop you have, with a name. Saved loops show as strips on the waveform and in a list, in the order of the recording. Click one to go to it, or press `N` and `P` for the next and the previous one and `1` to `9` for the first nine; the arrows next to Loop at the bottom do the same. While it plays, the music goes on from the start of the loop you pick. Move an edge of a saved loop and press Update to keep the change.
 - **Speed and pitch**: 25% to 150% with the pitch unchanged, up to an octave of pitch shift either way, and fine tuning in cents. Signalsmith Stretch (MIT, in `assets/js/vendor/`) does the stretching and loops with no gap.
 - **Hear**: one stereo side, mono, or the centre removed; a band filter for the bass, the middle or the top.
 - **Check a note**: click a piano key to hear it. The note hint lights the keys that sound at the playhead (`spectrum.js`); it weighs a key up when its overtones sound too, so a note with a weak fundamental shows on its own key. It is a hint.
 - **Practice**: a silence after each repeat to play the phrase back, and a trainer that raises the speed every few repeats.
-- **Marks, notes and bars**: name a spot, write what you heard, loop from one mark to the next, copy or save the notes as text. Tap `B` on downbeats for bar lines and the tempo.
 
 ### A solo on the guitar
 
-Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page plays its notes on a jazz guitar and shows how to play them. Loops, speed, pitch, silences, the speed trainer, marks and sessions work as with a recording.
+Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page plays its notes on a jazz guitar and shows how to play them. Loops, speed, pitch, silences, the speed trainer and sessions work as with a recording.
 
 - **Tab**: it scrolls with the music. Under each note stand its name and the finger. The page works out a fingering that keeps the hand still. Tap a note to play it on another string, and the fingers around it follow.
 - **Hands**: two 3D hands play the solo on an archtop. Four views: both hands, fretting, picking and the player's view. Drag to turn the view.
@@ -246,7 +245,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Calls for a lick during a tune; practising it in one key and in all twelve | every answer right: the lick, other notes, silence |
 | 130 tunes under all lenses; keys, editing, saving; the share link | right |
 | Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
-| Transcribe: loop, silence, saved loops, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
+| Transcribe: loop, silence, saved loops, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
 | Transcribe, the band under a solo (Maiden Voyage, George Coleman): chords, bass and time at two speeds and in another key, a loop, levels, styles, band off and on, the session, an unknown file (25 December 2026) | right: the drums are within 25 ms of the bar lines that the database gives for the record. How it feels to play with was not judged |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |

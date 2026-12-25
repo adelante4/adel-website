@@ -429,7 +429,7 @@ export const pageScenes = {
     },
   },
   session: {
-    says: "Transcribe: marks, notes and bar lines while it plays, then closes the page and comes back.",
+    says: "Transcribe: sets a loop by key while it plays, closes the page and comes back, and opens a session from the time of the marks.",
     options: { guitar: "made", path: "/transcribe.html" },
     async run(p) {
       const { page } = p;
@@ -444,37 +444,55 @@ export const pageScenes = {
       await toStart(p);
       const wall = performance.now();
       await key(" ");
-      const marks = [];
-      // A bar is 4 notes of half a second: 120 BPM.
-      for (const i of range(6)) {
-        await sleep(Math.max(0, wall + 300 + i * 2000 - performance.now()));
-        await key("b");
-        if (i === 1 || i === 3) {
-          await key("m");
-          marks.push(0.3 + i * 2);
-        }
+      for (const [at, k] of [[2.3, "["], [6.3, "]"]]) {
+        await sleep(Math.max(0, wall + at * 1000 - performance.now()));
+        await key(k);
       }
       await key(" ");
-      checks.push({ what: "Bar lines tapped at 120 BPM", meant: "6 bar lines, about 120 BPM", said: await p.text("#barInfo"), ok: /^6 bar lines, about (11[89]|12[012]) BPM/.test(await p.text("#barInfo")) });
-      const times = async () => (await page.locator("#marks .mk .t").allTextContents()).map((s) => Number(s.split(":")[1]));
-      const at = await times();
-      checks.push({ what: "Marks set while it plays", meant: marks.map((m) => m.toFixed(1)).join(" "), said: at.join(" "), ok: at.length === 2 && at.every((t, i) => Math.abs(t - marks[i]) < 0.25) });
-      await page.locator("#marks input").first().fill("Bridge");
-      await page.locator("#marks textarea").first().fill("Goes up to the 9th");
-      await page.locator("#marks .mk").first().getByRole("button", { name: "Loop" }).click();
-      await sleep(600);
       const loop = `${await p.text("#aOut")} ${await p.text("#bOut")}`;
-      checks.push({ what: "Loop from one mark to the next", meant: at.map((t) => t.toFixed(2)).join(" to "), said: loop.replace(" ", " to "), ok: loop === at.map((t) => `0:0${t.toFixed(2)}`).join(" ") });
-      const file = await download(p, () => page.click("#download"));
-      checks.push({ what: "Save as text", meant: "the names and the notes", said: file.data.toString().replace(/\s+/g, " ").slice(0, 120), ok: /Bridge/.test(file.data) && /Goes up to the 9th/.test(file.data) });
+      const [a, b] = loop.split(" ").map((s) => Number(s.split(":")[1]));
+      checks.push({ what: "Loop set while it plays", meant: "2.3 to 6.3", said: `${a} to ${b}`, ok: Math.abs(a - 2.3) < 0.25 && Math.abs(b - 6.3) < 0.25 });
+      const words = (await page.locator("main").innerText()).toLowerCase();
+      const heads = (await page.locator("main h2").allInnerTexts()).map((t) => t.toLowerCase());
+      checks.push(none("No Bars, no Marks and notes, and no key for them", [...heads.filter((t) => /^bars|marks/.test(t)), ...["mark here", "tap a bar line", "snap to"].filter((t) => words.includes(t))], "gone"));
+      checks.push(same("A new session says nothing about old marks", "hidden", (await page.isVisible("#oldNotes")) ? "shown" : "hidden"));
       await page.click("#semUp");
       await page.locator('[data-rate="0.7"]').click();
       await sleep(900);
       await page.reload();
       await page.waitForFunction(() => /line/.test(document.querySelector("#title").textContent));
       await sleep(500);
-      const back = [await p.text("#aOut"), await p.text("#bOut"), await p.text("#rateOut"), await p.text("#pitchOut"), await page.locator("#marks input").first().inputValue(), await page.locator("#marks textarea").first().inputValue(), await p.text("#barInfo")].join(", ");
-      checks.push({ what: "After closing and opening the page", meant: `${loop.replace(" ", ", ")}, 70%, +1, Bridge, the note, 6 bar lines`, said: back, ok: back.startsWith(`${loop.replace(" ", ", ")}, 70%, +1, Bridge, Goes up to the 9th, 6 bar lines`) });
+      const back = [await p.text("#aOut"), await p.text("#bOut"), await p.text("#rateOut"), await p.text("#pitchOut")].join(", ");
+      checks.push(same("After closing and opening the page", `${loop.replace(" ", ", ")}, 70%, +1`, back));
+
+      // The same session as the older page kept it, with two marks, a note and tapped bar lines.
+      const state = (put = null) => page.evaluate((change) => new Promise((done, fail) => {
+        const ask = indexedDB.open("transcribe");
+        ask.onerror = () => fail(ask.error);
+        ask.onsuccess = () => {
+          const db = ask.result, tx = db.transaction("sessions", "readwrite"), all = tx.objectStore("sessions").getAll();
+          let session;
+          all.onsuccess = () => {
+            session = all.result.find((k) => k.name === "line.wav");
+            if (change) tx.objectStore("sessions").put(Object.assign(session, { state: { ...session.state, ...change } }));
+          };
+          tx.oncomplete = () => { db.close(); done(session.state); };
+        };
+      }), put);
+      const kept = page.url();
+      await page.goto(new URL("/about.html", kept).href); // the page saves its session when it closes, so write from another one
+      await state({ marks: [{ id: 1, t: 2.3, label: "Bridge", note: "Goes up to the 9th" }, { id: 2, t: 6.3, label: "Mark 2", note: "" }], bars: [0, 2, 4, 6], beats: 4, snap: true });
+      await page.goto(kept);
+      await page.waitForFunction(() => /line/.test(document.querySelector("#title").textContent));
+      await sleep(500);
+      checks.push({ what: "A session with marks from before", meant: "2 marks, and a way to get them", said: await p.text("#oldNotesInfo"), ok: /2 marks/.test(await p.text("#oldNotesInfo")) && (await page.isVisible("#oldNotes")) });
+      const file = await download(p, () => page.click("#oldNotes"));
+      checks.push({ what: "Save them as text", meant: "the times, the names and the note", said: file.data.toString().replace(/\s+/g, " ").slice(0, 120), ok: /0:02\.30\s+Bridge\s+Goes up to the 9th\s+0:06\.30\s+Mark 2/.test(file.data) });
+      checks.push(same("The loop of that session", loop, `${await p.text("#aOut")} ${await p.text("#bOut")}`));
+      await page.click("#semUp"); // saves the session again
+      await sleep(900);
+      const after = await state();
+      checks.push(same("Saved again, the marks and bar lines are still in it", "2 marks, 4 bar lines", `${after.marks.length} marks, ${after.bars?.length} bar lines`));
       const from = p.room.now;
       await page.click("#play");
       await sleep(1200);
