@@ -93,7 +93,7 @@
 
 /* The ranking: a row is a button. */
 button.tw-meter { width: 100%; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
-button.tw-meter:hover span { text-decoration: underline; }
+@media (hover: hover) { button.tw-meter:hover span { text-decoration: underline; } }
 button.tw-meter i, button.tw-meter.jazz i { height: 36px; }
 
 .tw-taste { width: 100%; border-spacing: 3px; font-size: 13px; }
@@ -110,13 +110,17 @@ button.tw-meter i, button.tw-meter.jazz i { height: 36px; }
 .tw-more summary { min-height: 44px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
 
 @media (max-width: 640px) {
+  .article h2 { margin-top: 56px; }
+  .tw-deck { scroll-margin-top: 12px; }
+  .tw-row .btn { flex: 1 1 auto; font-size: 15px; font-weight: 700; }
+  .tw-under .btn { width: 100%; }
   .tw-key, .tw-fig figcaption { font-size: 14px; }
   .tw-play { margin-inline: -20px; padding: 16px; }
   .tw-switch { width: 100%; }
-  .tw-switch button { flex: 1; padding: 8px 6px; font-size: 12px; }
+  .tw-switch button { flex: 1; padding: 8px 6px; }
   /* The list of tricks is one row that scrolls to the side. */
   .tw-list { flex-wrap: nowrap; margin-inline: -20px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; }
-  .tw-slow { padding: 8px 10px; font-size: 12px; }
+  .tw-slow { padding: 8px 16px; }
   .tw-row .tw-switch { flex: 1 1 100%; order: 3; }
   .tw-jumps { display: grid; grid-template-columns: repeat(6, 1fr); }
   .tw-jumps span { grid-column: 1 / -1; }
@@ -125,7 +129,7 @@ button.tw-meter i, button.tw-meter.jazz i { height: 36px; }
   .tw-beat { grid-template-columns: 76px 1fr; font-size: 12px; }
   .tw-meter { grid-template-columns: 104px 1fr; font-size: 12px; }
   .tw-beat i { min-width: 0; padding-inline: 6px; }
-  .tw-beat small { font-size: 10px; }
+  .tw-beat small { font-size: 11px; }
   .tw-taste { font-size: 12px; }
   .tw-taste th { font-size: 11px; }
 }

@@ -10,7 +10,8 @@
 }
 .stone strong { font-size: 24px; }
 .stone span { font-size: 12px; }
-.stone:hover, .stone:focus-visible { transform: scale(1.14) rotate(-4deg); }
+.stone:focus-visible { transform: scale(1.14) rotate(-4deg); }
+@media (hover: hover) { .stone:hover { transform: scale(1.14) rotate(-4deg); } }
 
 .s1 { left: 18%; top: 18%; width: clamp(140px, 22vw, 250px); background: var(--ink); color: var(--bg); animation: bob 9s ease-in-out infinite; }
 .s1 strong { font-size: 26px; }
@@ -31,7 +32,8 @@
 
 .deck { position: fixed; right: 0; bottom: 0; z-index: 3; display: block; width: 360px; height: 280px; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .deck[hidden] { display: none; }
-.deck:hover, .deck:focus-visible { transform: translateY(-4px); }
+.deck:focus-visible { transform: translateY(-4px); }
+@media (hover: hover) { .deck:hover { transform: translateY(-4px); } }
 .deck-body, .deck-arm { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .deck-arm { pointer-events: none; }
 
@@ -43,7 +45,7 @@
 .deck.playing .deck-disc { animation: spin 10s linear infinite; }
 .deck-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .deck-ring text { fill: var(--bg); font-family: var(--font); letter-spacing: 0.3px; }
-.deck:hover .deck-ring text { fill: var(--accent); }
+@media (hover: hover) { .deck:hover .deck-ring text { fill: var(--accent); } }
 .deck-label { width: 36%; aspect-ratio: 1; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; }
 .deck-label i { width: 7px; height: 7px; border-radius: 50%; background: var(--bg); }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -57,21 +59,44 @@
 .deck { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><rect x='2' y='2' width='14' height='14' fill='%23ff3b1f' stroke='%23111' stroke-width='2'/></svg>") 9 9, pointer; }
 .deck-ring2 { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 14s linear infinite reverse; }
 .deck-ring2 text { fill: var(--accent); font-family: var(--font); font-weight: 700; letter-spacing: 0.2px; }
-.deck:hover .deck-ring2 text { fill: var(--bg); }
+@media (hover: hover) { .deck:hover .deck-ring2 text { fill: var(--bg); } }
 .deck-go { fill: var(--accent); font-family: var(--font); font-weight: 700; opacity: 0; transition: opacity 0.4s; }
-.deck:hover .deck-go, .deck:focus-visible .deck-go { opacity: 1; }
-.deck.playing:hover .deck-disc { animation-duration: 4s; }
+.deck:focus-visible .deck-go { opacity: 1; }
+@media (hover: hover) { .deck:hover .deck-go { opacity: 1; } }
+@media (hover: hover) { .deck.playing:hover .deck-disc { animation-duration: 4s; } }
 @keyframes settle { 0%, 55% { transform: rotate(14deg); } 100% { transform: rotate(0deg); } }
 @keyframes nudge { 0%, 88%, 100% { transform: rotate(0deg); } 94% { transform: rotate(7deg); } }
 .deck.playing .deck-arm .arm { animation: settle 2.6s ease-out both, nudge 9s 6s infinite; }
-.deck.playing:hover .deck-arm .arm { animation: none; transition-duration: 0.12s; transition-timing-function: linear; }
+@media (hover: hover) { .deck.playing:hover .deck-arm .arm { animation: none; transition-duration: 0.12s; transition-timing-function: linear; } }
 @media (prefers-reduced-motion: reduce) { .deck-ring2, .deck.playing .deck-arm .arm { animation: none !important; } }
 
-@media (max-width: 640px) {
-  .chip-link { top: 60px; right: 4px; }
-  .deck { scale: 0.62; transform-origin: right bottom; }
-  .stones { position: static; height: auto; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 96px 24px 24px; }
-  .stone { position: static; width: 200px; animation: none; }
-  .intro { position: static; margin: 24px 24px 200px 72px; }
+/* A phone: one column. The words, the four circles close together, then the turntable. A phone on its side gets the circles in a row. */
+@media (max-width: 640px), (max-height: 480px) {
+  .home { display: flex; flex-direction: column; padding: 92px 0 0; }
+  .home::before { content: ""; position: absolute; inset: 0 0 auto; height: 92px; background: var(--bg); }
+  .moire { opacity: 0.35; }
+  .chip-link { top: 4px; right: 12px; padding: 12px 8px; line-height: 20px; }
+  .intro { position: static; order: 1; max-width: none; margin: 0; padding: 8px 20px 16px; font-size: 15px; }
+  .stones { order: 2; position: relative; top: 0; width: calc(100% - 32px); max-width: 420px; height: auto; aspect-ratio: 1 / 0.98; margin: 16px auto 0; }
+  .stone { padding: 10px; gap: 6px; }
+  .stone strong { font-size: clamp(16px, 5vw, 21px); }
+  .s1 { left: 0; top: 0; width: 53%; }
+  .s2 { left: 54%; top: 13%; width: 45%; }
+  .s3 { left: 9%; top: 56%; width: 41%; }
+  .s4 { left: 52%; top: 60%; width: 40%; }
+  .s3 strong, .s4 strong { font-size: clamp(14px, 4.2vw, 18px); }
+  .stone:active { transform: scale(0.96); }
+  .deck { order: 3; position: relative; flex: none; width: 252px; height: 196px; margin: 24px 0 0 auto; }
+  .deck-disc { left: 4.17%; top: 10.7%; width: 61.1%; height: 78.6%; }
+  .deck-go { opacity: 1; }
+  .deck-body text { font-size: 14px; letter-spacing: 0; }
+}
+@media (max-height: 480px) and (min-width: 641px) {
+  .home { padding-top: 72px; }
+  .home::before { height: 72px; }
+  .intro { padding: 0 24px 12px 96px; }
+  .chip-link { top: 16px; right: 24px; }
+  .stones { display: flex; align-items: center; justify-content: center; gap: 16px; width: auto; max-width: none; aspect-ratio: auto; margin: 8px 24px 24px 96px; }
+  .stone { position: static; flex: 0 1 180px; width: auto; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .stone, .deck-disc { animation: none !important; } .deck, 

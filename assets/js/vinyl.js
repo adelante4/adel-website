@@ -17,6 +17,7 @@ const prevBtn = document.getElementById("prev");
 const nextBtn = document.getElementById("next");
 const countEl = document.getElementById("count");
 const labelNo = document.getElementById("label-no");
+const listEl = document.getElementById("list");
 
 const totalPages = Math.max(1, Math.ceil(posts.length / PER_VINYL));
 let page = 0;
@@ -24,6 +25,8 @@ let page = 0;
 for (const id of ["controls", "older"]) document.getElementById(id).hidden = totalPages === 1;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const linkOf = (p) => p.href ?? `post.html?slug=${encodeURIComponent(p.slug)}`;
 
 // Angle at which the arm's needle lands on a ring of radius R around (450, 450).
 function armAngleFor(R) {
@@ -44,12 +47,17 @@ function render() {
   const slice = posts.slice(page * PER_VINYL, page * PER_VINYL + PER_VINYL);
   tracksEl.innerHTML = slice
     .map((p, i) => `
-      <a class="trk" href="${p.href ?? `post.html?slug=${encodeURIComponent(p.slug)}`}" data-i="${i}" aria-label="${esc(p.title)}">
+      <a class="trk" href="${linkOf(p)}" data-i="${i}" aria-label="${esc(p.title)}">
         <circle class="band" cx="450" cy="450" r="${RADII[i]}" fill="none" stroke="#fff" stroke-width="62"/>
         <text font-size="${FONT_SIZES[i]}" letter-spacing="1">
           <textPath href="#t${i}" dy="${OFFSETS[i]}">${esc(p.title)}  ·  ${esc(p.date)}</textPath>
         </text>
       </a>`)
+    .join("");
+
+  // The same notes as a list, for a phone.
+  listEl.innerHTML = slice
+    .map((p) => `<li><a href="${linkOf(p)}"><strong>${esc(p.title)}</strong><span>${esc(p.date)}</span><i aria-hidden="true">&rarr;</i></a></li>`)
     .join("");
 
   tracksEl.querySelectorAll(".trk").forEach((a) => {

@@ -10,7 +10,7 @@
 .stage { position: relative; flex: 1 1 440px; width: min(100%, 740px); max-width: 740px; aspect-ratio: 1; }
 .swap, .spin { position: absolute; inset: 0; }
 .spin { animation: spin 12s linear infinite; }
-.spin:hover { animation-play-state: paused; }
+@media (hover: hover) { .spin:hover { animation-play-state: paused; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .grooves {
@@ -33,9 +33,11 @@
 
 .stage text { font-family: var(--font); }
 .trk text { fill: var(--bg); transition: fill 0.3s; }
-.trk:hover text, .trk:focus text { fill: var(--accent); }
+.trk:focus text { fill: var(--accent); }
+@media (hover: hover) { .trk:hover text { fill: var(--accent); } }
 .band { opacity: 0; transition: opacity 0.3s; }
-.trk:hover .band, .trk:focus .band { opacity: 0.16; }
+.trk:focus .band { opacity: 0.16; }
+@media (hover: hover) { .trk:hover .band { opacity: 0.16; } }
 
 .panel { flex: 0 1 300px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
 .panel h1 { margin: 0; font-size: 22px; }
@@ -49,5 +51,26 @@
   .spin, .swap.enter { animation: none; }
 }
 @media (max-width: 640px) {
-  .notes-page { padding: 72px 16px 32px 56px; }
+  .notes-page { flex-direction: column; justify-content: flex-start; flex-wrap: nowrap; gap: 20px; padding: 100px 20px 40px; }
+  .stage { flex: none; width: min(100% - 28px, 420px); }
+  .panel { flex: none; width: 100%; padding: 0; }
+}
+/* On a phone the words on the record are small and they turn, so the notes are a list too. */
+.list, .with-list { display: none; }
+@media (max-width: 640px), (max-height: 480px) {
+  .stage .trk text { font-size: 32px; }
+  .stage .center { font-size: 26px; }
+  .without-list, .panel .to-solos { display: none; }
+  .with-list { display: inline; }
+  .list { display: block; margin: 0; padding: 0; list-style: none; border-bottom: 1.5px solid var(--ink); }
+  .list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 64px; padding: 12px 0; border-top: 1.5px solid var(--ink); }
+  .list strong { font-size: 17px; line-height: 1.35; }
+  .list span { grid-column: 1; font-size: 13px; color: #5a5a55; }
+  .list i { grid-area: 1 / 2 / 3 / 3; font-style: normal; font-size: 24px; font-weight: 700; color: var(--accent); }
+}
+/* A phone on its side: the record fits the height. */
+@media (max-height: 480px) and (min-width: 641px) {
+  .notes-page { flex-wrap: nowrap; align-items: flex-start; }
+  .stage { flex: 0 0 auto; width: min(44vw, calc(100svh - 80px)); }
+  .panel { flex: 1 1 0; }
 }

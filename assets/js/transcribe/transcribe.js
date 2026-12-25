@@ -1,15 +1,15 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225r";
-import { buildPeaks, columns } from "./peaks.js?v=20261225r";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225r";
-import { createEngine } from "./engine.js?v=20261225r";
-import { createYouTube } from "./youtube.js?v=20261225r";
-import { createTimeline } from "./timeline.js?v=20261225r";
-import { isMidi, readSolo } from "./solo.js?v=20261225r";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225r";
-import { createSoloView } from "./soloview.js?v=20261225r";
-import * as B from "./band.js?v=20261225r";
-import * as store from "./store.js?v=20261225r";
+import * as C from "./core.js?v=20261225s";
+import { buildPeaks, columns } from "./peaks.js?v=20261225s";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225s";
+import { createEngine } from "./engine.js?v=20261225s";
+import { createYouTube } from "./youtube.js?v=20261225s";
+import { createTimeline } from "./timeline.js?v=20261225s";
+import { isMidi, readSolo } from "./solo.js?v=20261225s";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225s";
+import { createSoloView } from "./soloview.js?v=20261225s";
+import * as B from "./band.js?v=20261225s";
+import * as store from "./store.js?v=20261225s";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -161,7 +161,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 async function findChart(read) {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225r").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225s").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return B.chartOf((await kept).solos[read.id], read);
   } catch { kept = null; return null; }
 }
@@ -195,14 +195,6 @@ function showChord(t) {
 }
 
 // ---------- piano and note hint ----------
-const P0 = 36, P1 = 96, black = (m) => [1, 3, 6, 8, 10].includes(m % 12);
-function keyRects(w, h) {
-  const whites = []; for (let m = P0; m <= P1; m++) if (!black(m)) whites.push(m);
-  const ww = w / whites.length, out = [];
-  whites.forEach((m, i) => out.push({ m, x: i * ww, w: ww, h, black: false }));
-  for (let m = P0; m <= P1; m++) if (black(m)) out.push({ m, x: (whites.indexOf(m - 1) + 1) * ww - ww * 0.3, w: ww * 0.6, h: h * 0.6, black: true });
-  return out;
-}
 function hint(t) {
   const named = performance.now() - flash.at < 2500; // the name of a key you pressed stays long enough to read
   if (!S.hint || !channels) { levels = null; if (!named && $("heard").textContent) $("heard").textContent = ""; return; }
@@ -211,24 +203,26 @@ function hint(t) {
   const top = topNotes(levels, 3).map(noteName).join("  ");
   $("heard").textContent = top ? `Strongest: ${top}` : "Silence here";
 }
+// A phone shows the piano in two rows, so a key is wide enough for a finger. The style sheet makes it taller there.
+const pianoRows = (r) => (r.height > 120 ? 2 : 1);
 function drawPiano() {
   const cv = $("piano"), r = cv.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
   const w = Math.max(1, Math.round(r.width * dp)), h = Math.max(1, Math.round(r.height * dp));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const g = cv.getContext("2d"), top = levels ? topNotes(levels, 3) : [], lit = performance.now() - flash.at < 350 ? flash.m : -1;
   g.clearRect(0, 0, w, h); g.lineWidth = dp; g.font = `${9 * dp}px Space Mono, monospace`;
-  for (const k of keyRects(w, h)) {
+  for (const k of C.pianoKeys(w, h, pianoRows(r))) {
     const lv = levels ? levels[k.m - LOW] || 0 : 0;
-    g.fillStyle = k.black ? "#111" : "#f3f3f1"; g.fillRect(k.x, 0, k.w, k.h);
-    if (lv > 0.12 || k.m === lit) { g.fillStyle = `rgba(255,59,31,${k.m === lit ? 1 : Math.min(1, lv * (top.includes(k.m) ? 1 : 0.55))})`; g.fillRect(k.x, 0, k.w, k.h); }
-    g.strokeStyle = "#111"; g.strokeRect(k.x + dp / 2, dp / 2, k.w - dp, k.h - dp);
-    if (!k.black && k.m % 12 === 0) { g.fillStyle = "#111"; g.fillText(noteName(k.m), k.x + 2 * dp, h - 4 * dp); }
-    if (top.includes(k.m)) { g.fillStyle = k.black ? "#f3f3f1" : "#111"; g.fillRect(k.x + k.w / 2 - 2 * dp, k.h - 22 * dp, 4 * dp, 4 * dp); }
+    g.fillStyle = k.black ? "#111" : "#f3f3f1"; g.fillRect(k.x, k.y, k.w, k.h);
+    if (lv > 0.12 || k.m === lit) { g.fillStyle = `rgba(255,59,31,${k.m === lit ? 1 : Math.min(1, lv * (top.includes(k.m) ? 1 : 0.55))})`; g.fillRect(k.x, k.y, k.w, k.h); }
+    g.strokeStyle = "#111"; g.strokeRect(k.x + dp / 2, k.y + dp / 2, k.w - dp, k.h - dp);
+    if (!k.black && k.m % 12 === 0) { g.fillStyle = "#111"; g.fillText(noteName(k.m), k.x + 2 * dp, k.y + k.h - 4 * dp); }
+    if (top.includes(k.m)) { g.fillStyle = k.black ? "#f3f3f1" : "#111"; g.fillRect(k.x + k.w / 2 - 2 * dp, k.y + k.h - 22 * dp, 4 * dp, 4 * dp); }
   }
 }
 $("piano").addEventListener("pointerdown", (e) => {
-  const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, keys = keyRects(r.width, r.height);
-  const k = keys.find((q) => q.black && x >= q.x && x < q.x + q.w && y < q.h) || keys.find((q) => !q.black && x >= q.x && x < q.x + q.w);
+  const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, keys = C.pianoKeys(r.width, r.height, pianoRows(r));
+  const on = (q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h, k = keys.find((q) => q.black && on(q)) || keys.find(on);
   if (k && engine) { engine.tone(midiHz(k.m)); flash = { m: k.m, at: performance.now() }; $("heard").textContent = `Played ${noteName(k.m)}`; }
 });
 
@@ -499,6 +493,8 @@ addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "
 // ---------- start ----------
 (async () => {
   ui(); requestAnimationFrame(tick);
+  // An iPhone on silent plays this page only when it says that it plays music.
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
   try { engine = await createEngine(); }
   catch { return status("This browser cannot run the audio engine (no AudioWorklet). A current Chrome, Firefox or Safari works.", true); }
   const sessions = await store.list(), last = sessions[0];

@@ -238,6 +238,8 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     const mine = ++turn;
     play.textContent = "Stop";
     try {
+      // An iPhone on silent plays the band only when the page says that it plays music.
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
       ctx ??= new AudioContext();
       await ctx.resume();
       const sounds = await load([...new Set(tune.events.map((e) => e.sound))]);

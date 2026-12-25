@@ -7,8 +7,8 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward, check a note, mark sections and keep notes. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225r">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225r">
+<link rel="stylesheet" href="assets/css/site.css?v=20261225s">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225s">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -26,7 +26,7 @@
     <section class="chip src" aria-label="Recording">
       <div class="row">
         <label class="btn go filebtn">Open a recording<input type="file" id="file" accept="audio/*,video/*,.mid,.midi,audio/midi,audio/x-midi"></label>
-        <span class="meta">or a MIDI file of a solo, or drop a file anywhere</span>
+        <span class="meta">or a MIDI file of a solo<span class="mouse">, or drop a file anywhere</span></span>
         <input id="ytUrl" type="url" placeholder="or paste a YouTube link" aria-label="YouTube link">
         <button class="btn" id="ytLoad" type="button">Load video</button>
       </div>
@@ -54,7 +54,7 @@
         <button class="btn sm" id="hint" type="button" aria-pressed="false">Note hint</button>
         <span id="heard" class="num"></span>
       </div>
-      <p class="hint">Click a key to hear the note and check your guess. The note hint lights the keys that sound at the playhead. It is a hint, so trust your ear first.</p>
+      <p class="hint"><span class="mouse">Click</span><span class="touch">Tap</span> a key to hear the note and check your guess. The note hint lights the keys that sound at the playhead. It is a hint, so trust your ear first.</p>
     </section>
 
     <section class="chip" id="solo" aria-labelledby="h-solo" hidden>
@@ -104,8 +104,8 @@
         <button class="btn sm" id="saveLoop" type="button">Save this loop</button>
       </div>
       <div id="loops"></div>
-      <p class="hint" id="noLoops">No saved loops yet. Set a loop, then press <kbd>S</kbd> to keep it. Your saved loops show on the waveform.</p>
-      <p class="hint">Click a saved loop, here or on the waveform, to go to it. <kbd>N</kbd> and <kbd>P</kbd> go to the next and the previous one, <kbd>1</kbd> to <kbd>9</kbd> straight to one.</p>
+      <p class="hint" id="noLoops">No saved loops yet. Set a loop, then press <kbd class="mouse">S</kbd><b class="touch">Save this loop</b> to keep it. Your saved loops show on the waveform.</p>
+      <p class="hint"><span class="mouse">Click</span><span class="touch">Tap</span> a saved loop, here or on the waveform, to go to it.<span class="mouse"> <kbd>N</kbd> and <kbd>P</kbd> go to the next and the previous one, <kbd>1</kbd> to <kbd>9</kbd> straight to one.</span></p>
     </section>
 
     <div class="cols">
@@ -122,7 +122,7 @@
           <button class="btn sm" id="dbl" type="button">Double</button>
           <label><input type="checkbox" id="snap"> Snap to bars and marks</label>
         </div>
-        <p class="hint"><span class="num" id="lenOut"></span> <span class="num" id="reps"></span><br>Minus and plus move a point by 10 ms. Hold Shift for 100 ms. Phrase moves the loop on by its own length.</p>
+        <p class="hint"><span class="num" id="lenOut"></span> <span class="num" id="reps"></span><br>Minus and plus move a point by 10 ms.<span class="mouse"> Hold Shift for 100 ms.</span> Phrase moves the loop on by its own length.</p>
       </section>
 
       <section class="chip" aria-labelledby="h-speed">
@@ -193,7 +193,7 @@
         <div class="row"><button class="btn sm" id="addMark" type="button">Mark here</button><button class="btn sm" id="copy" type="button">Copy notes</button><button class="btn sm" id="download" type="button">Save as text</button></div>
       </div>
       <div id="marks"></div>
-      <p class="hint" id="noMarks">No marks yet. Press <kbd>M</kbd> while you listen to mark the head, a chorus or a lick to keep.</p>
+      <p class="hint" id="noMarks">No marks yet. Press <kbd class="mouse">M</kbd><b class="touch">Mark here</b> while you listen to mark the head, a chorus or a lick to keep.</p>
     </section>
 
     <section class="chip" aria-labelledby="h-bars">
@@ -205,10 +205,10 @@
         <button class="btn sm" id="barClear" type="button">Clear</button>
         <span class="num" id="barInfo"></span>
       </div>
-      <p class="hint">While it plays, press <kbd>B</kbd> on every downbeat. The bar lines show on the waveform, the loop can snap to them, and you get the tempo.</p>
+      <p class="hint">While it plays, press <kbd class="mouse">B</kbd><b class="touch">Tap a bar line</b> on every downbeat. The bar lines show on the waveform, the loop can snap to them, and you get the tempo.</p>
     </section>
 
-    <details class="chip">
+    <details class="chip mouse">
       <summary>Keyboard</summary>
       <div class="keys">
         <span><kbd>Space</kbd> play or pause</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> back or forward 2 s (Shift: 0.2 s)</span>
@@ -238,6 +238,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225r"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225s"></script>
 </body>
 </html>
