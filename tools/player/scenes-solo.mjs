@@ -11,7 +11,7 @@ const same = (what, meant, said) => ({ what, meant, said, ok: meant === said });
 const TUNING = { "high E": 64, B: 59, G: 55, D: 50, A: 45, "low E": 40 };
 const PC = { C: 0, "D♭": 1, D: 2, "E♭": 3, E: 4, F: 5, "G♭": 6, G: 7, "A♭": 8, A: 9, "B♭": 10, B: 11 };
 /** What the page says of a note, as the pitch that a guitar gives there. */
-function onGuitar(says) {
+export function onGuitar(says) {
   const m = says.match(/^(\S+): (.+) string, (?:fret (\d+), finger ([1-4])|open)$/);
   if (!m) return { midi: NaN, says };
   const midi = TUNING[m[2]] + Number(m[3] ?? 0);
@@ -31,7 +31,7 @@ const FILE = Buffer.from(midiFile({
 }));
 
 /** Where notes start in a piece of sound, in seconds: the places where the level rises fast. */
-function starts(x) {
+export function starts(x) {
   const step = Math.round(RATE * 0.001), env = [];
   for (let i = 0; i + 4 * step < x.length; i += step) env.push(level(x, i, 4 * step));
   const out = [], top = Math.max(...env);

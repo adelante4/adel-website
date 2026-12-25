@@ -11,7 +11,7 @@ const BEAT = 0.5;
 const FILE = Buffer.from(midiFile({ tracks: [{ name: "Solo", channel: 0, notes: LINE.map((midi, i) => [i * 480, 440, midi, 80]) }] }));
 
 /** Watches the canvas while the page draws. Per frame: the time, what the page says of the note, the red badge, how much skin is in the picture and how much of it changed. Keeps some of the pictures. */
-const watch = (page, seconds, keep) =>
+export const watch = (page, seconds, keep) =>
   page.evaluate(
     ([seconds, keep]) =>
       new Promise((done) => {
@@ -49,7 +49,7 @@ const watch = (page, seconds, keep) =>
   );
 
 /** Keeps the pictures as one page for a person to look at. No check can say that a hand looks human. */
-function save(name, film) {
+export function save(name, film) {
   if (!process.env.SHOTS) return;
   fs.mkdirSync(process.env.SHOTS, { recursive: true });
   fs.writeFileSync(path.join(process.env.SHOTS, `${name}.html`), film.map((f) => `<img width="32%" src="${f}">`).join("\n"));
@@ -67,6 +67,25 @@ function worstFit(X, y) {
 }
 
 const STRINGS = ["high E", "B", "G", "D", "A", "low E"];
+
+/** The camera of the first view stands still. So the badge at the fingertip must follow the frets of a real neck, where each fret is a twelfth of an octave. */
+export function fingertip(seen) {
+  const X = [], x = [], y = [], frets = new Set();
+  for (const { says, badge } of seen) {
+    const m = says.match(/: (.+) string, fret (\d+)/);
+    if (!m || !badge) continue;
+    const f = Number(m[2]);
+    frets.add(f);
+    // Just behind the fret, and across the neck by string; the strings fan out a little toward the bridge.
+    const at = 2 ** (-f / 12) * (1 + 0.36 * (2 ** (1 / 12) - 1)), s = STRINGS.indexOf(m[1]) - 2.5;
+    X.push([1, at, s, s * at]);
+    x.push(badge[0]);
+    y.push(badge[1]);
+  }
+  const one = 0.0561 * 0.65 * 0.7; // about one fret in the middle of the neck, as a part of the picture
+  const across = worstFit(X, y), along = worstFit(X.map((r) => r.slice(0, 2)), x);
+  return { what: "The fingertip against the tab, frame by frame", meant: "at the fret and string that the tab says, within a third of a fret and half a string", said: `${X.length} pictures, ${frets.size} frets, off by ${(along / one).toFixed(2)} fret and ${(across / 0.0105).toFixed(2)} string at most`, ok: X.length > 12 && frets.size > 4 && along < one / 3 && across < 0.0105 / 2 };
+}
 
 export const handScenes = {
   hands: {
@@ -93,22 +112,7 @@ export const handScenes = {
           checks.push({ what: `${size}, ${cam}: the hands while it plays`, meant: "in the picture the whole time, and moving", said: `skin in ${(100 * skin).toFixed(1)}% of the picture or more, moving in ${(100 * (1 - still)).toFixed(0)}% of ${frames.length} pictures (${rate.toFixed(0)} a second here, without a graphics card)`, ok: skin > 0.004 && still < 0.5 && frames.length > 12 });
         }
       }
-      // The camera of the first view stands still. So the badge at the fingertip must follow the frets of a real neck, where each fret is a twelfth of an octave.
-      const X = [], x = [], y = [], frets = new Set();
-      for (const { says, badge } of seen["computer both"]) {
-        const m = says.match(/: (.+) string, fret (\d+)/);
-        if (!m || !badge) continue;
-        const f = Number(m[2]);
-        frets.add(f);
-        // Just behind the fret, and across the neck by string; the strings fan out a little toward the bridge.
-        const at = 2 ** (-f / 12) * (1 + 0.36 * (2 ** (1 / 12) - 1)), s = STRINGS.indexOf(m[1]) - 2.5;
-        X.push([1, at, s, s * at]);
-        x.push(badge[0]);
-        y.push(badge[1]);
-      }
-      const one = 0.0561 * 0.65 * 0.7; // about one fret in the middle of the neck, as a part of the picture
-      const across = worstFit(X, y), along = worstFit(X.map((r) => r.slice(0, 2)), x);
-      checks.push({ what: "The fingertip against the tab, frame by frame", meant: "at the fret and string that the tab says, within a third of a fret and half a string", said: `${X.length} pictures, ${frets.size} frets, off by ${(along / one).toFixed(2)} fret and ${(across / 0.0105).toFixed(2)} string at most`, ok: X.length > 12 && frets.size > 4 && along < one / 3 && across < 0.0105 / 2 });
+      checks.push(fingertip(seen["computer both"]));
       return checks;
     },
   },

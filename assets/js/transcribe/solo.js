@@ -1,6 +1,8 @@
 // A solo as notes: reads a MIDI file, keeps one line, splits it into phrases, and says which notes are due. Pure code.
 // A note is { t, len, midi, vel }: seconds, seconds, note number, 1 to 127.
 
+import { TOP_FRET } from "./hands.js?v=20261225w";
+
 const LEAD = 0.5; // silence before the first note
 const TAIL = 2; // the last note rings out
 const LOW = 40, HIGH = 79; // low E to the 15th fret of the high E string
@@ -142,16 +144,20 @@ export function soloTrack(tracks) {
 }
 
 // Brings the notes into the range of the neck: the whole line by octaves when that is enough, else also single notes.
+// A line that is written as a tab stays where it is, and only the notes off the neck move: an octave for all would lose every place.
 export function onNeck(notes) {
   const out = (by) => notes.filter((n) => n.midi + by < LOW || n.midi + by > HIGH).length;
-  const by = [0, -12, 12, -24, 24, -36, 36].reduce((best, k) => (out(k) < out(best) ? k : best), 0);
+  const tab = notes.filter((n) => n.s != null).length > notes.length / 2;
+  const by = tab ? 0 : [0, -12, 12, -24, 24, -36, 36].reduce((best, k) => (out(k) < out(best) ? k : best), 0);
   let moved = 0;
   const fit = notes.map((n) => {
     let midi = n.midi + by;
     while (midi < LOW) midi += 12;
     while (midi > HIGH) midi -= 12;
     if (midi !== n.midi + by) moved++;
-    return { ...n, midi };
+    if (midi === n.midi) return { ...n };
+    const { s, f, ...rest } = n; // a note that moves leaves its place in the tab behind
+    return { ...rest, midi };
   });
   return { notes: fit, by, moved };
 }
@@ -178,21 +184,25 @@ export function idOf(notes) {
 }
 
 // Reads the solo in a MIDI file. `track` picks a track; without it the page chooses.
-export function readSolo(bytes, track = null) {
-  const { tracks, bars, beats } = readMidi(bytes);
-  const picked = tracks[track] && !tracks[track].drums ? track : soloTrack(tracks);
+export const readSolo = (bytes, track = null) => soloFrom(readMidi(bytes), track);
+
+// The solo in what readMidi or readTab gives. A note keeps the string and fret that a tab wrote for it, as `s` and `f`.
+export function soloFrom({ tracks, bars, beats, grid = false }, track = null) {
+  const picked = tracks[track] && !tracks[track].drums && tracks[track].notes.length ? track : soloTrack(tracks);
   if (picked < 0) throw new Error("There are no notes in this file.");
   const raw = tracks[picked].notes, tops = oneLine(raw);
   const line = tops.length < raw.length * 0.92 ? topLine(raw) : tops; // chords all the way: a piano, or a guitar that plays both
   const fit = onNeck(line), last = line[line.length - 1];
-  // A long silence before the first note goes away.
-  const by = line[0].t > LEAD * 2 ? LEAD - line[0].t : 0, dur = last.t + last.len + by + TAIL;
-  const notes = fit.notes.map(({ t, len, midi, vel }) => ({ t: t + by, len, midi, vel }));
+  // A long silence before the first note goes away. A tab starts at the bar line before its first note, so the band has its beat 1.
+  const from = grid ? bars.findLast((t) => t <= line[0].t + 1e-6) ?? line[0].t : line[0].t;
+  const by = grid || from > LEAD * 2 ? LEAD - from : 0, dur = last.t + last.len + by + TAIL;
+  // A place above the last fret of the page's neck is not kept.
+  const notes = fit.notes.map(({ t, len, midi, vel, s, f }) => ({ t: t + by, len, midi, vel, ...(s != null && f <= TOP_FRET ? { s, f } : {}) }));
   return {
     id: idOf(raw), span: last.t - line[0].t, notes, dur, beats, shift: by, phrases: phrases(notes),
-    bars: onGrid(raw) ? bars.map((t) => t + by).filter((t) => t >= -1e-6 && t < dur).map((t) => Math.max(0, t)) : [],
-    tracks: tracks.map((k, i) => ({ i, name: k.name || `Track ${i + 1}`, count: k.notes.length, drums: k.drums })).filter((k) => !k.drums), track: picked,
-    left: raw.length - line.length, octaves: fit.by / 12, moved: fit.moved,
+    bars: grid || onGrid(raw) ? bars.map((t) => t + by).filter((t) => t >= -1e-6 && t < dur).map((t) => Math.max(0, t)) : [],
+    tracks: tracks.map((k, i) => ({ i, name: k.name || `Track ${i + 1}`, count: k.notes.length, drums: k.drums })).filter((k) => !k.drums && k.count), track: picked,
+    left: raw.length - line.length, octaves: fit.by / 12, moved: fit.moved, written: notes.filter((n) => n.s != null).length,
   };
 }
 

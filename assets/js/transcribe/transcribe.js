@@ -1,17 +1,18 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225u";
-import { buildPeaks, columns } from "./peaks.js?v=20261225u";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225u";
-import { createEngine } from "./engine.js?v=20261225u";
-import { createYouTube } from "./youtube.js?v=20261225u";
-import { createTimeline } from "./timeline.js?v=20261225u";
-import { isMidi, readSolo } from "./solo.js?v=20261225u";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225u";
-import { createSoloView } from "./soloview.js?v=20261225u";
-import * as B from "./band.js?v=20261225u";
-import { isZip, chartFrom } from "./collection.js?v=20261225u";
-import { createCollections } from "./collectionview.js?v=20261225u";
-import * as store from "./store.js?v=20261225u";
+import * as C from "./core.js?v=20261225w";
+import { buildPeaks, columns } from "./peaks.js?v=20261225w";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225w";
+import { createEngine } from "./engine.js?v=20261225w";
+import { createYouTube } from "./youtube.js?v=20261225w";
+import { createTimeline } from "./timeline.js?v=20261225w";
+import { isMidi, readMidi, soloFrom } from "./solo.js?v=20261225w";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20261225w";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225w";
+import { createSoloView } from "./soloview.js?v=20261225w";
+import * as B from "./band.js?v=20261225w";
+import { isZip, chartFrom } from "./collection.js?v=20261225w";
+import { createCollections } from "./collectionview.js?v=20261225w";
+import * as store from "./store.js?v=20261225w";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -156,6 +157,7 @@ function renderSolo() {
   if (solo && solo.left) say.push(`The file has chords. The page plays the melody and leaves out ${solo.left} note${solo.left > 1 ? "s" : ""}.`);
   if (solo && solo.octaves) say.push(`The line is ${Math.abs(solo.octaves)} octave${Math.abs(solo.octaves) > 1 ? "s" : ""} ${solo.octaves > 0 ? "higher" : "lower"} than in the file, to fit the guitar.`);
   if (solo && solo.moved) say.push(`${solo.moved} note${solo.moved > 1 ? "s are" : " is"} moved by an octave to fit the neck.`);
+  if (solo && solo.tab) say.push(solo.written === solo.notes.length ? "String and fret are the ones written in the file." : solo.written ? `String and fret are the ones written in the file, but the page placed ${solo.notes.length - solo.written} note${solo.notes.length - solo.written > 1 ? "s" : ""} itself.` : "The file gives no string and fret that fit this guitar, so the page chose them.");
   $("soloInfo").textContent = say.join(" "); $("soloInfo").hidden = !say.length;
 }
 
@@ -164,7 +166,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225u").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225w").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -176,7 +178,10 @@ function renderBand() {
   if (!solo) return;
   const pick = $("feel"); pick.textContent = "";
   if (chart) for (const f of B.feelsFor(chart.beats)) pick.append(new Option(f.name, f.id));
-  $("bandInfo").textContent = chart?.laid
+  $("bandInfo").textContent = chart?.own
+    ? `${[chart.title, chart.player].filter(Boolean).join(", ")}. The band plays the chords that are written in the file. Turn the solo down to play it yourself.`
+    : solo.tab ? "This file names no chords, so there is no band."
+    : chart?.laid
     ? `${chart.title}, ${chart.player}. The band plays the usual changes of the tune, which may differ from what the trio played. The page worked out the key and the place in the form from the notes. Bar lines: Jazz Trio Database (MIT).`
     : meta.grid ? "The page has the bar lines of this solo, but no changes that surely fit it, so there is no band."
     : chart ? `${chart.title}, ${chart.player}. The band follows the time of the player on the record. Turn the solo down to play it yourself. Chords and bar lines: Weimar Jazz Database (ODbL).`
@@ -341,16 +346,18 @@ function adopt(p, m, saved, defaults, notes = null, found = null, lines = []) {
 async function openFile(file, id, grid) {
   if (!engine) return status("This browser cannot run the audio engine (no AudioWorklet).", true);
   pause(); status(`Reading ${file.name} ...`);
-  if (isZip(new Uint8Array(await file.slice(0, 32).arrayBuffer()))) { status(); return collections.add(file); }
+  // Guitar Pro 7 and packed MusicXML are zip files too, so the tab is asked first.
+  const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer()), tab = tabKind(head, file.name);
+  if (!tab && isZip(head)) { status(); return collections.add(file); }
   const bytes = await file.arrayBuffer(), sid = id || store.fileId(file), saved = await store.get(sid);
   const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile), grid: grid ?? saved?.grid ?? null };
-  if (isMidi(new Uint8Array(bytes))) {
-    try { await openSolo(new Uint8Array(bytes), about, saved && saved.state); }
+  if (tab || isMidi(new Uint8Array(bytes))) {
+    try { await openSolo(tab ? await tabFile(new Uint8Array(bytes)) : readMidi(new Uint8Array(bytes)), new Uint8Array(bytes), about, saved && saved.state); }
     catch (e) { return status(e.message, true); }
   } else {
     let buf;
     try { buf = await engine.decode(bytes); }
-    catch { return status("This browser cannot read that file. Try MP3, WAV, M4A, FLAC, MP4 or MIDI.", true); }
+    catch { return status("This browser cannot read that file. Try MP3, WAV, M4A, FLAC, MP4, MIDI, Guitar Pro or MusicXML.", true); }
     channels = await engine.load(buf); peaks = buildPeaks(channels);
     adopt(engine, about, saved && saved.state, {});
   }
@@ -358,20 +365,30 @@ async function openFile(file, id, grid) {
   if (!meta.hasFile) { meta.hasFile = await store.putFile(sid, file); if (!meta.hasFile) status("Opened. The browser has no room to keep this file, so pick it again next time. Your loops are kept."); }
   save(); setTimeout(recent, 600);
 }
-// A MIDI file: the page plays the notes on a guitar and shows them. The phrases become the saved loops of a new session.
-async function openSolo(bytes, about, state) {
-  const read = readSolo(bytes, state ? state.track : null), [made, found] = await Promise.all([createNotesPlayer(engine, read), findChart(read, bytes, about.grid)]);
+// A Guitar Pro or MusicXML file. The reader is large, so it loads with the first such file.
+let reader = null;
+async function tabFile(bytes) {
+  status("Loading the tab reader ...");
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20261225w"); await reader; }
+  catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
+  return readTab(await reader, bytes);
+}
+// A solo as notes, from a MIDI file or a tab: the page plays the notes on a guitar and shows them. The phrases become the saved loops of a new session.
+// `raw` is what readMidi or readTab gives. A tab brings its own bar lines, and its chords for the band.
+async function openSolo(raw, bytes, about, state) {
+  const read = { ...soloFrom(raw, state ? state.track : null), tab: !!raw.measures };
+  const [made, found] = await Promise.all([createNotesPlayer(engine, read), read.tab ? chartOfTab(raw, read) : findChart(read, bytes, about.grid)]);
   const known = found ? found.bars.map((b) => b.t) : about.grid?.lines.map((t) => t + read.shift);
   const lines = known ? known.filter((t) => t >= 0 && t < read.dur) : read.bars;
-  channels = made.channels; peaks = buildPeaks(channels); soloBytes = bytes;
+  channels = made.channels; peaks = buildPeaks(channels); soloRaw = raw; soloBytes = bytes;
   adopt(made.player, about, state, { loops: read.phrases, track: read.track }, read.notes, found, lines);
 }
-let soloBytes = null;
+let soloRaw = null, soloBytes = null;
 // Another track of the same file: its own phrases and fingering. Speed and the rest stay.
 async function setTrack(i) {
   pause(); status("Changing the track ...");
   const { loops, locks, a, b, ...rest } = S;
-  try { await openSolo(soloBytes, meta, { ...rest, track: i, loops: readSolo(soloBytes, i).phrases }); status(""); save(); }
+  try { await openSolo(soloRaw, soloBytes, meta, { ...rest, track: i, loops: soloFrom(soloRaw, i).phrases }); status(""); save(); }
   catch (e) { status(e.message, true); renderSolo(); }
 }
 async function openYT(text) {
