@@ -1,12 +1,12 @@
 // The section "On the guitar": the scrolling tab, the choice of another string for a note, and the 3D hands, which load only when they show.
-import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20261225m";
+import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20261225n";
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 const TOP = 40, ROW = 25, HEIGHT = 214;
 
 /**
- * `get()` gives { t, rate, playing, loop, bars, cam }. `on` hears seek(t) and locks(locks).
+ * `get()` gives { t, rate, playing, loop, bars, chords, cam }. `on` hears seek(t) and locks(locks).
  * Gives { set, show, camera, draw }.
  */
 export function createSoloView(get, on) {
@@ -42,7 +42,16 @@ export function createSoloView(get, on) {
     x.strokeStyle = "#8a8a86"; x.lineWidth = 1;
     for (let k = 0; k < 6; k++) { x.beginPath(); x.moveTo(0, TOP + k * ROW + 0.5); x.lineTo(w, TOP + k * ROW + 0.5); x.stroke(); }
     x.textBaseline = "middle"; x.textAlign = "left"; x.font = "11px Space Mono, monospace"; x.fillStyle = "#5a5a55";
-    s.bars.forEach((t, i) => { const p = xOf(t) + left - 12; if (p < -30 || p > w) return; x.fillRect(p, TOP, 1.5, 5 * ROW + 1); x.fillText(String(i + 1), p + 2, 14); });
+    s.bars.forEach((t, i) => { const p = xOf(t) + left - 12; if (p < -30 || p > w) return; x.fillRect(p, TOP, 1.5, 5 * ROW + 1); x.fillText(String(i + 1), p + 2, 10); });
+    // The chords, between the bar numbers and the strings. Where two would run into each other, the later one waits for its bar to come round.
+    x.font = "700 13px Space Mono, monospace";
+    let free = -Infinity;
+    s.chords.forEach((c, i) => {
+      const p = xOf(c.t) + left - 10, sounds = c.t <= s.t && !(s.chords[i + 1]?.t <= s.t);
+      if (!c.name || p < -90 || p > w || p < free) return;
+      x.fillStyle = sounds ? "#b3200c" : "#111"; x.fillText(c.name, p, 24);
+      free = p + x.measureText(c.name).width + 6;
+    });
     const cur = current(s.t);
     x.textAlign = "center";
     way.forEach((g, i) => {
@@ -84,8 +93,8 @@ export function createSoloView(get, on) {
     say("Loading the guitar and the hands ...");
     try {
       const [{ createGuitarView }, models] = await Promise.all([
-        import("./guitarview.js?v=20261225m"),
-        fetch("assets/transcribe/hands.json?v=20261225m").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
+        import("./guitarview.js?v=20261225n"),
+        fetch("assets/transcribe/hands.json?v=20261225n").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
       ]);
       view = createGuitarView($("guitar"), models);
       view.set(notes, way); key = "";
