@@ -275,37 +275,54 @@ const STYLES = {
     ],
     band: swingBand,
   },
-  // Funk: sixteenths, a bass riff and two chords.
+  // Jazz with Indian music, in the spirit of the Mahavishnu Orchestra. One drone and the notes of the raga Ahir Bhairav
+  // (C Db E F G A Bb). A bar has 16 fast notes, counted 5 + 5 + 6. At the end a phrase comes three times and lands on C (a tihai).
   fusion: {
-    bpm: 100, lead: ["fmpiano", 0.5], chords: "Cm7 F7 | Cm7 F7 | Cm7 F7 | Cm7 F7 | Cm7 F7 | Cm7 F7 | Cm7 F7 | Cm7 F7",
+    bpm: 112, lead: ["clavisynth", 0.5], drive: true, chords: "C7 | C7 | C7 | C7 | C7 | C7 | C7 | C7", cells: [["drone on C", 32]],
     solo: [
-      ["double", "C5! - Eb5 F5 [G5* Bb5* C6* Bb5*] G5 -"],
-      ["fourths", "G5! - D5* G5!* C6* - F5 G5"],
-      ["double", "A5! - C6 A5! [G5* F5* Eb5* C5*] D5 Eb5"],
-      ["space", "G5! - - - _ _ [Eb5 F5 G5 Bb5]"],
-      ["bluenote", "F5! F5! Eb5 F5! - - F#5* F5"],
-      ["outside", "[Eb5 F5 G5 Bb5] [E5* F#5* G#5* B5*] - - _ _"],
-      ["double", "[C6* Bb5* G5* F5*] [Eb5* F5* G5* F5*] D5! - Bb4 -"],
+      ["", "C5! - - Db5* [E5* Db5* C5! Bb4*] C5! -", "The raga"],
+      ["", "G5! - - A5* [Bb5* A5* G5! F5*] G5! -", "The raga"],
+      ["double", "[A5! Bb5* A5! G5*] [F5* G5* A5! Bb5*] C6* - A5! -"],
+      ["double", "G5! - - - [G5! F5* E5* Db5*] [E5* F5* G5! A5*]"],
+      ["three", "[F5! G5* A5* G5*] [E5* F5! G5* A5*] [Bb5* G5* F5! A5*] [C6* Bb5* A5* G5*]", "Count 5, 5, 6"],
+      ["three", "[E5! F5* G5* F5*] [Db5* E5! F5* G5*] [A5* F5* E5! G5*] [Bb5* A5* G5* F5*]", "Count 5, 5, 6"],
+      ["space", "[F5* E5* Db5* Bb4*] [C5* - F5* E5*] [Db5* Bb4* C5* -] [F5* E5* Db5* Bb4*]", "Three times, then land"],
       ["", "C5! - - - - - _ _"],
     ],
-    band: (list) => [
-      ...range(8).flatMap((bar) => [[0, 36, 0.9], [1.5, 36, 0.4], [2.5, 39, 0.4], [3, 40, 0.8], [4, 41, 0.9], [5.5, 41, 0.4], [6.5, 34, 0.4], [7, 35, 0.8]].map(([at, midi, len]) => ({ at: bar * 8 + at, midi, len, raw: true, sound: "growlybass", gain: 0.6 }))),
-      ...stabs(list, [[1, 3, 6]], { sound: "clavisynth", gain: 0.28, len: 0.4 }),
-      ...drums(8, [["swirly/hat-1-1.mp3", 0.22, range(16).map((i) => i / 2)], ["swirly/kick-2-1.mp3", 0.55, [0, 1.5, 4, 5.5]], ["swirly/snare-2-1.mp3", 0.46, [2, 6]], ["swirly/ghost-0-1.mp3", 0.33, [3.5, 4.5]]]),
-    ],
+    band: () => {
+      const all = (bars, slots, make) => bars.flatMap((bar) => slots.map((s) => ({ raw: true, ...make(s), at: bar * 8 + (Array.isArray(s) ? s[0] : s) })));
+      const riff = all([0, 1, 2, 3, 4, 5], [[0, 36], [1.5, 43], [2.5, 36], [4, 46], [5, 36], [6.5, 37], [7.5, 34]], ([, midi]) => ({ midi, len: 0.9, sound: "growlybass", gain: 0.72 }));
+      // In bar 7 the whole band waits and lands with the phrase.
+      const lands = [2, 5].map((slot) => ({ at: 48 + slot, midi: 36, len: 0.9, raw: true, sound: "growlybass", gain: 0.8 }));
+      const hit = (file, gain) => () => ({ sound: `swirly/${file}.mp3`, gain });
+      const groove = [0, 1, 2, 3, 4, 5];
+      return [
+        ...riff, ...lands, { at: 56, midi: 36, len: 6, sound: "growlybass", gain: 0.8 },
+        // The drone: long strings, and a harp that plucks G C C C like a tanpura.
+        ...range(4).flatMap((i) => [48, 55].map((midi) => ({ at: i * 16, midi, len: 16, sound: "strings", gain: 0.24 }))),
+        ...range(32).map((b) => ({ at: b * 2, midi: [55, 60, 60, 48][b % 4], len: 4, sound: "harp", gain: 0.2 })),
+        ...all(groove, range(16).map((i) => i / 2), hit("hat-1-1", 0.34)), ...all(groove, [0, 2.5, 5], hit("kick-2-1", 1)),
+        ...all(groove, [1.5, 4, 6.5], hit("snare-2-1", 0.75)), ...all(groove, [3.5, 7.5], hit("ghost-0-1", 0.58)),
+        ...all([6], [2, 5], hit("kick-2-1", 1.1)), ...all([6], [2, 5], hit("snare-2-1", 0.85)),
+        ...all([7], [0], hit("kick-2-1", 1.1)), ...all([0, 7], [0], hit("crash-0-1", 0.68)),
+        ...all([7], [4, 4.5, 5], hit("tom1-1-1", 0.85)), ...all([7], [5.5, 6], hit("tom2-1-1", 0.85)), ...all([7], [6.5, 7, 7.5], hit("tom3-1-1", 0.85)),
+      ];
+    },
   },
 };
 export const STYLE_IDS = Object.keys(STYLES);
 /** The trick of each bar of a style. */
 export const tricksOfStyle = (id) => STYLES[id].solo.map(([trick]) => trick);
+/** The words over a bar, where the name of the trick is not enough. */
+export const labelsOfStyle = (id) => STYLES[id].solo.map(([, , label]) => label);
 /** The solo and the chords of a style as text. */
 export const textOfStyle = (id) => ({ line: STYLES[id].solo.map(([, notes]) => notes).join(" | "), chords: STYLES[id].chords });
 export function makeStyle(id) {
-  const { bpm, lead: [sound, gain], chords, cells, band } = STYLES[id];
+  const { bpm, lead: [sound, gain], drive = false, chords, cells, band } = STYLES[id];
   const list = readChords(chords);
   return {
     beats: 32, bpm,
     chords: cells ?? list.map((c) => [c.symbol, c.beats, c.pc === 0 && ["C6", "Cmaj7"].includes(c.symbol)]),
-    events: [...makeLead(textOfStyle(id).line, sound, gain), ...band(list)],
+    events: [...makeLead(textOfStyle(id).line, sound, gain).map((e) => ({ ...e, drive })), ...band(list)],
   };
 }
