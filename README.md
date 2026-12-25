@@ -9,6 +9,19 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `post.html?slug=...`: a single note
 - `about.html`
 - `metronome.html`, `transcribe.html`: practice tools
+- `solos.html`: recorded solos on the top 100 standards, with links to free transcriptions
+
+## Solos
+
+`solos.html` lists what players recorded on the JazzStandards.com top 100: player, instrument, year, record, key, tempo. Search by tune or player, or pick an instrument. Each solo links to its score, and most to a MIDI file and a page with the sound and the changes. A tune on the changes of a standard (Ko-Ko on Cherokee) stands under that standard. 52 of the 100 tunes have a solo, and 2 more have one on their changes only.
+
+**The site holds no notes.** The scores are on other sites, because the tunes and the solos may still be in copyright. The page only has facts and links.
+
+Most solos (102) come from the [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/) (The Jazzomat Research Project, ODbL). To build the list again, download `wjazzd.db` from there and run `python3 tools/build-solos.py wjazzd.db`. The other links (38) are in `tools/solos-more.txt`, written by hand; add a line there for a new one. The list is `assets/js/solos/data.js`, and it is under the ODbL too.
+
+Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links to other sites, about half were opened; the rest are as the index page of their site gives them.
+
+`solos.html#top-body-and-soul` opens one tune, and `metronome.html?tune=top-body-and-soul` loads it for the band.
 
 ## Transcribe
 
@@ -232,6 +245,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
 | Transcribe: loop, silence, saved loops, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
+| Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |
 

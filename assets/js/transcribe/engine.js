@@ -1,6 +1,6 @@
 // The audio engine for files on the transcribe page. Signalsmith Stretch slows the audio and shifts its pitch and loops it with no gap;
 // after it come the channel mix (stereo, one side, mono, centre removed), a band filter and the volume.
-import SignalsmithStretch from "../vendor/signalsmith-stretch/SignalsmithStretch.mjs?v=20261225a";
+import SignalsmithStretch from "../vendor/signalsmith-stretch/SignalsmithStretch.mjs?v=20261225b";
 
 // Gains from [L to L, L to R, R to L, R to R] for each channel mode.
 export const MIXES = {

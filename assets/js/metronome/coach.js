@@ -7,7 +7,7 @@
 // A measurement is never turned into a mark out of ten. Placing downbeats late is a choice, not an error;
 // the coach says where you sit, how steady that is, and what the records and teachers say about it.
 
-import { formPosition } from "./position.js?v=20261225a";
+import { formPosition } from "./position.js?v=20261225b";
 
 export const SOURCES = {
   ashley: {
