@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { humanErrors, findTicks, findBeat, secondsAt, meanSd, HUMAN } from "../tools/player/person.mjs";
-import { between, strikes, hits, ringing, bassNote, barLength, chordOf } from "../tools/player/ear.mjs";
+import { between, gapsIn, strikes, hits, ringing, bassNote, barLength, chordOf } from "../tools/player/ear.mjs";
 import { unzip, readWav, readMidi } from "../tools/player/files.mjs";
 import { encodeWav } from "../assets/js/metronome/wav.js";
 import { makeZip } from "../assets/js/metronome/zip.js";
@@ -70,6 +70,13 @@ test("ear: hits are found where they are, and the bar by its length", () => {
   found.forEach((t, i) => assert.ok(Math.abs(t - at[i]) < rate * 0.004));
   assert.equal(barLength(strikes(x, rate, at), 10), 7);
   assert.ok(strikes(between(x, rate, 20, 50), rate, at).every((v) => v < 0.02));
+});
+
+test("ear: a gap in the sound is found, a note that dies away is not one", () => {
+  const wave = Float32Array.from({ length: 48000 }, (_, i) => 0.3 * Math.sin(i / 20) * Math.max(0, 1 - i / 40000));
+  assert.deepEqual(gapsIn(wave), []);
+  wave.fill(0, 9990, 10500);
+  assert.deepEqual(gapsIn(wave), [9990]);
 });
 
 test("files: a zip, a WAV and a MIDI file are read back", () => {

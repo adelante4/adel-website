@@ -1,5 +1,5 @@
 // Lays the changes of a tune under a solo: finds the key and where in the form each bar is, from the notes and the bar lines. Pure code.
-import { parseChord, chordPitchClasses, transposeChord } from "../metronome/chords.js?v=20261225u";
+import { parseChord, chordPitchClasses, transposeChord } from "../metronome/chords.js?v=20261225x";
 
 const JUMP = 3; // what it costs to leave the order of the form, in bars that fit well
 const SURE = 0.02; // how much better the form must fit than the same chords in reverse order
