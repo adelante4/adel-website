@@ -58,12 +58,13 @@ export const TUNES = [
     {"player": "Jackie McLean", "instrument": "as", "record": "Art Blakey: Hard Bop", "kind": "score", "url": "https://scooby-sax.com/McLean%20Stella%20By%20Starlight%20C.pdf"},
     {"player": "Phil Woods", "instrument": "as", "kind": "score", "url": "https://scooby-sax.com/stella.pdf"},
     {"player": "George Benson", "instrument": "g", "kind": "email", "url": "https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive"},
+    {"player": "Miles Davis", "instrument": "tp", "musescore": "https://musescore.com/user/92187481/scores/25338706"},
   ] },
   { rank: 11, id: "top-autumn-leaves", name: "Autumn Leaves (Les Feuilles Mortes)", mine: "my-autumn-leaves", solos: [
     {"player": "Cannonball Adderley", "instrument": "as", "year": 1958, "record": "Somethin' Else", "kind": "score", "url": "https://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Cannonball_solo.pdf"},
     {"player": "Bill Evans", "instrument": "p", "kind": "score", "url": "http://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Bill_Evans_solo.pdf"},
     {"player": "Gene Ammons", "instrument": "ts", "record": "Boss Tenors", "kind": "score", "url": "https://scooby-sax.com/AutumnLeavesGeneAmmonsC.pdf"},
-    {"player": "Chet Baker", "instrument": "tp", "kind": "page", "url": "https://www.tommytritone.com/transcriptions.html"},
+    {"player": "Chet Baker", "instrument": "tp", "kind": "page", "url": "https://www.tommytritone.com/transcriptions.html", "musescore": "https://musescore.com/user/82505395/scores/30526757"},
   ] },
   { rank: 12, id: "top-star-dust", name: "Star Dust", solos: [
     {"player": "Art Pepper", "instrument": "as", "year": 1979, "record": "Art Pepper, The Compelete Galaxy Recordings, CD 3", "key": "Eb major", "bpm": 61, "choruses": 2, "weimar": 5, "file": "ArtPepper_Stardust-1_FINAL"},
@@ -245,6 +246,7 @@ export const TUNES = [
   ] },
   { rank: 71, id: "top-all-of-me", name: "All of Me", mine: "my-all-of-me", solos: [
     {"player": "Lester Young", "instrument": "ts", "year": 1941, "record": "with Billie Holiday", "kind": "page", "url": "https://saxteacheruk.com/transcriptions/lester-young-transcription-all-of-me.html"},
+    {"player": "Johnny Hodges", "instrument": "as", "musescore": "https://musescore.com/user/27482008/scores/8036496"},
   ] },
   { rank: 72, id: "top-more-than-you-know", name: "More Than You Know", solos: [
   ] },
@@ -343,14 +345,16 @@ export const TUNES = [
   ] },
   { id: "my-blue-monk", name: "Blue Monk", mine: "my-blue-monk", solos: [
     {"player": "Dexter Gordon", "instrument": "ts", "kind": "score", "url": "https://www.tommytritone.com/uploads/5/5/9/9/55990041/blue_monk.pdf"},
+    {"player": "Charlie Rouse", "instrument": "ts", "musescore": "https://musescore.com/user/47291105/scores/8098350"},
   ] },
   { id: "my-manha", name: "Manhã de Carnaval (Black Orpheus)", mine: "my-manha", solos: [
     {"player": "Jim Hall", "instrument": "g", "year": 1963, "record": "Paul Desmond: Take Ten", "kind": "video", "url": "https://youtu.be/9Q_wlCpFutk"},
-    {"player": "Paul Desmond", "instrument": "as", "year": 1963, "record": "Take Ten", "kind": "video", "url": "https://youtu.be/f6wQFdfO5dk"},
+    {"player": "Paul Desmond", "instrument": "as", "year": 1963, "record": "Take Ten", "kind": "video", "url": "https://youtu.be/f6wQFdfO5dk", "musescore": "https://musescore.com/user/79422325/scores/13459573"},
   ] },
   { id: "my-wave", name: "Wave", mine: "my-wave", solos: [
     {"player": "Ed Bickert", "instrument": "g", "year": 1974, "record": "Pure Desmond", "kind": "video", "url": "https://youtu.be/vTZ73Alqw-s"},
     {"player": "Oscar Peterson", "instrument": "p", "record": "The Will to Swing", "kind": "video", "url": "https://youtu.be/HVTFy5ytvqM"},
+    {"player": "Oscar Peterson", "instrument": "p", "musescore": "https://musescore.com/user/852736/scores/2557751"},
   ] },
   { id: "my-so-what", name: "So What", mine: "my-so-what", solos: [
     {"player": "Cannonball Adderley", "instrument": "as", "year": 1959, "record": "Kind Of Blue", "key": "D dorian", "bpm": 142, "choruses": 2, "weimar": 48, "file": "CannonballAdderley_SoWhat_FINAL"},
@@ -364,7 +368,7 @@ export const TUNES = [
     {"player": "George Coleman", "instrument": "ts", "year": 1965, "record": "Maiden Voyage", "bpm": 125, "choruses": 1, "weimar": 171, "file": "GeorgeColeman_MaidenVoyage_FINAL"},
   ] },
   { id: "my-days-of-wine", name: "Days of Wine and Roses", mine: "my-days-of-wine", solos: [
-    {"player": "Wes Montgomery", "instrument": "g", "year": 1963, "record": "Boss Guitar", "kind": "video", "url": "https://youtu.be/qPkbQ-KUgBA"},
+    {"player": "Wes Montgomery", "instrument": "g", "year": 1963, "record": "Boss Guitar", "kind": "video", "url": "https://youtu.be/qPkbQ-KUgBA", "musescore": "https://musescore.com/user/4367091/scores/27635146"},
   ] },
   { id: "my-anthropology", name: "Anthropology", mine: "my-igr", solos: [
     {"player": "Dizzy Gillespie", "instrument": "tp", "year": 1946, "record": "Jazz Gallery, Dizzy Gillespie, CD 2", "key": "Bb major", "bpm": 246, "choruses": 1, "weimar": 133, "file": "DizzyGillespie_Anthropology_FINAL"},

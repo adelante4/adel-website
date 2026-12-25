@@ -22,6 +22,10 @@ test("each of My standards has a solo on the tune itself", () => {
   for (const name of list) assert.ok(mine.find((t) => t.name.startsWith(name))?.solos.some((s) => !s.tune), name);
 });
 
+test("each of My standards has a solo with a MIDI file", () => {
+  for (const t of find(TUNES, { mine: true })) assert.ok(t.solos.some((s) => links(s, t.name).some((l) => l.text.includes("MIDI"))), t.name);
+});
+
 test("every chart in My standards leads to its tune, and every tune to a chart the band has", () => {
   const plain = (s) => s.toLowerCase().replace(/^a /, "").replace(/[^a-z ]/g, "");
   for (const p of MY_STANDARDS) assert.equal(plain(linked(TUNES, p.id).name).slice(0, 4), plain(p.name).slice(0, 4));
@@ -39,7 +43,7 @@ test("every solo has a player, a known instrument and working facts", () => {
 });
 
 test("no solo is listed twice", () => {
-  const keys = all.map((s) => s.weimar ?? `${s.on} ${s.player} ${s.url}`);
+  const keys = all.map((s) => s.weimar ?? `${s.on} ${s.player} ${s.url ?? s.musescore}`);
   assert.equal(new Set(keys).size, keys.length);
 });
 

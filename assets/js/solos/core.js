@@ -59,5 +59,8 @@ export function links(s, tuneName) {
     ];
   }
   const text = { score: "Score", video: "Video of the transcription", page: "Page with the score", email: "Page with the score (may ask for your email)" }[s.kind];
-  return [{ text, href: s.url }, record];
+  const own = s.url ? [{ text, href: s.url }] : [];
+  // MuseScore has the MIDI file under Download. For tunes in copyright that can take a paid plan.
+  if (s.musescore) own.push({ text: "Score and MIDI on MuseScore (may need a paid plan)", href: s.musescore });
+  return [...own, record];
 }

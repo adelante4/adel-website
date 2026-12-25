@@ -97,7 +97,17 @@ def main(db):
             continue
         tune, player, instrument, year, record, kind, url = [x.strip() for x in line.split("|")]
         solo = {"player": player, "instrument": instrument, "year": int(year) if year else None, "record": record, "kind": kind, "url": url.replace(" ", "%20")}
-        solos[names.index(tune)].append({k: v for k, v in solo.items() if v not in ("", None)})
+        solo = {k: v for k, v in solo.items() if v not in ("", None)}
+        # A MuseScore link joins the row of the same solo, when there is one.
+        if kind == "musescore":
+            del solo["kind"]
+            solo["musescore"] = solo.pop("url")
+            facts = ("player", "year", "record")
+            same = next((s for s in solos[names.index(tune)] if "url" in s and all(s.get(k) == solo.get(k) for k in facts)), None)
+            if same:
+                same["musescore"] = solo["musescore"]
+                continue
+        solos[names.index(tune)].append(solo)
 
     # By year, and the ones without a year last.
     for s in solos:

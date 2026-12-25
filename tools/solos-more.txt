@@ -1,6 +1,7 @@
 # Free solo transcriptions on other sites, by hand. One per line:
 # tune in top100.txt or in MORE (build-solos.py) | player | instrument | year or nothing | record | what the link opens | address
 # "score" is the PDF, "page" a page with the score, "video" a video of the transcription (as youtu.be, so that it is not taken for a cache tag).
+# "musescore" is a score on MuseScore that has a MIDI file too.
 # "email" as the kind means that the site asks for an email address before it gives the PDF.
 Autumn Leaves (Les Feuilles Mortes) | Cannonball Adderley | as | 1958 | Somethin' Else | score | https://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Cannonball_solo.pdf
 Autumn Leaves (Les Feuilles Mortes) | Bill Evans | p | | | score | http://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Bill_Evans_solo.pdf
@@ -48,3 +49,10 @@ Manhã de Carnaval (Black Orpheus) | Paul Desmond | as | 1963 | Take Ten | video
 Wave | Ed Bickert | g | 1974 | Pure Desmond | video | https://youtu.be/vTZ73Alqw-s
 Wave | Oscar Peterson | p | | The Will to Swing | video | https://youtu.be/HVTFy5ytvqM
 Days of Wine and Roses | Wes Montgomery | g | 1963 | Boss Guitar | video | https://youtu.be/qPkbQ-KUgBA
+Stella By Starlight | Miles Davis | tp | | | musescore | https://musescore.com/user/92187481/scores/25338706
+Autumn Leaves (Les Feuilles Mortes) | Chet Baker | tp | | | musescore | https://musescore.com/user/82505395/scores/30526757
+All of Me | Johnny Hodges | as | | | musescore | https://musescore.com/user/27482008/scores/8036496
+Blue Monk | Charlie Rouse | ts | | | musescore | https://musescore.com/user/47291105/scores/8098350
+Manhã de Carnaval (Black Orpheus) | Paul Desmond | as | 1963 | Take Ten | musescore | https://musescore.com/user/79422325/scores/13459573
+Wave | Oscar Peterson | p | | | musescore | https://musescore.com/user/852736/scores/2557751
+Days of Wine and Roses | Wes Montgomery | g | 1963 | Boss Guitar | musescore | https://musescore.com/user/4367091/scores/27635146

@@ -741,12 +741,14 @@ export const pageScenes = {
       await page.getByLabel("My standards only").check();
       const mine = await names();
       checks.push(same("My standards only", "15 tunes, none missing", `${mine.length} tunes, ${wanted.filter((w) => !mine.some((n) => n.startsWith(w))).join(", ") || "none"} missing`));
-      const empty = [];
+      const empty = [], noMidi = [];
       for (const box of await page.locator(".tune").all()) {
         await box.locator("summary").click();
         if (!(await box.locator(".solo a").count())) empty.push(await box.locator(".name").innerText());
+        if (!(await box.locator(".solo a", { hasText: "MIDI" }).count())) noMidi.push(await box.locator(".name").innerText());
       }
       checks.push(none("My standards without a link to a solo", empty));
+      checks.push(none("My standards without a solo that has a MIDI file", noMidi));
       // Wes Montgomery recorded Days of Wine and Roses in April 1963, for Boss Guitar.
       const wes = await page.locator(".solo", { hasText: "Wes Montgomery" }).innerText();
       checks.push(same("Wes Montgomery, the year, record and link", "yes", /1963/.test(wes) && /Boss Guitar/.test(wes) && /Video of the transcription/.test(wes) ? "yes" : wes));
