@@ -53,7 +53,9 @@ export function fingering(notes, locks = {}) {
   way.forEach((g, i) => {
     const next = way[i + 1];
     g.off = Math.min(g.on + Math.max(notes[i].len, 0.06), next ? next.on : Infinity);
-    if (next && next.k === g.k && (next.f !== g.f || next.s !== g.s)) g.off = Math.min(g.off, Math.max(g.on + 0.5 * (next.on - g.on), next.on - 0.11));
+    // The same finger elsewhere, or a hand that moves two frets or more: the note ends early to make way.
+    const again = next && next.k === g.k && (next.f !== g.f || next.s !== g.s), leap = next && g.k && Math.abs(next.p - g.p) > 1;
+    if (again || leap) g.off = Math.min(g.off, Math.max(g.on + 0.5 * (next.on - g.on), next.on - (leap ? 0.17 : 0.11)));
   });
   // A finger stays down while higher fingers play the same string.
   way.forEach((g, i) => {
@@ -93,20 +95,22 @@ export function motion(way) {
   }
   return {
     on,
-    /** Each fingertip as [x, y, how far down 0 to 1, sounding]. */
+    /** Each fingertip as [x, y, how far down 0 to 1, sounding, idle share 0 to 1, how firmly it holds the hand in place 0 to 1]. An idle finger is over its own fret and the string of the hand. */
     tips(t, rate) {
       const [p, y] = handAt(t, rate);
       const o = byFinger.map((list, k) => {
         const rx = pressAt(p + k), ry = y * gapAt(rx) - 0.002, i = upper(starts[k], t) - 1, last = list[i], next = list[i + 1];
-        let wa = 0, wb = 0, A = [rx, ry], B = A, sounding = false, held = 0;
-        if (last) { const x = pressAt(last.f); A = [x, stringAt(last.s, x)]; sounding = t < last.off; held = t < last.hold ? 1 : 0; wa = held || 1 - ease((t - last.hold) / (0.17 * rate)); }
+        let wa = 0, wb = 0, A = [rx, ry], B = A, sounding = false, held = 0, pin = 0;
+        if (last) { const x = pressAt(last.f); A = [x, stringAt(last.s, x)]; sounding = t < last.off; held = t < last.hold ? 1 : 0; pin = held || 1 - ease((t - last.hold) / (0.07 * rate)); wa = held || 1 - ease((t - last.hold) / (0.17 * rate)); }
         if (next) { const x = pressAt(next.f), w = clamp(next.on - (last ? last.hold : 0), 0.033 * rate, 0.18 * rate); B = [x, stringAt(next.s, x)]; wb = held ? 0 : ease((t - next.on + w) / w); }
         if (wa + wb > 1) wa = 1 - wb;
         const z = 1 - wa - wb, down = Math.max(held, wb > 0.6 ? ease((wb - 0.6) / 0.4) : 0, wa > 0.5 && !held ? ease((wa - 0.5) / 0.5) : 0);
-        return [A[0] * wa + B[0] * wb + rx * z, A[1] * wa + B[1] * wb + ry * z, down, sounding];
+        return [A[0] * wa + B[0] * wb + rx * z, A[1] * wa + B[1] * wb + ry * z, down, sounding, z, Math.max(pin, wb > 0.5 ? ease((wb - 0.5) / 0.5) : 0)];
       });
       return { p, y, o };
     },
+    /** Where across the strings an idle finger (0 to 3) is. */
+    over(t, rate, k) { const [p, y] = handAt(t, rate); return y * gapAt(pressAt(p + k)) - 0.002; },
     /** The pick as [y, how close to the strings 0 to 1]. */
     pick(t, rate) {
       const i = upper(on, t), a = i ? i - 1 : 0, b = Math.min(i, way.length - 1), Y = (j) => stringAt(way[j].s, 0.15), s = 0.0045;

@@ -1,7 +1,8 @@
 // The guitar and the two hands in 3D: a carved archtop, built from curves in code, and two hand models that follow the fingering. Needs WebGL.
 // Lengths are in metres from the bridge. It draws one picture when asked; soloview.js decides when.
-import * as T from "../vendor/three/three.module.min.js?v=20261225e";
-import { SCALE, TOP_FRET, clamp, ease, upper, fretAt, pressAt, gapAt, stringAt, motion } from "./hands.js?v=20261225e";
+import * as T from "../vendor/three/three.module.min.js?v=20261225k";
+import { SCALE, TOP_FRET, clamp, ease, upper, fretAt, pressAt, gapAt, stringAt } from "./hands.js?v=20261225k";
+import { back, joints, createPoser } from "./handpose.js?v=20261225k";
 
 /** `models` is hands.json. Gives { set, size, draw, forget }. */
 export function createGuitarView(canvas, models) {
@@ -878,6 +879,10 @@ varying vec4 vCr;varying vec3 vB;
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fold(float d,float w,float g){d+=(ns(vB*.9)-.5)*.8;return exp(-d*d/(w*w))*(.5+.5*cos(6.283*d/g));}
+float cord(vec2 a,vec2 b,vec2 p){vec2 d=b-a;float t=dot(p-a,d)/dot(d,d);vec2 q=p-a-d*clamp(t,0.,1.);return exp(-dot(q,q)/5.)*smoothstep(-.1,.35,t)*smoothstep(1.25,.8,t);}
+float dome(vec2 a,vec2 p){vec2 d=p-a;return exp(-dot(d,d)/42.);}
+float hill(){vec2 p=vB.yz;if(p.x<-60.)return 0.;vec2 w=vec2(50.,8.),i=vec2(-33.,-15.),m=vec2(-36.,7.),r=vec2(-29.,26.),l=vec2(-18.,43.);
+return smoothstep(.45,.95,vCr.w)*(.38*(cord(w,i,p)+cord(w,m,p)+cord(w,r,p)+cord(w,l,p))+1.3*(dome(i,p)+dome(m,p)+dome(r,p)+dome(l,p)));}
 float crease(){float b=smoothstep(.1,.75,vCr.w),p=smoothstep(.2,.8,-vCr.w);return b*(fold(vCr.x,3.6,1.9)+.6*fold(vCr.y,2.,1.3))+p*(1.1*exp(-vCr.x*vCr.x/.5)+.9*exp(-vCr.y*vCr.y/.4));}`,
       )
       .replace(
@@ -890,12 +895,10 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{float hh=-.15*crease()+.022*ns(vB*2.6)+.022*ns(vB*1.1);vec3 sp=-vViewPosition*1000.,sx=dFdx(sp),sy=dFdy(sp),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}`,
+{float hh=hill()-.15*crease()+.022*ns(vB*2.6)+.022*ns(vB*1.1);vec3 sp=-vViewPosition*1000.,sx=dFdx(sp),sy=dFdy(sp),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}`,
       );
   };
   const nailM = new T.MeshPhysicalMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.28, clearcoat: 0.5, clearcoatRoughness: 0.25, side: 2 });
-  const FN = ["index", "middle", "ring", "pinky"];
-  const back = (b) => V(0, 1, 0).applyQuaternion(b.bq);
   function detail(g, names, J) {
     const P = g.attributes.position,
       N = g.attributes.normal,
@@ -913,7 +916,7 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
       p.fromBufferAttribute(P, i);
       n.fromBufferAttribute(N, i);
       if (!J[f + "-distal"]) {
-        o.set([-99, -99, 99, 0], i * 4);
+        o.set([-99, -99, 99, n.dot(back(J["middle-metacarpal"]))], i * 4);
         continue;
       }
       const M = J[f + (th ? "-proximal" : "-intermediate")],
@@ -1014,23 +1017,17 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
       ["skinWeight", "w", 4, Float32Array],
     ])
       g.setAttribute(n, new T.BufferAttribute(dec(d[a], A), z));
-    g.setIndex(new T.BufferAttribute(dec(d.i, Uint16Array), 1));
+    // The model ends just past the wrist. Its closed end goes; the forearm starts there.
+    const P = g.attributes.position,
+      all = dec(d.i, Uint16Array),
+      kept = [];
+    for (let i = 0; i < all.length; i += 3) if (Math.min(P.getY(all[i]), P.getY(all[i + 1]), P.getY(all[i + 2])) < 0.063) kept.push(all[i], all[i + 1], all[i + 2]);
+    g.setIndex(kept);
     const ib = dec(d.ib, Float32Array),
-      J = {},
+      J = joints(d, () => new T.Bone()),
       root = new T.Object3D(),
-      bones = d.bones.map(([n, p, r], i) => {
-        const b = new T.Bone(),
-          m = new T.Matrix4().fromArray(ib, i * 16).invert();
-        b.bp = new T.Vector3();
-        b.bq = new T.Quaternion();
-        m.decompose(b.bp, b.bq, V(1, 1, 1));
-        b.position.copy(b.bp);
-        b.quaternion.copy(b.bq);
-        root.add(b);
-        J[n] = b;
-        return b;
-      });
-    const inv = bones.map((b, i) => new T.Matrix4().fromArray(ib, i * 16)),
+      bones = d.bones.map(([n]) => (root.add(J[n]), J[n])),
+      inv = bones.map((b, i) => new T.Matrix4().fromArray(ib, i * 16)),
       m = new T.SkinnedMesh(g, skin);
     detail(
       g,
@@ -1042,113 +1039,99 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
     scene.add(root, m);
     m.bind(new T.Skeleton(bones, inv), new T.Matrix4());
     nails(g, J);
+    J.skin = g;
     return J;
   }
 
-  const frame = (d, s) => {
-    const z = s.clone().addScaledVector(d, -s.dot(d)).normalize();
-    return new T.Matrix4().makeBasis(d, z, d.clone().cross(z));
-  };
-  const AX = V(0, 0, 1);
-  // turn joint j so its bone direction a>b (bind) points along dir, with hinge axis side
-  const aim = (j, a, b, pos, dir, side) => {
-    const r = frame(dir, side).multiply(frame(b.bp.clone().sub(a.bp).normalize(), AX).transpose());
-    const Q = new T.Quaternion().setFromRotationMatrix(r);
-    j.position.copy(pos);
-    j.quaternion.copy(Q).multiply(j.bq);
-  };
-  const palm = (J, Q, at, pv) => {
-    const w = (p) => p.clone().sub(pv).applyQuaternion(Q).add(at);
-    for (const n in J)
-      if (/wrist|metacarpal/.test(n)) {
-        J[n].position.copy(w(J[n].bp));
-        J[n].quaternion.copy(Q).multiply(J[n].bq);
-      }
-    return w;
-  };
-  // two-bone reach with a bend direction
-  const reach = (a, t, l1, l2, pole) => {
-    const d = t.clone().sub(a),
-      n = clamp(d.length(), Math.abs(l1 - l2) + 0.002, (l1 + l2) * 0.998);
-    d.normalize();
-    const c = (l1 * l1 + n * n - l2 * l2) / (2 * l1 * n),
-      h = l1 * Math.sqrt(Math.max(0, 1 - c * c));
-    const pn = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
-    return [
-      a
-        .clone()
-        .addScaledVector(d, l1 * c)
-        .addScaledVector(pn, h),
-      a.clone().addScaledVector(d, n),
-    ];
-  };
-  // a finger bends in one plane: middle and end joints curl together, the base joint aims and may spread a little
-  const chord = (l, a, c) => {
-    const x = l[0] + l[1] * Math.cos(a) + l[2] * Math.cos(a * (1 + c)),
-      y = l[1] * Math.sin(a) + l[2] * Math.sin(a * (1 + c));
-    return [Math.hypot(x, y), Math.atan2(y, x)];
-  };
-  const bend = (A, t, l, N, side) => {
-    const u = t.clone().sub(A),
-      n = u.length();
-    u.normalize();
-    const b = N.clone().addScaledVector(u, -N.dot(u)).normalize();
-    let best = null;
-    for (const c of [0.18, 0.3, 0.42, 0.55, 0.68]) {
-      let lo = 0.06,
-        hi = 1.95;
-      for (let i = 0; i < 18; i++) {
-        const m = (lo + hi) / 2;
-        chord(l, m, c)[0] > n ? (lo = m) : (hi = m);
-      }
-      const a = (lo + hi) / 2,
-        h = chord(l, a, c)[1],
-        dir = (g) => u.clone().multiplyScalar(Math.cos(g)).addScaledVector(b, Math.sin(g)),
-        d = [dir(h), dir(h - a), dir(h - a * (1 + c))],
-        k = Math.abs(-d[2].z - 0.86) + 0.25 * Math.abs(c - 0.5);
-      if (!best || k < best.k) best = { k, d };
-    }
-    const s = b.clone().cross(u);
-    if (s.dot(side) < 0) s.negate();
-    return { d: best.d, s };
-  };
-  const setFinger = (J, f, A, d, s, l) => {
-    const a = J[f + "-proximal"],
-      b = J[f + "-intermediate"],
-      c = J[f + "-distal"],
-      t = J[f + "-tip"];
-    aim(a, a, b, A, d[0], s);
-    const B = A.clone().addScaledVector(d[0], l[0]);
-    aim(b, b, c, B, d[1], s);
-    const C2 = B.clone().addScaledVector(d[1], l[1]);
-    aim(c, c, t, C2, d[2], s);
-    t.position.copy(C2).addScaledVector(d[2], c.bp.distanceTo(t.bp));
-    t.quaternion.copy(c.quaternion);
-    return C2.clone().addScaledVector(d[2], l[2]);
-  };
-  const PAD = 0.0052; // the pad that touches the string sits a little past the tip joint
   const Lh = hand("left"),
     Rh = hand("right");
   const basis = (X, Y, Z) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
-  const LB = basis(V(0, 0, -1), V(0, -1, 0), V(-1, 0, 0)),
-    LP = V(-0.031, -0.03, 0.014);
+  // How far the skin of a hand model is from (cx, cz) all the way round, at height y. In mm.
+  function outline(g, y, cx, cz, around) {
+    const P = g.attributes.position,
+      X = g.index,
+      hits = [];
+    for (let i = 0; i < X.count; i++) {
+      const a = X.getX(i),
+        b = X.getX(i % 3 === 2 ? i - 2 : i + 1),
+        u = (y / 1000 - P.getY(a)) / (P.getY(b) - P.getY(a));
+      if (!(u >= 0 && u <= 1)) continue;
+      const x = (P.getX(a) + (P.getX(b) - P.getX(a)) * u) * 1000 - cx,
+        z = (P.getZ(a) + (P.getZ(b) - P.getZ(a)) * u) * 1000 - cz;
+      hits.push([(Math.atan2(z, x) + 2 * Math.PI) % (2 * Math.PI), Math.hypot(x, z)]);
+    }
+    hits.sort((a, b) => a[0] - b[0]);
+    return Array.from({ length: around }, (_, n) => {
+      const g0 = (n / around) * 2 * Math.PI,
+        j = hits.findIndex((h) => h[0] >= g0),
+        b = hits[j < 0 ? 0 : j],
+        a = hits.at((j < 0 ? 0 : j) - 1),
+        full = 2 * Math.PI,
+        span = (b[0] - a[0] + full) % full || 1,
+        u = ((g0 - a[0] + full) % full) / span;
+      return a[1] + (b[1] - a[1]) * clamp(u, 0, 1);
+    });
+  }
   const cloth = M("#e9e2d2", 0.9),
-    sleeve = () => {
-      const o = add(new T.CylinderGeometry(0.034, 0.052, 1, 28, 1, false), cloth),
-        c = add(new T.TorusGeometry(0.0335, 0.0045, 12, 32), cloth);
-      return (a, b) => {
-        const d = b.clone().sub(a),
-          l = d.length();
-        d.normalize();
-        o.position.copy(a).addScaledVector(d, l / 2);
-        o.quaternion.setFromUnitVectors(V(0, -1, 0), d);
-        o.scale.set(1, l, 1);
-        c.position.copy(a);
+    // The bare forearm grows out of the wrist of the hand model and bends there; the sleeve follows it.
+    sleeve = (J, skinned) => {
+      const around = 48,
+        along = [54, 57, 60, 62, 65, 69, 74, 80, 87, 97, 112, 140],
+        pos = [],
+        sw = [],
+        idx = [],
+        cx = J.wrist.bp.x * 1000,
+        cz = 9.6,
+        soft = (x) => x * x * (3 - 2 * x),
+        rim = [58, 62].map((y) => outline(skinned, y, cx, cz, around));
+      along.forEach((y, i) => {
+        const bent = soft(clamp((y - 56) / 26, 0, 1)),
+          round = soft(clamp((y - 62) / 34, 0, 1)),
+          grow = 0.3 - 1.3 * clamp((62 - y) / 6, 0, 1) + 0.03 * Math.max(0, y - 74);
+        for (let n = 0; n <= around; n++) {
+          const g = (n / around) * 2 * Math.PI,
+            oval = 1 / Math.hypot(Math.cos(g) / 18, Math.sin(g) / 25),
+            r = rim[y < 60 ? 0 : 1][n % around] * (1 - round) + oval * round + grow;
+          pos.push((cx + r * Math.cos(g)) / 1000, y / 1000, (cz + r * Math.sin(g)) / 1000);
+          sw.push(1 - bent, bent, 0, 0);
+          if (i && n) {
+            const q = i * (around + 1) + n,
+              r = q - around - 1;
+            idx.push(r - 1, q - 1, r, r, q - 1, q);
+          }
+        }
+      });
+      const g = new T.BufferGeometry(),
+        n = pos.length / 3;
+      g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute("skinIndex", new T.Uint16BufferAttribute(Array.from({ length: n * 4 }, (_, i) => (i % 4 === 1 ? 1 : 0)), 4));
+      g.setAttribute("skinWeight", new T.Float32BufferAttribute(sw, 4));
+      g.setAttribute("cr", new T.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => [-99, -99, 99, 0][i % 4]), 4));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const bones = [new T.Bone(), new T.Bone()],
+        rest = new T.Matrix4().makeTranslation(-J.wrist.bp.x, -J.wrist.bp.y, -J.wrist.bp.z),
+        arm = new T.SkinnedMesh(g, skin);
+      arm.frustumCulled = false;
+      arm.castShadow = arm.receiveShadow = true;
+      scene.add(arm, ...bones);
+      arm.bind(new T.Skeleton(bones, [rest, rest.clone()]), new T.Matrix4());
+      const o = add(new T.CylinderGeometry(0.0335, 0.062, 0.6, 40, 1, true), cloth),
+        c = add(new T.TorusGeometry(0.033, 0.0035, 12, 40), cloth);
+      return (wrist, d, Q) => {
+        const q = new T.Quaternion().setFromUnitVectors(V(0, -1, 0), d);
+        bones[0].position.copy(wrist);
+        bones[0].quaternion.copy(Q);
+        bones[1].position.copy(wrist);
+        bones[1].quaternion.setFromUnitVectors(V(0, 1, 0).applyQuaternion(Q), d).multiply(Q);
+        o.position.copy(wrist).addScaledVector(d, 0.345);
+        c.position.copy(wrist).addScaledVector(d, 0.045);
+        o.quaternion.copy(q);
         c.quaternion.setFromUnitVectors(V(0, 0, 1), d);
       };
     };
-  const ls = sleeve(),
-    rs = sleeve();
+  const ls = sleeve(Lh, Lh.skin),
+    rs = sleeve(Rh, Rh.skin);
   // picking hand: fixed grip, then moved as one piece
   const pick = add(
     new T.ExtrudeGeometry(
@@ -1163,204 +1146,30 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
       })(),
       { depth: 0.0008, bevelEnabled: false },
     ),
-    M("#ff3b1f", 0.35),
+    M("#ff3b1f", 0.35, 0, { emissive: "#7a1408" }),
   );
-  const curl = (J, w, Q, f, angs, pal) => {
-    const a = J[f + "-proximal"],
-      b = J[f + "-intermediate"],
-      c = J[f + "-distal"],
-      t = J[f + "-tip"];
-    let p = w(a.bp),
-      ang = 0;
-    const side = AX.clone().applyQuaternion(Q);
-    [
-      [a, b],
-      [b, c],
-      [c, t],
-    ].forEach(([u, v], i) => {
-      ang += (angs[i] * Math.PI) / 180;
-      const d0 = v.bp.clone().sub(u.bp),
-        l = d0.length();
-      d0.normalize();
-      const d = d0
-        .clone()
-        .applyAxisAngle(AX, pal * ang)
-        .applyQuaternion(Q);
-      aim(u, u, v, p, d, side);
-      p = p.clone().addScaledVector(d, l);
-      if (i === 2) {
-        t.position.copy(p);
-        t.quaternion.copy(u.quaternion);
-      }
-    });
-    return p;
-  };
-  // three-joint thumb: bends toward pole, nail side faces nail
-  const thumb = (J, w, Q, T0, pole, nail, base) => {
-    const m = J["thumb-metacarpal"],
-      a = J["thumb-proximal"],
-      b = J["thumb-distal"],
-      t = J["thumb-tip"],
-      C0 = w(m.bp),
-      l = [m.bp.distanceTo(a.bp), a.bp.distanceTo(b.bp), b.bp.distanceTo(t.bp) + PAD],
-      u = T0.clone().sub(C0),
-      n = Math.min(u.length(), 0.99 * (l[0] + l[1] + l[2]));
-    u.normalize();
-    const pb = pole.clone().addScaledVector(u, -pole.dot(u)).normalize();
-    let lo = 0.02,
-      hi = 1.5;
-    for (let i = 0; i < 18; i++) {
-      const x = (lo + hi) / 2;
-      chord(l, x, 0.6)[0] > n ? (lo = x) : (hi = x);
-    }
-    const h = chord(l, lo, 0.6)[1],
-      dir = (g) => u.clone().multiplyScalar(Math.cos(g)).addScaledVector(pb, Math.sin(g)),
-      d = [dir(h), dir(h - lo), dir(h - lo * 1.6)];
-    const F = (d1, up) => {
-        const z = up.clone().addScaledVector(d1, -up.dot(d1)).normalize();
-        return new T.Matrix4().makeBasis(d1, z, d1.clone().cross(z));
-      },
-      place = (j, x, y2, pos, dr) => {
-        const bd = y2.bp.clone().sub(x.bp).normalize();
-        j.position.copy(pos);
-        j.quaternion.setFromRotationMatrix(F(dr, nail).multiply(F(bd, back(j)).transpose())).multiply(j.bq);
-      };
-    const A = C0.clone().addScaledVector(d[0], l[0]),
-      B = A.clone().addScaledVector(d[1], l[1]);
-    m.position.copy(C0);
-    m.quaternion.setFromUnitVectors(a.bp.clone().sub(m.bp).normalize().applyQuaternion(Q), d[0]).multiply(Q).multiply(m.bq);
-    place(a, a, b, A, d[1]);
-    place(b, b, t, B, d[2]);
-    t.position.copy(B).addScaledVector(d[2], b.bp.distanceTo(t.bp));
-    t.quaternion.copy(b.quaternion);
-  };
   let follow = null,
-    PALM = null,
-    way = null,
+    poser = null,
     G = [],
     ON = [],
     NOTES = [];
-  const LEN = FN.map((f) => {
-    const a = Lh[f + "-proximal"].bp,
-      b = Lh[f + "-intermediate"].bp,
-      c = Lh[f + "-distal"].bp,
-      t = Lh[f + "-tip"].bp;
-    return [a.distanceTo(b), b.distanceTo(c), c.distanceTo(t) + PAD];
-  });
-  // fretting hand at time t: palm turn, palm place and a goal for each fingertip
-  const pose = (t, path, sway, tm = 0) => {
-    const { p, y, o } = way.tips(t, speed),
-      cx = (pressAt(p) + pressAt(p + 3)) / 2,
-      hy = y * 0.0085;
-    const Q = new T.Quaternion()
-        .setFromAxisAngle(V(0, 0, 1), -0.09 + 0.012 * Math.sin(tm * 1.7) * sway)
-        .multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.36 - y * 0.045))
-        .multiply(LB),
-      N = V(-1, 0, 0).applyQuaternion(Q),
-      side = AX.clone().applyQuaternion(Q);
-    // idle fingers float over the strings, each a little differently, and dip with a busy neighbour
-    const goal = o.map(([X, Y, dn], k) => {
-      const nb = Math.max(k ? o[k - 1][2] : 0, k < 3 ? o[k + 1][2] : 0),
-        up = 1 - dn;
-      return V(X, Y - 0.0008 - up * 0.003, 0.0068 + up * (0.0125 + [0.001, 0, 0.0015, 0.005][k] - 0.0045 * nb + 0.0008 * Math.sin(tm * 2.1 + k * 1.9) * sway));
-    });
-    let at;
-    if (!path) at = V(cx + 0.001, -0.05 + hy * (y > 0 ? 0.95 : 0.62), 0.0125);
-    else {
-      const i = clamp(upper(ON, t) - 1, 0, ON.length - 1);
-      at = path[i].clone();
-      if (i + 1 < ON.length && t > ON[i]) {
-        const g = ON[i + 1] - ON[i],
-          w = Math.min(0.36 * speed, g * 0.96);
-        at.lerp(path[i + 1], ease((t - ON[i + 1] + w + 0.004) / w));
-      }
-      at.y += 0.0006 * Math.sin(tm * 2.3) * sway;
-    }
-    // follow fingers that would otherwise overreach, sideways or outward
-    const root = (k) => Lh[FN[k] + "-proximal"].bp.clone().sub(LP).applyQuaternion(Q).add(at);
-    for (let it = 0; it < (path ? 2 : 4); it++) {
-      const lean = V(0, 0, 0);
-      FN.forEach((f, k) => {
-        const dn = path ? o[k][2] ** 3 : o[k][2];
-        if (!dn) return;
-        const D = goal[k].clone().sub(root(k)),
-          l = LEN[k],
-          miss = D.length() - 0.97 * (l[0] + l[1] + l[2]);
-        if (miss > 0) lean.addScaledVector(D.clone().normalize(), miss * dn);
-        if (path) return;
-        const sp = Math.abs(D.x) - 0.0125,
-          cl = 0.031 - D.length();
-        if (sp > 0) lean.x += Math.sign(D.x) * sp * dn;
-        if (cl > 0) lean.y -= cl * dn;
-      });
-      at.add(lean);
-    }
-    return { o, Q, N, side, at, goal, cx };
-  };
-  let speed = 1;
   function draw({ t: q, rate, playing, cam, az, el }) {
-    if (!way) return;
-    speed = rate;
-    if (!PALM) PALM = ON.map((t) => pose(t + 0.003, null, 0).at); // where the palm wants to be for each note
-    const tm = playing ? performance.now() / 1000 : 0,
-      sway = playing ? 1 : 0,
-      { o, Q, N, side, at, goal, cx } = pose(q, PALM, sway, tm);
-    const w = palm(Lh, Q, at, LP);
-    FN.forEach((f, k) => {
-      const A = w(Lh[f + "-proximal"].bp),
-        r = bend(A, goal[k], LEN[k], N, side);
-      setFinger(Lh, f, A, r.d, r.s, LEN[k]);
-      num[k].visible = !!o[k][3];
-      num[k].position.set(o[k][0], o[k][1] + 0.0165, 0.014);
+    if (!poser) return;
+    const life = playing ? performance.now() / 1000 : 0,
+      { tips, wrist, Q, center: cx } = poser.fret(q, rate, life);
+    tips.forEach(({ at, sounding }, k) => {
+      num[k].visible = !!sounding;
+      num[k].position.set(at.x, at.y + 0.013, 0.014);
     });
-    // thumb: pad rests on the back of the neck, opposite the first two fingers
-    thumb(Lh, w, Q, V(at.x + 0.006, Math.min(-0.013, at.y + 0.026), -0.0315), V(0.45, -0.25, -1), V(0.45, -0.25, -1), 1);
-    const wl = w(Lh.wrist.bp),
-      dn = wl.clone().sub(at).normalize();
-    ls(wl.clone().addScaledVector(dn, -0.004), V(at.x + 0.1, -0.42, -0.05));
-    // picking hand
-    const [py, pd] = way.pick(q, speed),
-      th = -0.42,
-      f = V(Math.cos(th), Math.sin(th), -0.3).normalize(),
-      z = V(0, 0, 1).addScaledVector(f, -f.z).normalize(),
-      RQ = new T.Quaternion().setFromAxisAngle(f, 0.8).multiply(basis(z, f.clone().negate(), z.clone().cross(f.clone().negate())));
-    const RP = V(0.03, -0.03, 0.014),
-      tgt = V(0.15, py, 0.0002 + (1 - pd) * 0.006);
-    let off = V(0, 0, 0);
-    for (let it = 0; it < 2; it++) {
-      const at = V(0.075, 0.046, 0.052).add(off);
-      const rw = palm(Rh, RQ, at, RP);
-      const ti = curl(Rh, rw, RQ, "index", [34, 66, 34], -1);
-      curl(Rh, rw, RQ, "middle", [48, 62, 40], -1);
-      curl(Rh, rw, RQ, "ring", [56, 60, 40], -1);
-      curl(Rh, rw, RQ, "pinky", [60, 55, 38], -1);
-      const id = Rh["index-distal"].position.clone().lerp(ti, 0.35),
-        tn = V(0, 0, -1).applyQuaternion(RQ),
-        tt = id.clone().addScaledVector(tn, 0.0132).addScaledVector(f, 0.004);
-      thumb(Rh, rw, RQ, tt, tn, tn);
-      const grip = id.clone().lerp(tt, 0.5),
-        dir = V(0.12, -0.3, -1).normalize(),
-        tip = grip.clone().addScaledVector(dir, 0.021);
-      if (!it) {
-        off = tgt.clone().sub(tip);
-        continue;
-      }
-      const up = dir.clone().negate(),
-        nx = V(0.25, 1, 0)
-          .addScaledVector(up, -up.dot(V(0.25, 1, 0)))
-          .normalize();
-      pick.position.copy(tip);
-      pick.quaternion.copy(basis(up.clone().cross(nx), up, nx));
-      const wr = rw(Rh.wrist.bp),
-        bk = f.clone().negate();
-      rs(
-        wr.clone().addScaledVector(bk, -0.002),
-        wr
-          .clone()
-          .addScaledVector(bk, 0.12)
-          .add(V(-0.2, 0.13, 0.0)),
-      );
-    }
+    ls(wrist, V(0.08, -0.74, -0.62).normalize(), Q);
+    const p = poser.pick(q, rate, life),
+      up = p.dir.clone().negate(),
+      nx = V(0.35, 1, 0)
+        .addScaledVector(up, -up.dot(V(0.35, 1, 0)))
+        .normalize();
+    pick.position.copy(p.tip);
+    pick.quaternion.copy(basis(up.clone().cross(nx), up, nx));
+    rs(p.wrist, p.arm, p.Q);
     // sounding string
     const i = upper(ON, q) - 1,
       g = G[i],
@@ -1372,7 +1181,7 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
         b = V(X, stringAt(g.s, X), 0.0009);
       lay(lit[0], a, b, sr(g.s) * 1.5);
       lay(lit[1], a, b, 1);
-      const am = 0.0022 * Math.exp((-(q - g.on) * 1.8) / speed) + 0.0004;
+      const am = 0.0022 * Math.exp((-(q - g.on) * 1.8) / rate) + 0.0004;
       lit[1].scale.x = am;
       lit[1].scale.z = 0.0004;
       lit[1].quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
@@ -1395,8 +1204,8 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
       C = V(0, 0, fit(0.3, 0.17));
     } else {
       follow = follow == null || !playing ? cx : follow + (cx - follow) * 0.08;
-      A = V(follow, -0.034, 0.012);
-      C = V(0, 0.8, 0.62).normalize().multiplyScalar(fit(0.26, 0.17));
+      A = V(follow, -0.022, 0.012);
+      C = V(0, 0.8, 0.62).normalize().multiplyScalar(fit(0.24, 0.15));
       U = V(0, -0.62, 0.8);
     }
     const rt = U.clone().cross(C).normalize();
@@ -1411,9 +1220,8 @@ diffuseColor.rgb*=1.-.24*crease();diffuseColor.rgb*=.94+.12*ns(vB*.22);`,
     set(notes, fingers) {
       NOTES = notes;
       G = fingers;
-      way = fingers.length ? motion(fingers) : null;
-      ON = way ? way.on : [];
-      PALM = null;
+      poser = fingers.length ? createPoser(Lh, Rh, fingers) : null;
+      ON = poser ? poser.on : [];
       follow = null;
     },
     size(w, h, sharp) {

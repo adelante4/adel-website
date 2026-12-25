@@ -18,7 +18,7 @@
 // Notes next to each other are not independent: everybody's timing wanders, and a note is late when the one before
 // it was. Drummers who play to a click move by about 14 ms this way. So a habit (a lean, a slide, a drift, an early
 // beat) must come back phrase after phrase or bar after bar. Those are the things that are counted, not the notes.
-import { barPlays } from "./overlay.js?v=20261225e";
+import { barPlays } from "./overlay.js?v=20261225k";
 
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const median = (a) => {

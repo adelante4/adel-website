@@ -6,12 +6,12 @@
 //
 // A smooth tempo change (retempo) moves the anchor to the first beat not yet handed out,
 // so the beat that was already queued keeps its time and the next one follows at the new tempo.
-import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20261225e";
-import { generateEvents } from "./pattern.js?v=20261225e";
-import { ladderMap } from "./overlay.js?v=20261225e";
-import { generateHarmony } from "./comping.js?v=20261225e";
-import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20261225e";
-import { generateBass } from "./bassline.js?v=20261225e";
+import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20261225k";
+import { generateEvents } from "./pattern.js?v=20261225k";
+import { ladderMap } from "./overlay.js?v=20261225k";
+import { generateHarmony } from "./comping.js?v=20261225k";
+import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20261225k";
+import { generateBass } from "./bassline.js?v=20261225k";
 
 /**
  * What the transport pulled, made ready to play: one list in which every event names its layer
