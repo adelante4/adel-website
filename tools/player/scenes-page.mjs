@@ -665,6 +665,33 @@ export const pageScenes = {
       return checks;
     },
   },
+  newpost: {
+    says: "Opens the metronome, which saves the site on the device, and the Notes page. Then a new post comes out.",
+    options: { guitar: "made" },
+    async run(p, { site }) {
+      const { page } = p;
+      const title = "A post from tomorrow";
+      const seen = async () => {
+        await page.goto(`${site.url}/notes.html`);
+        await page.waitForLoadState("networkidle");
+        return (await page.locator("body").textContent()).includes(title);
+      };
+      await page.click("#more-offline summary");
+      await page.waitForFunction(() => /app is saved/i.test(document.querySelector("#offline-status").textContent), null, { timeout: 20000 });
+      const before = await seen();
+      site.change("/assets/js/posts.js", (text) => text.replace("export const posts = [", `export const posts = [\n  { slug: "tomorrow", title: "${title}", date: "-" },`));
+      const after = await seen();
+      await page.goto(`${site.url}/post.html?slug=tomorrow`);
+      await page.waitForLoadState("networkidle");
+      const heading = await page.textContent("#title");
+      p.errors.splice(0, p.errors.length, ...p.errors.filter((e) => !/404 for \/posts\/tomorrow/.test(e)));
+      return [
+        { what: "Notes before the new post", meant: "it is not there", said: before ? "there" : "not there", ok: !before },
+        { what: "Notes after the new post", meant: "it is there at once", said: after ? "there" : "not there", ok: after },
+        { what: "The page of the new post", meant: title, said: heading, ok: heading === title },
+      ];
+    },
+  },
   pages: {
     says: "Every page of the site, on a computer and in a window as small as a phone's: it opens, its links work, nothing sticks out.",
     options: { guitar: "made", path: "/index.html" },

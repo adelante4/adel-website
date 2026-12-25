@@ -1,4 +1,6 @@
-import { posts } from "./posts.js";
+// The address has no version, so the service worker always asks for the newest list. "?list" skips the copies
+// that older workers keep for good under the plain name.
+import { posts } from "./posts.js?list";
 
 const PER_VINYL = 3;
 const RADII = [340, 262, 184];
