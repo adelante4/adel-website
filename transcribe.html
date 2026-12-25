@@ -7,8 +7,8 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward, check a note, mark sections and keep notes. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225a">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225a">
+<link rel="stylesheet" href="assets/css/site.css?v=20261225b">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20261225b">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -23,8 +23,8 @@
 
     <section class="chip src" aria-label="Recording">
       <div class="row">
-        <label class="btn go filebtn">Open a recording<input type="file" id="file" accept="audio/*,video/*"></label>
-        <span class="meta">or drop a file anywhere</span>
+        <label class="btn go filebtn">Open a recording<input type="file" id="file" accept="audio/*,video/*,.mid,.midi,audio/midi,audio/x-midi"></label>
+        <span class="meta">or a MIDI file of a solo, or drop a file anywhere</span>
         <input id="ytUrl" type="url" placeholder="or paste a YouTube link" aria-label="YouTube link">
         <button class="btn" id="ytLoad" type="button">Load video</button>
       </div>
@@ -53,6 +53,28 @@
         <span id="heard" class="num"></span>
       </div>
       <p class="hint">Click a key to hear the note and check your guess. The note hint lights the keys that sound at the playhead. It is a hint, so trust your ear first.</p>
+    </section>
+
+    <section class="chip" id="solo" aria-labelledby="h-solo" hidden>
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-solo" style="margin:0">On the guitar</h2>
+        <div class="row">
+          <label id="trackBox" hidden>Track <select id="track"></select></label>
+          <button class="btn sm" id="hands" type="button" aria-pressed="false">Show the hands</button>
+        </div>
+      </div>
+      <p class="hint" id="soloInfo" hidden></p>
+      <div id="stage3d" hidden>
+        <canvas id="guitar" role="img" aria-label="Two hands play the solo on a guitar. Drag to turn the view."></canvas>
+        <p id="handsWait" role="status"></p>
+      </div>
+      <div class="row" id="cams" role="group" aria-label="Camera" hidden>
+        <button class="btn sm" data-cam="both" type="button">Both hands</button><button class="btn sm" data-cam="hand" type="button">Fretting</button><button class="btn sm" data-cam="pick" type="button">Picking</button><button class="btn sm" data-cam="eyes" type="button">Player's view</button>
+      </div>
+      <canvas id="tab" role="img" aria-label="The solo as guitar tab. Drag to move through it. Tap a note to choose where it is played."></canvas>
+      <p class="num" id="soloNow"></p>
+      <div id="spots" class="row" role="group" aria-label="Where to play this note"></div>
+      <p class="hint">Under each note: its name and the finger that plays it, 1 to 4. Tap a note to play it on another string, and the fingers around it follow. The fingering is worked out by the page to keep the hand still. No guitarist has checked it.</p>
     </section>
 
     <section class="chip" aria-labelledby="h-loops">
@@ -109,7 +131,7 @@
 
       <section class="chip" aria-labelledby="h-hear">
         <h2 id="h-hear">Hear</h2>
-        <div class="files-only">
+        <div class="files-only sound-only">
           <div class="row" role="group" aria-label="Channels">
             <button class="btn sm" data-mode="stereo" type="button">Stereo</button><button class="btn sm" data-mode="left" type="button">Left</button><button class="btn sm" data-mode="right" type="button">Right</button><button class="btn sm" data-mode="mono" type="button">Mono</button><button class="btn sm" data-mode="side" type="button">Centre out</button>
           </div>
@@ -195,6 +217,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225a"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20261225b"></script>
 </body>
 </html>

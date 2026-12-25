@@ -25,7 +25,7 @@ Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links 
 
 ## Transcribe
 
-`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link), then:
+`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a MIDI file of a solo), then:
 
 - **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. The loop can snap to bar lines and marks.
 - **Saved loops**: `S` keeps the loop you have, with a name. Saved loops show as strips on the waveform and in a list, in the order of the recording. Click one to go to it, or press `N` and `P` for the next and the previous one and `1` to `9` for the first nine; the arrows next to Loop at the bottom do the same. While it plays, the music goes on from the start of the loop you pick. Move an edge of a saved loop and press Update to keep the change.
@@ -34,6 +34,20 @@ Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links 
 - **Check a note**: click a piano key to hear it. The note hint lights the keys that sound at the playhead (`spectrum.js`); it weighs a key up when its overtones sound too, so a note with a weak fundamental shows on its own key. It is a hint.
 - **Practice**: a silence after each repeat to play the phrase back, and a trainer that raises the speed every few repeats.
 - **Marks, notes and bars**: name a spot, write what you heard, loop from one mark to the next, copy or save the notes as text. Tap `B` on downbeats for bar lines and the tempo.
+
+### A solo on the guitar
+
+Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page plays its notes on a jazz guitar and shows how to play them. Loops, speed, pitch, silences, the speed trainer, marks and sessions work as with a recording.
+
+- **Tab**: it scrolls with the music. Under each note stand its name and the finger. The page works out a fingering that keeps the hand still. Tap a note to play it on another string, and the fingers around it follow.
+- **Hands**: two 3D hands play the solo on an archtop. Four views: both hands, fretting, picking and the player's view. Drag to turn the view.
+- **Phrases**: the page cuts the solo at its rests and saves each phrase as a loop.
+- **Sound**: a hollow-body electric with every note recorded, two strengths and two takes each. A slower speed moves the notes apart and does not stretch the sound.
+- **Other files**: when a file has more tracks, the page picks the one that looks like the solo, and you can pick another. Of a chord it plays the top note. A line too low or too high for the neck moves by an octave, and the page says so. Bar lines show only when the notes sit on the bars of the file; a solo taken from a record does not.
+
+`solo.js` (the MIDI reader, phrases, which notes are due) and `hands.js` (fingering, where the hands are) are pure and tested (`test/solo.test.mjs`). `notesplayer.js` plays, `soloview.js` draws the tab, `guitarview.js` draws the guitar and hands with three.js. The hands and three.js (about 1.4 MB) load only when they show. `tools/build-guitar.py` cuts the guitar from a CC0 library; `assets/transcribe/NOTICE.md` says where all of it comes from.
+
+**Not tested:** a guitarist has not checked the fingerings, and nobody has judged the motion on a real phone. The solo has no slides, bends or slurs.
 
 Sessions are kept in the browser (IndexedDB), the audio file with them, so the page opens where you left it. Nothing is uploaded.
 
@@ -230,6 +244,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | 130 tunes under all lenses; keys, editing, saving; the share link | right |
 | Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
 | Transcribe: loop, silence, saved loops, marks, bar lines, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
+| Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |

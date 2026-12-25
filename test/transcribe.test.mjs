@@ -168,9 +168,10 @@ test("notes as text, in time order", () => {
 });
 
 test("a broken saved session falls back to the defaults", () => {
-  assert.deepEqual(restore(null), { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], loops: [] });
+  assert.deepEqual(restore(null), { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], loops: [], locks: {} });
   const s = restore({ a: "x", marks: [{ t: 3, label: "A" }, null, { t: NaN }] }, { b: 8 });
   assert.equal(s.a, 0); assert.equal(s.b, 8);
+  assert.deepEqual(restore({ locks: { 3: 2, x: 1, 4: 9, 5: "2" } }).locks, { 3: 2 }, "moved notes: only a note number and a string");
   assert.deepEqual(s.marks, [{ id: 1, t: 3, label: "A", note: "" }]);
 });
 
