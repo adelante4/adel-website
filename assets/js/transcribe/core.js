@@ -1,4 +1,4 @@
-// Pure logic for the transcribe page: loop points, saved loops, marks, bars, speed steps, the speed trainer, the timeline view, time text and YouTube ids.
+// Pure logic for the transcribe page: loop points, saved loops, speed steps, the speed trainer, the timeline view, time text and YouTube ids.
 
 // Seconds as m:ss.cc.
 export function fmt(t) {
@@ -31,11 +31,6 @@ export function markPoint(loop, which, t, dur) {
   return setPoint(loop, which, t, dur);
 }
 
-// A bar line added at t, unless one is already within a quarter of a second (a double tap).
-export function addBar(bars, t) {
-  return bars.some((b) => Math.abs(b - t) < 0.25) ? bars : [...bars, t].sort((x, y) => x - y);
-}
-
 export const hasLoop = (loop) => loop.b > loop.a;
 
 // Where to jump when playback at time t has reached the end of the loop, or null to keep playing.
@@ -65,20 +60,6 @@ export function stepRate(r, dir, rates) {
 }
 
 export const sortMarks = (marks) => [...marks].sort((x, y) => x.t - y.t);
-
-// The next mark after t (dir 1) or the one before it (dir -1). Going back within 0.6 s of a mark skips to the one before.
-export function neighbour(marks, t, dir) {
-  const m = sortMarks(marks);
-  return (dir > 0 ? m.find((k) => k.t > t + 0.05) : m.filter((k) => k.t < t - 0.6).pop()) || null;
-}
-
-// The loop that covers one mark: from it to the next mark, or to the end.
-export function markLoop(marks, id, dur) {
-  const m = sortMarks(marks);
-  const i = m.findIndex((k) => k.id === id);
-  if (i < 0) return null;
-  return { a: m[i].t, b: m[i + 1] ? m[i + 1].t : dur, on: true };
-}
 
 // ---- saved loops: { id, a, b, label }, kept in the order they come in the recording ----
 export const sortLoops = (loops) => [...loops].sort((x, y) => x.a - y.a || x.b - y.b);
@@ -180,21 +161,13 @@ export function trainerRate(rate, reps, tr) {
   return Math.min(tr.target, Math.round((rate + tr.step) * 100) / 100);
 }
 
-// Tempo from tapped bar lines: the median bar length, as beats a minute. Null with fewer than two bars.
-export function tempoOf(bars, beats = 4) {
-  const b = [...bars].sort((x, y) => x - y);
-  const gaps = b.slice(1).map((x, i) => x - b[i]).filter((g) => g > 0.2).sort((x, y) => x - y);
-  if (!gaps.length) return null;
-  return (60 * beats) / gaps[gaps.length >> 1];
-}
-
 // A pitch shift as text: "+2", "-1 +15c", "0".
 export function pitchText(semis, cents) {
   const s = semis > 0 ? `+${semis}` : `${semis}`;
   return cents ? `${s} ${cents > 0 ? "+" : ""}${cents}c` : s;
 }
 
-// The marks as plain text, one per line, notes indented under each.
+// The marks of an older session as plain text, one per line, notes indented under each.
 export function notesText(marks) {
   return sortMarks(marks)
     .map((k) => `${fmt(k.t)}  ${k.label}${k.note ? "\n    " + k.note.replace(/\n/g, "\n    ") : ""}`)
@@ -204,7 +177,7 @@ export function notesText(marks) {
 // A new session: loop, speed, pitch, what you hear, practice aids.
 export const DEFAULTS = Object.freeze({
   a: 0, b: 0, on: true, rate: 1, semis: 0, cents: 0, gap: 0, snap: false, hint: false,
-  mode: "stereo", lo: 20, hi: 20000, vol: 1, beats: 4,
+  mode: "stereo", lo: 20, hi: 20000, vol: 1,
   trainer: Object.freeze({ on: false, every: 4, step: 0.05, target: 1 }),
   track: null, cam: "both", hands: null, // for a solo that is notes: the track of the file, the camera, and if the hands show
   band: Object.freeze({ on: true, feel: null, solo: 1, chords: 0.6, bass: 0.6, groove: 0.6 }), // the band under it: its style (null: the page chooses) and the levels
@@ -212,10 +185,9 @@ export const DEFAULTS = Object.freeze({
 
 // A saved session read back, with anything missing or broken replaced by the defaults.
 export function restore(saved, defaults = {}) {
-  const s = { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], bars: [], loops: [], ...defaults, ...(saved && typeof saved === "object" ? saved : {}) };
+  const s = { ...DEFAULTS, trainer: { ...DEFAULTS.trainer }, marks: [], loops: [], ...defaults, ...(saved && typeof saved === "object" ? saved : {}) };
   if (!Array.isArray(s.marks)) s.marks = [];
   s.marks = s.marks.filter((k) => k && Number.isFinite(k.t)).map((k, i) => ({ id: k.id ?? i + 1, t: k.t, label: String(k.label ?? ""), note: String(k.note ?? "") }));
-  s.bars = (Array.isArray(s.bars) ? s.bars : []).filter(Number.isFinite).sort((x, y) => x - y);
   s.loops = sortLoops((Array.isArray(s.loops) ? s.loops : []).filter((k) => k && Number.isFinite(k.a) && Number.isFinite(k.b) && k.b > k.a))
     .map((k, i) => ({ id: i + 1, a: k.a, b: k.b, label: String(k.label ?? "") }));
   s.trainer = { ...DEFAULTS.trainer, ...(s.trainer && typeof s.trainer === "object" ? s.trainer : {}) };
@@ -224,6 +196,6 @@ export function restore(saved, defaults = {}) {
   for (const f of ["solo", "chords", "bass", "groove"]) s.band[f] = Number.isFinite(s.band[f]) ? Math.max(0, Math.min(1, s.band[f])) : DEFAULTS.band[f];
   // The notes that the player moved to another string: { note number: string }.
   s.locks = Object.fromEntries(Object.entries(s.locks && typeof s.locks === "object" ? s.locks : {}).filter(([i, k]) => /^\d+$/.test(i) && Number.isInteger(k) && k >= 0 && k < 6));
-  for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol", "beats"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];
+  for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];
   return s;
 }

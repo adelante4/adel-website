@@ -1,17 +1,17 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225r";
-import { buildPeaks, columns } from "./peaks.js?v=20261225r";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225r";
-import { createEngine } from "./engine.js?v=20261225r";
-import { createYouTube } from "./youtube.js?v=20261225r";
-import { createTimeline } from "./timeline.js?v=20261225r";
-import { isMidi, readSolo } from "./solo.js?v=20261225r";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225r";
-import { createSoloView } from "./soloview.js?v=20261225r";
-import * as B from "./band.js?v=20261225r";
-import { isZip, chartFrom } from "./collection.js?v=20261225r";
-import { createCollections } from "./collectionview.js?v=20261225r";
-import * as store from "./store.js?v=20261225r";
+import * as C from "./core.js?v=20261225t";
+import { buildPeaks, columns } from "./peaks.js?v=20261225t";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225t";
+import { createEngine } from "./engine.js?v=20261225t";
+import { createYouTube } from "./youtube.js?v=20261225t";
+import { createTimeline } from "./timeline.js?v=20261225t";
+import { isMidi, readSolo } from "./solo.js?v=20261225t";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225t";
+import { createSoloView } from "./soloview.js?v=20261225t";
+import * as B from "./band.js?v=20261225t";
+import { isZip, chartFrom } from "./collection.js?v=20261225t";
+import { createCollections } from "./collectionview.js?v=20261225t";
+import * as store from "./store.js?v=20261225t";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -20,6 +20,7 @@ let engine = null, player = null, yt = null;
 let S = C.restore(null), meta = { id: "", kind: "", name: "" };
 let channels = null, peaks = null, version = 0, view = [0, 1], knownDur = 0;
 let wantPlay = false, waiting = null, reps = 0, lastT = 0, soughtAt = 0, playAt = 0, dragging = false;
+let bars = []; // the bar lines of a solo, from its file or its chart
 let onId = null, levels = null, hintAt = 0, flash = { m: -1, at: -1e9 };
 
 const status = (text = "", err = false) => { $("status").textContent = text; $("status").classList.toggle("err", err); };
@@ -65,7 +66,7 @@ function applyPitch() { nameChords(); player.setPitch(S.semis + S.cents / 100); 
 // The names of the chords, in the key that sounds.
 function nameChords() { const key = `${S.semis}`; if (chart && key !== chordsFor) { chordsFor = key; chords = B.changes(chart, S.semis); } }
 function applyHear() { player.setMode(S.mode); player.setBand(S.lo, S.hi); player.setVolume(S.vol); ui(); save(); }
-const snapPoints = () => (S.snap ? [...S.bars, ...S.marks.map((k) => k.t)] : []);
+const snapPoints = () => (S.snap ? bars : []);
 const snapTol = () => (view[1] - view[0]) * 0.012;
 const snapped = (t) => C.snapTime(t, snapPoints(), snapTol());
 function setPoint(which, t) { Object.assign(S, C.markPoint(loop(), which, snapped(t), dur())); applyLoop(); }
@@ -125,7 +126,7 @@ function tick() {
 
 // ---------- timeline ----------
 const timeline = createTimeline($("wave"), $("over"), () => ({
-  dur: dur() || 1, view, version, t: lastT, loop: loop(), marks: S.marks, bars: S.bars, saved: strips(), on: onId,
+  dur: dur() || 1, view, version, t: lastT, loop: loop(), bars, saved: strips(), on: onId,
   columns: channels ? (v0, v1, w) => columns(channels, peaks, v0, v1, w, engine.rate) : null,
 }), {
   seek: (t) => seek(t),
@@ -141,7 +142,7 @@ const zoomMid = (f) => (view = C.zoomAt(view, lastT >= view[0] && lastT <= view[
 
 // ---------- a solo on the guitar: tab and hands ----------
 let solo = null;
-const soloView = createSoloView(() => ({ t: lastT, rate: S.rate, playing: wantPlay && !waiting, loop: loop(), bars: S.bars, chords, cam: S.cam }), {
+const soloView = createSoloView(() => ({ t: lastT, rate: S.rate, playing: wantPlay && !waiting, loop: loop(), bars, chords, cam: S.cam }), {
   seek: (t) => seek(t),
   pick: (t) => { pause(); seek(t + 0.001); },
   locks: (locks) => { S.locks = locks; save(); },
@@ -163,7 +164,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225r").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225t").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -238,24 +239,6 @@ $("piano").addEventListener("pointerdown", (e) => {
   if (k && engine) { engine.tone(midiHz(k.m)); flash = { m: k.m, at: performance.now() }; $("heard").textContent = `Played ${noteName(k.m)}`; }
 });
 
-// ---------- marks and bars ----------
-function addMark() { S.marks.push({ id: 1 + S.marks.reduce((m, k) => Math.max(m, k.id), 0), t: now(), label: `Mark ${S.marks.length + 1}`, note: "" }); save(); renderMarks(); }
-function jumpMark(dir) { const k = C.neighbour(S.marks, now(), dir); if (k) seek(k.t); }
-function renderMarks() {
-  const box = $("marks"); box.textContent = "";
-  const marks = C.sortMarks(S.marks); $("noMarks").hidden = marks.length > 0;
-  for (const k of marks) {
-    const row = document.createElement("div"); row.className = "mk";
-    const el = (tag, props, text) => Object.assign(document.createElement(tag), props, text != null ? { textContent: text } : {});
-    const t = el("button", { className: "btn sm t num", type: "button", title: "Go here" }, C.fmt(k.t)); t.onclick = () => seek(k.t);
-    const name = el("input", { type: "text", id: `mark-name-${k.id}`, value: k.label }); name.setAttribute("aria-label", "Mark name"); name.oninput = () => { k.label = name.value; save(); };
-    const note = el("textarea", { id: `mark-note-${k.id}`, value: k.note, placeholder: "What you heard, which lick to keep" }); note.setAttribute("aria-label", "Notes"); note.oninput = () => { k.note = note.value; save(); };
-    const lp = el("button", { className: "btn sm", type: "button", title: "Loop from here to the next mark" }, "Loop"); lp.onclick = () => { setLoop(C.markLoop(S.marks, k.id, dur())); seek(S.a); };
-    const rm = el("button", { className: "btn sm", type: "button" }, "Remove"); rm.onclick = () => { S.marks = S.marks.filter((q) => q !== k); save(); renderMarks(); };
-    row.append(t, name, note, lp, rm); box.append(row);
-  }
-}
-
 // ---------- saved loops ----------
 let stripsOf = null, stripsKept = [];
 // The saved loops with their number and their row on the waveform. Worked out again only when the list changes.
@@ -298,7 +281,6 @@ function showOnLoop() {
     row.querySelector(".update").hidden = !(here && moved);
   }
 }
-function tapBar() { S.bars = C.addBar(S.bars, now()); ui(); save(); }
 
 // ---------- readouts ----------
 function ui() {
@@ -312,11 +294,8 @@ function ui() {
   $("pitchOut").textContent = C.pitchText(S.semis, S.cents); $("cents").value = S.cents;
   all("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
   all("[data-band]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.band === `${S.lo},${S.hi}`));
-  $("vol").value = S.vol; $("snap").checked = S.snap; $("hint").setAttribute("aria-pressed", S.hint);
+  $("vol").value = S.vol; $("snap").checked = S.snap; $("snapBox").hidden = !bars.length; $("hint").setAttribute("aria-pressed", S.hint);
   $("gap").value = String(S.gap); $("trOn").checked = S.trainer.on; $("trEvery").value = S.trainer.every; $("trTarget").value = Math.round(S.trainer.target * 100);
-  $("beats").value = String(S.beats);
-  const bpm = C.tempoOf(S.bars, S.beats);
-  $("barInfo").textContent = S.bars.length ? `${S.bars.length} bar line${S.bars.length > 1 ? "s" : ""}${bpm ? `, about ${Math.round(bpm)} BPM` : ""}` : "";
   $("hands").setAttribute("aria-pressed", showHands()); $("hands").textContent = showHands() ? "Hide the hands" : "Show the hands";
   all("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.cam === S.cam));
   $("bandOn").setAttribute("aria-pressed", S.band.on); $("bandOn").textContent = S.band.on ? "Band on" : "Band off";
@@ -327,6 +306,12 @@ function ui() {
 }
 
 // ---------- sessions ----------
+// A session from before the marks were taken off the page: they stay in it, and this gives them back as a text file.
+function renderOldNotes() {
+  const n = S.marks.length;
+  $("oldNotesBox").hidden = !n;
+  if (n) $("oldNotesInfo").textContent = `This session has ${n} mark${n > 1 ? "s" : ""} from before. The page no longer shows them.`;
+}
 let saveTimer = null;
 function save() {
   if (meta.kind !== "file" && meta.kind !== "yt") return;
@@ -339,24 +324,24 @@ async function recent() {
     const wrap = document.createElement("span"); wrap.className = "sess";
     const open = document.createElement("button"); open.type = "button";
     const count = (list, word) => { const n = s.state && Array.isArray(s.state[list]) ? s.state[list].length : 0; return n ? ` \u00b7 ${n} ${word}${n > 1 ? "s" : ""}` : ""; };
-    open.textContent = `${s.name}${s.dur ? ` \u00b7 ${C.fmt(s.dur).slice(0, -3)}` : ""}${count("loops", "loop")}${count("marks", "mark")}`;
-    open.title = s.kind === "yt" ? "Open this YouTube session" : s.hasFile ? "Open this session" : "The audio is not kept. Open the file again and the marks come back.";
+    open.textContent = `${s.name}${s.dur ? ` \u00b7 ${C.fmt(s.dur).slice(0, -3)}` : ""}${count("loops", "loop")}`;
+    open.title = s.kind === "yt" ? "Open this YouTube session" : s.hasFile ? "Open this session" : "The audio is not kept. Open the file again and your loops come back.";
     open.onclick = () => openSession(s);
     const del = document.createElement("button"); del.type = "button"; del.textContent = "\u00d7"; del.setAttribute("aria-label", `Forget ${s.name}`);
     del.onclick = async () => { await store.remove(s.id); recent(); };
     wrap.append(open, del); box.append(wrap);
   }
 }
-function adopt(p, m, saved, defaults, notes = null, found = null) {
+function adopt(p, m, saved, defaults, notes = null, found = null, lines = []) {
   if (yt && p !== yt) { yt.destroy(); yt = null; }
   if (player && player !== p && player.kind === "notes") player.destroy();
-  solo = p.solo || null; chart = found; chords = []; chordsFor = sentBand = "";
+  solo = p.solo || null; chart = found; bars = lines; chords = []; chordsFor = sentBand = "";
   player = p; meta = { ...m, opened: Date.now() };
   S = C.restore(saved, defaults); onId = null;
   knownDur = p.dur; view = [0, p.dur || 1]; reps = 0; lastT = 0; wantPlay = false; levels = null; version++;
   document.body.classList.toggle("yt", p.kind === "yt"); document.body.classList.toggle("notes", !!solo); $("video").hidden = p.kind !== "yt";
   S.rate = C.snapRate(S.rate, p.rates); p.setRate(S.rate); p.setPitch(S.semis + S.cents / 100); p.setMode(S.mode); p.setBand(S.lo, S.hi); p.setVolume(S.vol);
-  applyLoop(); renderMarks(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
+  applyLoop(); renderOldNotes(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
   soloView.set(notes, S.locks); soloView.show(showHands());
 }
 async function openFile(file, id, grid) {
@@ -375,24 +360,23 @@ async function openFile(file, id, grid) {
     channels = await engine.load(buf); peaks = buildPeaks(channels);
     adopt(engine, about, saved && saved.state, {});
   }
-  status(saved ? "Your loops, marks and notes are back." : "");
-  if (!meta.hasFile) { meta.hasFile = await store.putFile(sid, file); if (!meta.hasFile) status("Opened. The browser has no room to keep this file, so pick it again next time. Your marks are kept."); }
+  status(saved ? "Your loops and settings are back." : "");
+  if (!meta.hasFile) { meta.hasFile = await store.putFile(sid, file); if (!meta.hasFile) status("Opened. The browser has no room to keep this file, so pick it again next time. Your loops are kept."); }
   save(); setTimeout(recent, 600);
 }
 // A MIDI file: the page plays the notes on a guitar and shows them. The phrases become the saved loops of a new session.
 async function openSolo(bytes, about, state) {
   const read = readSolo(bytes, state ? state.track : null), [made, found] = await Promise.all([createNotesPlayer(engine, read), findChart(read, bytes, about.grid)]);
-  const lines = found ? found.bars.map((b) => b.t) : about.grid?.lines.map((t) => t + read.shift);
-  const bars = lines ? lines.filter((t) => t >= 0 && t < read.dur) : read.bars;
-  if (found && state && !state.band && !state.bars?.length) state = { ...state, bars, beats: found.beats }; // a session from before the band
+  const known = found ? found.bars.map((b) => b.t) : about.grid?.lines.map((t) => t + read.shift);
+  const lines = known ? known.filter((t) => t >= 0 && t < read.dur) : read.bars;
   channels = made.channels; peaks = buildPeaks(channels); soloBytes = bytes;
-  adopt(made.player, about, state, { loops: read.phrases, bars, beats: found?.beats ?? about.grid?.beats ?? read.beats, track: read.track }, read.notes, found);
+  adopt(made.player, about, state, { loops: read.phrases, track: read.track }, read.notes, found, lines);
 }
 let soloBytes = null;
-// Another track of the same file: its own phrases and fingering. Marks, speed and the rest stay.
+// Another track of the same file: its own phrases and fingering. Speed and the rest stay.
 async function setTrack(i) {
   pause(); status("Changing the track ...");
-  const { loops, bars, locks, a, b, ...rest } = S;
+  const { loops, locks, a, b, ...rest } = S;
   try { await openSolo(soloBytes, meta, { ...rest, track: i, loops: readSolo(soloBytes, i).phrases }); status(""); save(); }
   catch (e) { status(e.message, true); renderSolo(); }
 }
@@ -408,12 +392,12 @@ async function openYT(text) {
   yt = p; channels = null; peaks = null;
   const saved = await store.get(`yt:${vid}`);
   adopt(p, { id: `yt:${vid}`, kind: "yt", name: p.title || (saved && saved.name) || "YouTube video", ytId: vid }, saved && saved.state, {});
-  status(saved ? "Your loops, marks and notes are back." : ""); save(); setTimeout(recent, 600);
+  status(saved ? "Your loops and settings are back." : ""); save(); setTimeout(recent, 600);
 }
 async function openSession(s) {
   if (s.kind === "yt") return openYT(s.ytId);
   const blob = await store.getFile(s.id);
-  if (!blob) return status("The audio for this session is not kept. Open the file again and its marks come back.", true);
+  if (!blob) return status("The audio for this session is not kept. Open the file again and its loops come back.", true);
   openFile(new File([blob], s.name, { type: blob.type }), s.id);
 }
 // A short line made in code, so the page has something to play before a file is open.
@@ -430,8 +414,8 @@ async function example() {
   const buf = await oc.startRendering();
   channels = await engine.load(buf); peaks = buildPeaks(channels);
   adopt(engine, { id: "example", kind: "example", name: "A ii-V-I line, made in code. Open your own recording to replace it." }, null,
-    { a: 2.4, b: 4.8, bars: [0, 2.4, 4.8, 7.2], marks: [{ id: 1, t: 0, label: "Dm7", note: "" }, { id: 2, t: 2.4, label: "G7", note: "Example note: chromatic line down to the 3rd of C." }, { id: 3, t: 4.8, label: "Cmaj7", note: "" }] },
-    line.map((midi, i) => ({ t: i * n, len: i === line.length - 1 ? 1.6 : n, midi, vel: 90 })));
+    { a: 2.4, b: 4.8 },
+    line.map((midi, i) => ({ t: i * n, len: i === line.length - 1 ? 1.6 : n, midi, vel: 90 })), null, [0, 1, 2, 3].map((k) => k * 8 * n));
 }
 
 const collections = createCollections({ open: (file, grid) => openFile(file, undefined, grid), known: knownSolos });
@@ -473,17 +457,8 @@ $("hint").onclick = () => { S.hint = !S.hint; ui(); save(); };
 $("zoomIn").onclick = () => zoomMid(0.5); $("zoomOut").onclick = () => zoomMid(2);
 $("zoomFit").onclick = () => (view = [0, dur() || 1]); $("zoomLoop").onclick = () => (view = C.clampView(C.loopView(loop(), dur()), dur()));
 $("saveLoop").onclick = saveLoop; $("prevLoop").onclick = () => stepLoop(-1); $("nextLoop").onclick = () => stepLoop(1);
-$("addMark").onclick = addMark; $("tapBar").onclick = tapBar;
-$("beats").onchange = (e) => { S.beats = +e.target.value; ui(); save(); };
-$("barUndo").onclick = () => { S.bars = S.bars.slice(0, -1); ui(); save(); }; $("barClear").onclick = () => { S.bars = []; ui(); save(); };
-$("copy").onclick = () => {
+$("oldNotes").onclick = () => {
   const text = C.notesText(S.marks);
-  if (!text) return status("No marks to copy yet.");
-  navigator.clipboard.writeText(text).then(() => status("Notes copied."), () => status("The browser did not allow the copy.", true));
-};
-$("download").onclick = () => {
-  const text = C.notesText(S.marks);
-  if (!text) return status("No marks to save yet.");
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([`${meta.name}\n\n${text}\n`], { type: "text/plain" })), download: `${(meta.name || "notes").replace(/\.[^.]+$/, "")} notes.txt` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -496,7 +471,7 @@ addEventListener("keydown", (e) => {
     " ": toggle, ArrowLeft: () => seek(now() - step), ArrowRight: () => seek(now() + step),
     "[": () => setPoint("a", now()), "]": () => setPoint("b", now()), l: () => $("loop").click(), r: () => seek(S.a),
     ",": () => phrase(-1), ".": () => phrase(1), "-": () => $("slower").click(), "=": () => $("faster").click(), "+": () => $("faster").click(),
-    s: saveLoop, p: () => stepLoop(-1), n: () => stepLoop(1), m: addMark, b: tapBar, ArrowUp: () => jumpMark(-1), ArrowDown: () => jumpMark(1),
+    s: saveLoop, p: () => stepLoop(-1), n: () => stepLoop(1),
     z: () => $("zoomLoop").click(), a: () => $("zoomFit").click(), h: () => $("hint").click(),
   }[k] || (/^[1-9]$/.test(k) && S.loops[k - 1] && (() => openLoop(S.loops[k - 1])));
   if (!fn || !player) return;

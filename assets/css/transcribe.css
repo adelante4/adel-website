@@ -96,7 +96,7 @@ body.yt .files-note { display: block; }
 .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 24px; margin-top: 12px; }
 
 /* Saved loops */
-.tr-page .btn[hidden] { display: none; }
+.tr-page .btn[hidden], .row[hidden], label[hidden] { display: none; }
 #loops { display: flex; flex-direction: column; }
 #loops:not(:empty) { margin-top: 12px; }
 .lp { display: flex; gap: 8px; align-items: center; border-top: 1px solid rgba(17, 17, 17, 0.25); padding: 8px 0; }
@@ -104,12 +104,6 @@ body.yt .files-note { display: block; }
 .lp .go-loop[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
 .lp input { flex: 1 1 120px; width: 0; }
 
-/* Marks */
-#marks { display: flex; flex-direction: column; margin-top: 12px; }
-.mk { display: grid; grid-template-columns: auto minmax(110px, 190px) minmax(0, 1fr) auto auto; gap: 8px; align-items: start; border-top: 1px solid rgba(17, 17, 17, 0.25); padding: 8px 0; }
-.mk textarea { resize: vertical; height: 40px; width: 100%; }
-.mk input { width: 100%; }
-.mk .t { color: var(--ink); font-weight: 700; }
 kbd { font: inherit; font-size: 12px; border: 1.5px solid var(--ink); padding: 0 5px; }
 .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 20px; font-size: 12px; margin-top: 12px; }
 summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -130,8 +124,6 @@ summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transfor
   .lp .btn { order: 1; }
   .lp input { order: 2; flex: 1 1 60%; }
   .lp .update { order: 3; min-height: 40px; }
-  .mk { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-  .mk textarea { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (max-width: 640px) {
   .tr-page { padding: 100px 12px 150px 12px; }

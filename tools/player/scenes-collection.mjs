@@ -100,6 +100,20 @@ export const collectionScenes = {
       await page.reload();
       await page.waitForFunction(() => /Cy Third/.test(document.querySelector("#title").textContent));
       checks.push(same("Removed", "no collection, no search", `${(await collections(p)) || "no collection"}, ${(await page.isVisible("#colSearch")) ? "search" : "no search"}`));
+
+      // A computer can unpack a zip by itself. Then the folder opens, and it is kept too.
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "folder-"));
+      for (const [name, body] of Object.entries(trioFiles("a", "Autumn Leaves", "Dee Folder", 1980, solo))) { fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); fs.writeFileSync(path.join(dir, name), body); }
+      await page.setInputFiles("#colFolder", dir);
+      await page.waitForSelector("#colList button");
+      await settled(p);
+      await openRow(p, "dee", "Dee Folder");
+      checks.push(same("A folder", "Autumn Leaves, Dee Folder, 1980.mid, with its band", `${await p.text("#title")}, ${(await page.isVisible("#bandOn")) ? "with its band" : "without a band"}`));
+      // The big button takes a zip too.
+      await page.setInputFiles("#file", { name: "my solos.zip", mimeType: "application/zip", buffer: zipFile({ "ArtPepper_InAMellowTone_FINAL.mid": solo.midi }) });
+      await page.waitForFunction(() => document.querySelectorAll("#colNames .sess").length === 2);
+      await settled(p);
+      checks.push(same("A zip in Open a recording", "Jazz Trio Database · 1 solo, my solos · 1 solo", await collections(p)));
       return checks;
     },
   },

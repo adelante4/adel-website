@@ -1,4 +1,4 @@
-// Saved sessions for the transcribe page, in the browser's IndexedDB: the loop, marks, bars and notes in one store, the audio files in another.
+// Saved sessions for the transcribe page, in the browser's IndexedDB: the loop, speed and saved loops in one store, the audio files in another.
 // Nothing leaves the device.
 
 const DB = "transcribe", KEEP = 12;

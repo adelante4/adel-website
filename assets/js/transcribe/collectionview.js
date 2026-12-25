@@ -1,10 +1,11 @@
 // The section "A whole collection": opens a zip or a folder of MIDI solos, keeps it on this device, lists and searches it.
-import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20261225r";
-import { makeZip } from "../metronome/zip.js?v=20261225r";
-import * as store from "./store.js?v=20261225r";
+import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20261225t";
+import { makeZip } from "../metronome/zip.js?v=20261225t";
+import * as store from "./store.js?v=20261225t";
 
 const PAGE = 30;
 const $ = (id) => document.getElementById(id);
+const count = (n) => `${n} solo${n === 1 ? "" : "s"}`;
 const make = (tag, props, ...inside) => { const el = Object.assign(document.createElement(tag), props); el.append(...inside); return el; };
 
 /** `open(file, grid)` plays a solo. `known()` gives the names of the Weimar solos. */
@@ -20,12 +21,12 @@ export function createCollections({ open, known }) {
     for (const c of all) {
       const del = make("button", { type: "button", textContent: "\u00d7", onclick: async () => { all = all.filter((k) => k !== c); files.delete(c.id); render(); say(); await store.removeCollection(c.id, all); } });
       del.setAttribute("aria-label", `Remove ${c.name}`);
-      names.append(make("span", { className: "sess" }, make("span", { textContent: `${c.name} \u00b7 ${c.items.length} solos` }), del));
+      names.append(make("span", { className: "sess" }, make("span", { textContent: `${c.name} \u00b7 ${count(c.items.length)}` }), del));
     }
     const items = all.flatMap((c) => c.items.map((k) => ({ ...k, from: c })));
     const found = findSolos(items, $("colSearch").value, $("colTunes").checked);
     if (all.length > 1) found.sort((x, y) => x.title.localeCompare(y.title) || x.player.localeCompare(y.player));
-    $("colCount").textContent = found.length === 1 ? "1 solo" : `${found.length} solos`;
+    $("colCount").textContent = count(found.length);
     for (const k of found.slice(0, shown)) {
       const what = make("button", { className: "solo-row", type: "button", onclick: () => play(k) }, make("strong", { textContent: k.title }), make("span", { textContent: [k.player, k.year, k.record].filter(Boolean).join(", ") }));
       box.append(make("li", {}, what));

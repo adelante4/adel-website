@@ -2,8 +2,8 @@
 // A piece is matched by its shape (root movement and chord class), not by key, so a ii-V-I in Bb
 // matches one in F. Pure functions.
 
-import { parseChord } from "./chords.js?v=20261225r";
-import { classOf } from "./analysis.js?v=20261225r";
+import { parseChord } from "./chords.js?v=20261225t";
+import { classOf } from "./analysis.js?v=20261225t";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 const WINDOW = 4;
