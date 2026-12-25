@@ -875,6 +875,33 @@ export const pageScenes = {
         }
         checks.push(none(`${all.length} pages, ${word}`, bad));
       }
+      // The way to Solos: from every page through the menu, and from the circle on the home page.
+      for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"], [320, 640, "smallest phone"]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const lost = [], over = [];
+        for (const name of all) {
+          await page.goto(`${site.url}/${name}`);
+          await page.waitForLoadState("load");
+          const r = await page.evaluate(() => {
+            const box = (e) => e.getBoundingClientRect();
+            const menu = document.querySelector("nav.menu"), m = box(menu), items = [...menu.querySelectorAll("a")].map(box);
+            const hits = (b) => b.width > 0 && b.left < m.right - 1 && b.right > m.left + 1 && b.top < m.bottom - 1 && b.bottom > m.top + 1;
+            const others = [...document.querySelectorAll(".name-tab, .chip-link, h1, .back, .stone, .dial, .sleeve")].filter((e) => hits(box(e))).map((e) => e.className || e.tagName);
+            const cut = items.some((b, i) => b.left < 0 || b.right > innerWidth || (i && b.left < items[i - 1].right + 3));
+            return { others, cut, wide: document.documentElement.scrollWidth - innerWidth };
+          });
+          if (r.others.length) over.push(`${name}: ${r.others}`);
+          if (r.cut || r.wide > 1) over.push(`${name}: the menu does not fit`);
+          await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Solos" }).click();
+          await page.waitForSelector(".tune", { timeout: 5000 }).catch(() => lost.push(name));
+        }
+        checks.push(none(`Solos from the menu of ${all.length} pages, ${word}`, lost));
+        checks.push(none(`The menu covers nothing and fits, ${word}`, over));
+        await page.goto(`${site.url}/index.html`);
+        await page.locator("main").getByRole("link", { name: /^Solos/ }).click({ force: true }); // the circles never stand still
+        await page.waitForSelector(".tune");
+        checks.push(same(`Solos from the home page, ${word}`, "Solos", await p.text("h1")));
+      }
       const dead = [];
       for (const l of links) if ((await page.request.get(l)).status() !== 200) dead.push(l.replace(site.url, ""));
       checks.push(none(`${links.size} links inside the site`, dead));

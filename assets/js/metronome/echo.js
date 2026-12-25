@@ -24,7 +24,7 @@
 // (In the literature: an overlap-save, constrained frequency-domain adaptive filter, with Polyak-Ruppert
 // averaging of the iterates.)
 // Pure code, no Web Audio.
-import { createFFT, nextPow2 } from "./fft.js?v=20261225e";
+import { createFFT, nextPow2 } from "./fft.js?v=20261225h";
 
 /** An answer that leaves this many times more energy than it was given is wrong. A little more is normal while it learns. */
 const SANE = 3;

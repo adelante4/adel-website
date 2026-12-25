@@ -342,8 +342,9 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 @media (max-width: 640px) {
   .metro-page { padding: 16px 16px 130px 16px; }
   .metro-page .name-tab {
-    position: static; display: block; writing-mode: horizontal-tb; transform: none; padding: 0 0 18px; background: none;
+    position: static; display: block; writing-mode: horizontal-tb; transform: none; padding: 0; background: none;
   }
+  .metro-page .menu { position: static; padding: 0; margin-bottom: 12px; background: none; }
   .top { justify-content: center; text-align: left; }
   .vinyl { width: min(72vw, 270px); }
   .top-side { flex: 1 1 100%; }
