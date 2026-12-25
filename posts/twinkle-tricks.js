@@ -44,7 +44,7 @@ export const WORDS = {
   triplet: { name: "Triplet", what: "Three notes in one beat. Usually it's a quick arpeggio up, and then normal eighths down again.", hear: "A small jump in every bar.", percent: 14, of: "of the beats in these solos" },
   three: { name: "Three against four", what: "Repeat a group of three eighths while the band counts to four. The accent moves to another place every time.", hear: "The red notes run away from the beat and come back in the last bar. I didn't count this one." },
   double: { name: "Double time", what: "The band stays, you play twice as fast for a moment.", hear: "Twinkle's note, then a run into the next one.", percent: 9, of: "of the beats in these solos have four notes or more" },
-  quote: { name: "Quote another song", what: "Put a piece of another song into your solo. It's a joke between you and the people who get it.", hear: "That's When the Saints Go Marching In. It lands on the same G as Twinkle." },
+  quote: { name: "Quote another song", what: "Put a piece of another song into your solo. It's a joke between you and the people who get it.", hear: "That's When the Saints Go Marching In. It lands on the same G as Twinkle. I didn't count quotes." },
 };
 /** The words of a trick. "diminished" is a chord in the first part and a scale in the second. */
 export const wordsOf = (id, part) => WORDS[part === "notes" && id === "diminished" ? "diminished_scale" : id];

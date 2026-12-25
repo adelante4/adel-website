@@ -1,0 +1,41 @@
+# Free solo transcriptions on other sites, by hand. One per line:
+# tune in top100.txt | player | instrument | year or nothing | record | what the link opens | address
+# "email" as the kind means that the site asks for an email address before it gives the PDF.
+Autumn Leaves (Les Feuilles Mortes) | Cannonball Adderley | as | 1958 | Somethin' Else | score | https://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Cannonball_solo.pdf
+Autumn Leaves (Les Feuilles Mortes) | Bill Evans | p | | | score | http://aardvark.ucsd.edu/tunes/Autumn_Leaves,_Bill_Evans_solo.pdf
+Autumn Leaves (Les Feuilles Mortes) | Gene Ammons | ts | | Boss Tenors | score | https://scooby-sax.com/AutumnLeavesGeneAmmonsC.pdf
+A Foggy Day | Ronnie Cuber | bs | | It's Uptown | score | https://scooby-sax.com/AFoggyDay_Cuber_C.pdf
+Pennies from Heaven | Wardell Gray | ts | | Live at the Haig | score | https://scooby-sax.com/Pennies From Heaven_Wardell_C.pdf
+There Will Never Be Another You | Steve Grossman | ts | | Way Out East, Vol. 1 | score | https://scooby-sax.com/ThereWillNeverBeAnotherYou_Grossman_C.pdf
+I'll Remember April | Vincent Herring | as | | We Remember Cannon | score | https://scooby-sax.com/IllRememberApril_VincentHerring_C.pdf
+Out of Nowhere | Larry McKenna | ts | | Profile | score | https://scooby-sax.com/OutOfNowhere_McKenna_C.pdf
+Stella By Starlight | Jackie McLean | as | | Art Blakey: Hard Bop | score | https://scooby-sax.com/McLean Stella By Starlight C.pdf
+Stella By Starlight | Phil Woods | as | | | score | https://scooby-sax.com/stella.pdf
+Cherokee (Indian Love Song) | Lennie Niehaus | as | | Contemporary Concepts | score | https://scooby-sax.com/Cherokee - C.pdf
+Star Eyes | Lennie Niehaus | as | | Lennie Niehaus, Vol. 4: The Quintets & Strings | score | https://scooby-sax.com/StarEyes_LennieNiehaus_C.pdf
+Star Eyes | Bill Perkins | ts | | Lennie Niehaus, Vol. 4: The Quintets & Strings | score | https://scooby-sax.com/StarEyes_BillPerkins_C.pdf
+Star Eyes | Phil Woods | as | 1994 | Ornithology: Phil Salutes Bird | score | https://scooby-sax.com/star eyes solo - Full Score.pdf
+Star Eyes | Phil Woods | as | 2005 | | score | https://scooby-sax.com/star eyes LOJ - Full Score.pdf
+What Is This Thing Called Love? | Art Pepper | as | | Modern Art | score | https://scooby-sax.com/What Is This Thing Called Love -- C.pdf
+What Is This Thing Called Love? | Sonny Rollins | ts | | Clifford Brown and Max Roach at Basin Street | score | https://scooby-sax.com/What Is This Thing Called Love (master take) - C.pdf
+What Is This Thing Called Love? | Sonny Rollins | ts | | Clifford Brown and Max Roach at Basin Street (alternate take) | score | https://scooby-sax.com/What Is This Thing Called Love (alt take) - C.pdf
+There Is No Greater Love | Frank Wess | fl | | Flute Juice | score | https://scooby-sax.com/There Is No Greater Love - C.pdf
+How High the Moon | Phil Woods | as | | | score | https://scooby-sax.com/ornithology.pdf
+Take the "A" Train | Phil Woods | as | | | score | https://scooby-sax.com/A Train - Full Score.pdf
+Yesterdays | Phil Woods | as | | | score | https://scooby-sax.com/yesterdays - Full Score.pdf
+But Not for Me | Rickey Woodard | ts | | California Cooking #2 | score | https://scooby-sax.com/ButNotForMe_RickeyWoodard_C.pdf
+What Is This Thing Called Love? | Charlie Parker | as | | | score | https://www.oocities.org/farrell_vernon/ParkerWhatIs.PDF
+Lush Life | Joe Henderson | ts | | | score | https://www.oocities.org/farrell_vernon/HendersonLushLife.PDF
+Oh, Lady Be Good! | Lester Young | ts | 1936 | | page | https://saxteacheruk.com/transcriptions/lester-young-transcription-oh-lady-be-good.html
+All of Me | Lester Young | ts | 1941 | with Billie Holiday | page | https://saxteacheruk.com/transcriptions/lester-young-transcription-all-of-me.html
+How Deep Is the Ocean? | Ben Webster | ts | 1959 | Ben Webster Meets Oscar Peterson | page | https://saxteacheruk.com/transcriptions/ben-webster-sheet-music-how-deep-is-the-ocean.html
+Stella By Starlight | George Benson | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+Satin Doll | Joe Pass | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+Yesterdays | Wes Montgomery | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+What Is This Thing Called Love? | Lenny Breau | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+Out of Nowhere | Jimmy Raney | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+Do Nothin' Till You Hear from Me | Ed Bickert | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+My Funny Valentine | Vic Juris | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+I'll Remember April | Jimmy Bruno | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+Sweet Georgia Brown | Herb Ellis | g | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive
+There Will Never Be Another You | Chet Baker | tp | | | email | https://www.jazzguitarlessons.net/blog/jazz-guitar-transcriptions-archive

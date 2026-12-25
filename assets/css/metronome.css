@@ -629,3 +629,4 @@ button.tab-col:hover i { background: color-mix(in srgb, var(--accent) 30%, #fff)
 .sit-result { width: 100%; display: flex; flex-direction: column; gap: 12px; border-top: 1.5px solid var(--ink); padding-top: 14px; }
 .sit-result > p { margin: 0; }
 .sit-result tr.held td:nth-child(3) { font-weight: 700; }
+#preset-note a { text-decoration: underline; text-underline-offset: 3px; }
