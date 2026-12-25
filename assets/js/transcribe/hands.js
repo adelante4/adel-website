@@ -17,13 +17,14 @@ const finger = (f, p) => (f === 0 ? 0 : clamp(f - p + 1, 1, 4));
 
 /**
  * The fingering: the cheapest way through all notes over string, fret and hand position. A hand that moves costs the most, the more so
- * when there is little time. `locks` holds the strings that the player chose: { note number: string }.
+ * when there is little time. `locks` holds the strings that the player chose: { note number: string }. A note with a string of its
+ * own (`s`, from a tab) is played there, unless the player chose another.
  * Gives { s, f, p, k, on, off, hold } for each note: string, fret, hand position, finger (0 is an open string), start, end, and until when the finger stays down.
  */
 export function fingering(notes, locks = {}) {
   if (!notes.length) return [];
   const rows = notes.map((n, i) => {
-    const all = placesOf(n.midi), own = all.filter((k) => k.s === locks[i]), out = [];
+    const all = placesOf(n.midi), own = all.filter((k) => k.s === (locks[i] ?? n.s)), out = []; // the player's choice, else the tab's
     for (const { s, f } of own.length ? own : all) {
       if (f === 0) { for (let p = 1; p <= TOP_FRET - 2; p++) out.push({ s, f, p, k: 0, cost: 1.4 + 0.1 * p }); continue; }
       for (let p = Math.max(1, f - 4); p <= f + 1; p++) out.push({ s, f, p, k: finger(f, p), cost: (f < p ? 1.6 : f - p === 4 ? 0.9 : 0) + 0.12 * Math.max(0, 3 - p) + 0.15 * Math.max(0, p - 9) });

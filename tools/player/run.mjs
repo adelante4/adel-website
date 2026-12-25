@@ -20,8 +20,9 @@ import { soloScenes } from "./scenes-solo.mjs";
 import { handScenes } from "./scenes-hands.mjs";
 import { backingScenes } from "./scenes-backing.mjs";
 import { collectionScenes } from "./scenes-collection.mjs";
+import { tabScenes } from "./scenes-tab.mjs";
 
-const scenes = { ...listening, ...bandScenes, ...lickScenes, ...pageScenes, ...soloScenes, ...handScenes, ...backingScenes, ...collectionScenes };
+const scenes = { ...listening, ...bandScenes, ...lickScenes, ...pageScenes, ...soloScenes, ...handScenes, ...backingScenes, ...collectionScenes, ...tabScenes };
 
 const root = path.resolve(process.env.SITE ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm" };
@@ -75,7 +76,7 @@ async function play(name, tries = 3) {
     if (p.errors.length) checks.push({ what: "Errors on the page", meant: "none", said: [...new Set(p.errors)].join("; "), ok: false });
   } catch (err) {
     if (err instanceof Stutter) stutter = err.message;
-    checks.push({ what: "The scene ended early", meant: "no", said: err.message.split("\n")[0], ok: false });
+    checks.push({ what: "The scene ended early", meant: "no", said: process.env.WHY ? err.stack : err.message.split("\n")[0], ok: false });
   }
   if (p && process.env.SHOTS) {
     fs.mkdirSync(process.env.SHOTS, { recursive: true });

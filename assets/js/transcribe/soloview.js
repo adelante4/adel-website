@@ -1,5 +1,5 @@
 // The section "On the guitar": the scrolling tab, the choice of another string for a note, and the 3D hands, which load only when they show.
-import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20261225u";
+import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20261225w";
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
@@ -81,7 +81,7 @@ export function createSoloView(get, on) {
     const button = (label, pressed, act) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "btn sm", textContent: label }); b.setAttribute("aria-pressed", pressed); b.onclick = act; box.append(b); };
     const all = placesOf(notes[sel].midi);
     for (const k of all) button(`${STRING_NAMES[k.s]}, ${k.f ? `fret ${k.f}` : "open"}`, way[sel].s === k.s, () => change({ ...locks, [sel]: k.s }));
-    if (locks[sel] != null) button("Let the page choose", false, () => { const { [sel]: _, ...rest } = locks; change(rest); });
+    if (locks[sel] != null) button(notes[sel].s != null ? "As written in the file" : "Let the page choose", false, () => { const { [sel]: _, ...rest } = locks; change(rest); });
     if (Object.keys(locks).length > 1) button("Undo all moved notes", false, () => change({}));
   }
   function finger() { way = fingering(notes, locks); view?.set(notes, way); key = ""; spots(); }
@@ -93,8 +93,8 @@ export function createSoloView(get, on) {
     say("Loading the guitar and the hands ...");
     try {
       const [{ createGuitarView }, models] = await Promise.all([
-        import("./guitarview.js?v=20261225u"),
-        fetch("assets/transcribe/hands.json?v=20261225u").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
+        import("./guitarview.js?v=20261225w"),
+        fetch("assets/transcribe/hands.json?v=20261225w").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
       ]);
       view = createGuitarView($("guitar"), models);
       view.set(notes, way); key = "";

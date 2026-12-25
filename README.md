@@ -25,7 +25,7 @@ Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links 
 
 ## Transcribe
 
-`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a MIDI file or a whole zip of solos), then:
+`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a solo as MIDI, Guitar Pro or MusicXML, or a whole zip of solos), then:
 
 - **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. In a solo with bar lines, the loop can snap to them.
 - **Saved loops**: `S` keeps the loop you have, with a name. Saved loops show as strips on the waveform and in a list, in the order of the recording. Click one to go to it, or press `N` and `P` for the next and the previous one and `1` to `9` for the first nine; the arrows next to Loop at the bottom do the same. While it plays, the music goes on from the start of the loop you pick. Move an edge of a saved loop and press Update to keep the change.
@@ -50,6 +50,18 @@ Open a MIDI file, for example a solo from the Weimar Jazz Database, and the page
 **Where the band's chords come from.** A MIDI file of a solo has no chords and no real bar lines. The page knows 438 solos of the Weimar Jazz Database by their notes, whatever the file is called, and has the bar lines and chords for them in `assets/transcribe/changes.json` (ODbL, no notes in it). For any other file the page says that it does not know the chords. To build the list again, get `wjazzd.db` and the MIDI files from the database and run `node tools/build-changes.mjs wjazzd.db <folder>`. A bar holds one or two chords, so in the few bars with more the band leaves some out. A chord that the band does not have becomes the nearest one, and a slash chord loses its bass note unless it is a suspended chord. The style comes from the database, except that Maiden Voyage gets even eighths. `band.js` works out what the band plays and is pure and tested (`test/backing.test.mjs`); `backing.js` plays it.
 
 **Not tested:** a guitarist has not checked the fingerings, and nobody has judged the motion on a real phone. The solo has no slides, bends or slurs.
+
+### A solo from a tab or a score
+
+A Guitar Pro file (gp3, gp4, gp5, gpx, gp) or a MusicXML file (musicxml, xml, mxl) opens like a MIDI file. These are the files that tab sites and notation programs give, so this opens far more guitar solos than MIDI alone. The file stays on this device.
+
+- **String and fret are the tab's own.** A guitar tab says where each note is played. The tab and the hands show these places, and the page only picks the fingers. Tap a note to move it, and "As written in the file" brings it back. The page says how many notes it placed itself.
+- **The band plays the chords of the file.** Chord names over the bars become the chart, on the bar lines of the file. Repeats are played out. A sax or trumpet part sounds at concert pitch, and its chords move with it. A file with triplet feel gets the swing band, a file in 3 the waltz.
+- **Limits.** The neck of the page ends at fret 15: a higher note moves down an octave and loses its place, and the rest of the tab stays as written. Other tunings, a capo and 7 strings get the page's own places. Bends, slides and harmonics play as plain notes. A bar keeps one or two chords. A score without triplet feel plays even eighths.
+
+`tabfile.js` is pure and tested (`test/tabfile.test.mjs`): it says what kind a file is and turns what alphaTab reads into the same notes, bar lines and chart as the rest of the page. [alphaTab](https://www.alphatab.net) 1.9.0 (MPL-2.0, unchanged, in `assets/js/vendor/alphatab/`, 1.2 MB) reads the files; it loads only when such a file is opened. `tools/build-tab-fixtures.py` writes the Guitar Pro files of the tests with PyGuitarPro.
+
+**Not tested:** a file from Songsterr or a book of transcriptions. The test files come from PyGuitarPro (gp5), alphaTab's own writer (gp) and MusicXML written by hand. Eighteen sample files from the test sets of alphaTab and PyGuitarPro (gp3, gp4, gp5, gpx, gp, made with Guitar Pro) were read once by hand: all open, and one has no notes.
 
 ### A whole collection of solos
 
@@ -261,6 +273,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Transcribe: loop, silence, saved loops, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
 | Transcribe, the band under a solo (Maiden Voyage, George Coleman): chords, bass and time at two speeds and in another key, a loop, levels, styles, band off and on, the session, an unknown file (25 December 2026) | right: the drums are within 25 ms of the bar lines that the database gives for the record. How it feels to play with was not judged |
+| Transcribe, a solo from a Guitar Pro or MusicXML file: notes and timing, string and fret as written, the fingertip of the 3D hand, moving a note and back, the next day, a sax part at concert pitch, the band on the file's chords (25 December 2026) | right: the notes start within 3 ms, the fingertip is within a tenth of a fret of the tab's place. No file from a tab site was opened |
 | Transcribe, a whole collection: the two real zips (0.7 s and 1.3 s to open), search, a solo with its band, a made-up trio solo in another key from the middle of the form, a folder, a broken zip, the next day (25 December 2026) | right: the bass has the root on beat 1 in at least 11 of 12 bars |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
