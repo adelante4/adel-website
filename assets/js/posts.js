@@ -4,5 +4,5 @@
 //
 // interactive: true also loads posts/<slug>.css and posts/<slug>.js, which exports mount(body).
 export const posts = [
-  { slug: "twinkle", title: "How to turn Twinkle Twinkle into jazz", date: "Dec 2026", interactive: true },
+  { slug: "twinkle", title: "The Data-Driven Jazz Cookbook", date: "Dec 2026", interactive: true },
 ];

@@ -692,6 +692,70 @@ export const pageScenes = {
       ];
     },
   },
+  twinkle: {
+    says: "Reads the Twinkle post: opens every trick and every style, plays them, changes while the music plays, and hears the band.",
+    options: { guitar: "made", path: "/post.html?slug=twinkle" },
+    async run(p) {
+      const { page } = p;
+      const checks = [];
+      await page.waitForSelector("#tw-map svg");
+      const count = Number((await page.textContent("#body")).match(/(\d+) of them/)[1]);
+      const many = Number((await page.textContent("#body")).match(/(\d+) styles/)[1]);
+      const tricks = new Set();
+      const styles = new Set();
+      const bad = [];
+      for (const deck of await page.locator(".tw-deck").all()) {
+        const seen = (await deck.getAttribute("id")) === "tw-styles" ? styles : tricks;
+        for (const chip of await deck.locator(".tw-list button").all()) {
+          const name = await chip.textContent();
+          await chip.click();
+          const heading = await deck.locator("h3").textContent();
+          if (!heading.endsWith(name)) bad.push(`${name} shows ${heading}`);
+          if (!(await deck.locator(".tw-note").count())) bad.push(`${name} has no notes`);
+          seen.add(name);
+        }
+      }
+      checks.push({ what: "Tricks to open", meant: `${count}, as the text says`, said: `${tricks.size}`, ok: tricks.size === count });
+      checks.push({ what: "Styles to open", meant: `${many}, as the text says`, said: `${styles.size}`, ok: styles.size === many });
+      checks.push(none("Every trick and style has its name and its notes", bad));
+      const notes = page.locator("#tw-notes");
+      const play = notes.locator(".btn").first();
+      const loud = async () => {
+        await sleep(1200);
+        const from = p.room.now;
+        await sleep(1500);
+        return level(p.room.heard(from), 0, RATE);
+      };
+      const before = await loud();
+      await play.click();
+      const during = await loud();
+      await notes.locator(".tw-list button", { hasText: "Whole tone" }).click();
+      const other = await loud();
+      await play.click();
+      const after = await loud();
+      checks.push({ what: "Play, another trick, Stop", meant: "silence, music, music, silence", said: [before, during, other, after].map((x) => x.toFixed(4)).join(", "), ok: during > 10 * before && other > 10 * before && after < during / 10 });
+
+      // Every style has a band of its own.
+      const picker = page.locator("#tw-styles");
+      const quiet = [];
+      await picker.locator(".tw-row .btn").click();
+      for (const chip of await picker.locator(".tw-list button").all()) {
+        await chip.click();
+        const heard = await loud();
+        if (heard < 10 * before || heard < 0.005) quiet.push(`${await chip.textContent()}: ${heard.toFixed(4)}`);
+      }
+      await picker.locator(".tw-row .btn").click();
+      checks.push(none("Every style sounds", quiet));
+
+      // The ranking and the styles lead to the tricks.
+      await page.locator("#tw-rank button", { hasText: "Arpeggio" }).click();
+      checks.push(same("A touch on Arpeggio in the ranking opens", "Arpeggio", (await notes.locator("h3").textContent()).replace(/^.* of \d+/, "")));
+      await picker.locator(".tw-list button", { hasText: "Bebop" }).click();
+      await picker.locator(".tw-uses button", { hasText: "flat nine" }).click();
+      checks.push(same("A touch on flat nine under Bebop opens", "Flat nine", (await notes.locator("h3").textContent()).replace(/^.* of \d+/, "")));
+      return checks;
+    },
+  },
   solos: {
     says: "Solos: comes from Transcribe, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
     options: { guitar: "made", path: "/transcribe.html" },
@@ -795,7 +859,7 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });

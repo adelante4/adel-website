@@ -17,14 +17,53 @@
   font: inherit; font-size: 13px; cursor: pointer;
 }
 .tw-switch button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
-.tw-play svg { margin-top: 16px; }
-.tw-note { fill: #8a8a86; }
-.tw-note.jazz { fill: var(--accent); }
+.tw-note rect { fill: #a9a9a4; }
+.tw-note.under rect { fill: #3d3d3d; }
+.tw-note.trick rect { fill: var(--accent); }
+.tw-note.trick.both rect { stroke: #fff; stroke-width: 2; }
+.tw-note.line rect { fill: #0d0d0d; stroke: #a9a9a4; stroke-width: 1.2; }
+.tw-note text { fill: #0d0d0d; font-weight: 700; }
+.tw-note.line text { fill: #d9d9d4; font-weight: 400; }
 .tw-chord rect { fill: none; stroke: #6b6b6b; stroke-width: 1.5; }
-.tw-chord text { fill: #c9c9c5; font-size: 19px; font-weight: 700; }
+.tw-chord text { fill: #c9c9c5; font-weight: 700; }
 .tw-chord.home rect { fill: #fff; stroke: #fff; }
 .tw-chord.home text { fill: #111; }
+.tw-chord.hot rect { stroke: var(--accent); stroke-width: 2.5; }
+.tw-chord.hot:not(.home) text { fill: #fff; }
 .tw-head { stroke: #fff; stroke-width: 1.5; opacity: 0; }
+
+.tw-score { margin-top: 16px; }
+.tw-score svg + svg { margin-top: 18px; }
+.tw-play svg { margin-top: 0; }
+.tw-slow {
+  min-height: 44px; padding: 8px 14px; border: 1.5px solid currentColor; background: none; color: inherit;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.tw-slow[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+
+.article h3 { margin: 48px 0 8px; font-size: 19px; line-height: 1.3; }
+.tw-deck { margin: 28px 0; }
+.tw-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tw-list button {
+  min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--ink); background: none; color: inherit;
+  font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
+}
+.tw-list button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tw-words h3 { margin: 24px 0 0; font-size: 28px; }
+.tw-words h3 small { display: block; font-size: 13px; font-weight: 400; color: #6b6b66; }
+.tw-words p { margin: 8px 0 0; }
+.tw-under p { margin: 0; }
+.tw-under .btn { margin-top: 20px; }
+.tw-big { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 16px; margin-top: 16px; }
+.tw-big b { font-size: 34px; line-height: 1.1; color: #c22a12; }
+.tw-big div { background: #dededa; }
+.tw-big i { display: block; height: 22px; background: var(--accent); }
+.tw-big span { grid-column: 1 / -1; font-size: 13px; }
+.tw-now { margin: 0 0 14px; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.tw-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; font-size: 13px; }
+.tw-jumps span { margin-right: 6px; }
+.tw-jumps button { min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1.5px solid #6b6b6b; background: none; color: inherit; font: inherit; cursor: pointer; }
+.tw-jumps button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
 
 .tw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
 .tw-two p { margin: 12px 0 0; font-size: 13px; line-height: 1.4; }
@@ -40,18 +79,27 @@
 .tw-beat.jazz i { padding-block: 20px; font-size: 18px; }
 
 .tw-beat small { display: block; font-size: 11px; font-weight: 400; white-space: nowrap; }
-.tw-meter { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; margin: 8px 0; font-size: 13px; }
+.tw-meter { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 12px; margin: 8px 0; font-size: 13px; }
 .tw-meter div { display: flex; align-items: center; gap: 10px; }
 .tw-meter i { height: 32px; background: #a9a9a4; }
 .tw-meter.jazz { font-weight: 700; }
 .tw-meter.jazz i { height: 46px; background: var(--accent); }
 .tw-meter.jazz b { font-size: 22px; }
-.tw-card { min-height: 460px; margin: 24px 0; }
-.tw-card .tw-when { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; color: #c22a12; }
-.tw-card .tw-define { margin: 12px 0 0; font-size: 18px; line-height: 1.6; }
-.tw-card .tw-listen { margin: 20px 0 0; font-weight: 700; }
-.tw-card .tw-what { margin-top: 12px; font-size: 12px; }
-#tw-styles .tw-switch { flex-wrap: wrap; }
+.tw-under .tw-count { margin-top: 20px; }
+.tw-under .tw-what { font-size: 13px; }
+.tw-under .tw-uses, .tw-under .tw-listen { margin-top: 16px; }
+.tw-uses button { padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.tw-listen { font-weight: 700; }
+
+/* The ranking: a row is a button. */
+button.tw-meter { width: 100%; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+button.tw-meter:hover span { text-decoration: underline; }
+button.tw-meter i, button.tw-meter.jazz i { height: 36px; }
+
+.tw-taste { width: 100%; border-spacing: 3px; font-size: 13px; }
+.tw-taste th { font-weight: 400; text-align: left; line-height: 1.3; }
+.tw-taste tr:first-child th { padding-bottom: 4px; text-align: center; vertical-align: bottom; }
+.tw-taste td { width: 16%; height: 44px; font-weight: 700; text-align: center; }
 
 .tw-dot { fill: var(--accent); }
 .tw-dot.early { fill: #a9a9a4; }
@@ -62,14 +110,22 @@
 .tw-more summary { min-height: 44px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
 
 @media (max-width: 640px) {
-  .tw-key, .tw-fig figcaption, .tw-card .tw-what { font-size: 14px; }
+  .tw-key, .tw-fig figcaption { font-size: 14px; }
   .tw-play { margin-inline: -20px; padding: 16px; }
   .tw-switch { width: 100%; }
   .tw-switch button { flex: 1; padding: 8px 6px; font-size: 12px; }
-  .tw-chord text { font-size: 27px; }
+  /* The list of tricks is one row that scrolls to the side. */
+  .tw-list { flex-wrap: nowrap; margin-inline: -20px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; }
+  .tw-slow { padding: 8px 10px; font-size: 12px; }
+  .tw-row .tw-switch { flex: 1 1 100%; order: 3; }
+  .tw-jumps { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .tw-jumps span { grid-column: 1 / -1; }
+  .tw-jumps button { min-width: 0; padding-inline: 0; font-size: 12px; }
   .tw-two { gap: 16px; }
-  .tw-beat, .tw-meter { grid-template-columns: 76px 1fr; font-size: 12px; }
+  .tw-beat { grid-template-columns: 76px 1fr; font-size: 12px; }
+  .tw-meter { grid-template-columns: 104px 1fr; font-size: 12px; }
   .tw-beat i { min-width: 0; padding-inline: 6px; }
   .tw-beat small { font-size: 10px; }
-  #tw-styles .tw-switch { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .tw-taste { font-size: 12px; }
+  .tw-taste th { font-size: 11px; }
 }
