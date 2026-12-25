@@ -2,14 +2,14 @@
 //
 // Your hands are on the guitar, so nothing is typed: the page finds the start and the end of the lick by itself
 // (line.js), writes the notes, and suggests the chords (lickchords.js).
-import { readLine, followLine } from "./line.js?v=20261224g";
-import { SHAPES, barsFor, barsNeeded, fitBars, beatsOf, onGrid, guessChords, keyFor } from "./lickchords.js?v=20261224g";
-import { flatsFor } from "./places.js?v=20261224g";
-import { tab } from "./fretboard.js?v=20261224g";
-import { ROOTS } from "./chords.js?v=20261224g";
-import { noteName } from "./analysis.js?v=20261224g";
-import { MAX_NOTES } from "./book.js?v=20261224g";
-import { tabView, neckView, el, button } from "./tabview.js?v=20261224g";
+import { readLine, followLine } from "./line.js?v=20261225a";
+import { SHAPES, barsFor, barsNeeded, fitBars, beatsOf, onGrid, guessChords, keyFor } from "./lickchords.js?v=20261225a";
+import { flatsFor } from "./places.js?v=20261225a";
+import { tab } from "./fretboard.js?v=20261225a";
+import { ROOTS } from "./chords.js?v=20261225a";
+import { noteName } from "./analysis.js?v=20261225a";
+import { MAX_NOTES } from "./book.js?v=20261225a";
+import { tabView, neckView, el, button } from "./tabview.js?v=20261225a";
 
 /** Seconds of sound kept from before the first note. */
 const LEAD = 0.5;

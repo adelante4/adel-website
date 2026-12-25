@@ -6,7 +6,7 @@ import { RATE } from "./guitar.mjs";
 import { findTicks } from "./person.mjs";
 import { between, level, strikes, strength, ringing, bassNote, chordOf, noteOf } from "./ear.mjs";
 import { unzip, readWav, readMidi } from "./files.mjs";
-import { write, only, loaded } from "./scenes-band.mjs";
+import { write, only, loaded, hearBars } from "./scenes-band.mjs";
 import { tones, toStart } from "./scenes.mjs";
 import { pitchAt } from "../../assets/js/metronome/line.js";
 
@@ -692,13 +692,79 @@ export const pageScenes = {
       ];
     },
   },
+  solos: {
+    says: "Solos: comes from Transcribe, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
+    options: { guitar: "made", path: "/transcribe.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const names = () => page.locator(".tune summary .name").allInnerTexts();
+      await page.getByRole("link", { name: "solos on 100 standards" }).click();
+      await page.waitForSelector(".tune");
+      checks.push(same("The link on Transcribe opens", "Solos", await p.text("h1")));
+
+      // Coleman Hawkins recorded Body and Soul on 11 October 1939, in D flat.
+      await page.fill("#search", "body and soul");
+      checks.push(same("Search: body and soul", "Body and Soul", (await names()).join(", ")));
+      const hawk = page.locator(".solo", { hasText: "Coleman Hawkins" });
+      const said = await hawk.innerText();
+      checks.push(same("Hawkins, the year and key", "1939, Db major", `${said.match(/\b1\d{3}\b/)?.[0]}, ${said.match(/[A-G]b? major/)?.[0]}`));
+      const hrefs = await hawk.locator("a").evaluateAll((all) => all.map((a) => `${a.textContent}: ${a.href}`));
+      const wrong = ["Score: https://jazzomat.hfm-weimar.de/dbformat/synopsis/scores/ColemanHawkins_BodyAndSoul_FINAL.pdf", "MIDI: https://jazzomat.hfm-weimar.de/dbformat/synopsis/midi/ColemanHawkins_BodyAndSoul_FINAL.mid"].filter((h) => !hrefs.includes(h));
+      checks.push(none("Hawkins, score and MIDI", wrong));
+      const [tab] = await Promise.all([page.context().waitForEvent("page"), hawk.getByRole("link", { name: /^Score/ }).click()]);
+      checks.push(same("The score opens in a tab of its own", "yes", tab !== page && page.url().includes("solos.html") ? "yes" : "no"));
+      await tab.close();
+
+      // Donna Lee is on the changes of Indiana, Ko-Ko on Cherokee.
+      await page.fill("#search", "parker");
+      for (const [tune, base] of [["Donna Lee", "Indiana"], ["Ko-Ko", "Cherokee"]]) {
+        const box = page.locator(".tune", { has: page.locator("summary", { hasText: base }) });
+        await box.locator("summary").click();
+        checks.push(same(`${tune} stands under ${base}`, "yes", (await box.locator(".solo").allInnerTexts()).some((t) => t.includes(tune)) ? "yes" : "no"));
+      }
+      await page.fill("#search", "");
+      await page.locator("#instrument").selectOption({ label: "guitar" });
+      await page.evaluate(() => document.querySelectorAll(".tune").forEach((d) => (d.open = true)));
+      const others = (await page.locator(".solo strong").allInnerTexts()).filter((t) => !/, guitar/.test(t));
+      checks.push(none("Guitar only", others));
+      await page.locator("#instrument").selectOption("");
+      await page.check("#all");
+      checks.push(same("With the tunes that have no solo", "100", String((await names()).length)));
+      await page.fill("#search", "xylophone polka");
+      checks.push(same("A search with no result", "Nothing found. Try another name.", await p.text("#count")));
+
+      // The tune with the band, and back. Body and Soul in D flat starts on E flat minor.
+      await page.fill("#search", "body and soul");
+      await page.getByRole("link", { name: "Play this tune with the band" }).click();
+      await page.waitForSelector("#form .chord");
+      await page.waitForLoadState("networkidle");
+      const form = await chart(p);
+      checks.push(same("The band has the tune", "Ebm7, 32 bars", `${form[0][0]}, ${form.length} bars`));
+      await p.tempo(120);
+      await p.pick("countin", "countin", "1 bar");
+      await only(p, { bass: true });
+      await p.pick("bass", "bass-style", "Roots");
+      const { x, at } = await hearBars(p, { bpm: 120, bars: 4 });
+      checks.push(same("The bass, bars 1 to 4", "Eb Eb Db F", range(4).map((i) => NAMES[bassNote(x, RATE, at(i * 4) + 0.05 * RATE, 0.4) % 12]).join(" ")));
+      await page.locator("#preset").selectOption("top-lush-life");
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      checks.push(same("After a reload, the tune picked last is still there", "no Body and Soul", (await chart(p))[0][0] === "Ebm7" ? "Body and Soul" : "no Body and Soul"));
+      await page.locator("#preset").selectOption("top-i-can-t-get-started");
+      await page.getByRole("link", { name: "Solos on this tune" }).click();
+      await page.waitForSelector(".tune[open]");
+      checks.push(same("Back from the metronome, the tune is open", "I Can't Get Started (with You)", await p.text(".tune[open] .name")));
+      return checks;
+    },
+  },
   pages: {
     says: "Every page of the site, on a computer and in a window as small as a phone's: it opens, its links work, nothing sticks out.",
     options: { guitar: "made", path: "/index.html" },
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "about.html", "listening.html", "metronome.html", "transcribe.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });

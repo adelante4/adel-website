@@ -1,0 +1,56 @@
+// Pure logic for the Solos page: which tunes and solos a search shows, what the page says about a solo, and its links.
+
+export const INSTRUMENTS = {
+  as: "alto sax", ts: "tenor sax", ss: "soprano sax", bs: "baritone sax", tp: "trumpet", cor: "cornet", tb: "trombone",
+  cl: "clarinet", bcl: "bass clarinet", fl: "flute", g: "guitar", p: "piano", vib: "vibraphone", "ts-c": "C melody sax",
+};
+
+const WEIMAR = "https://jazzomat.hfm-weimar.de/dbformat/synopsis/";
+
+// Letters and digits only, so "round midnight" finds "'Round Midnight" and "A train" finds "Take the "A" Train".
+const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").replace(/ +/g, " ").trim();
+
+/** The tunes that match, each with the solos that match. A tune's name keeps all its solos, a player's name keeps theirs. */
+export function find(tunes, { text = "", instrument = "", all = false } = {}) {
+  const want = plain(text);
+  return tunes.flatMap((t) => {
+    const named = plain(t.name).includes(want);
+    const solos = t.solos.filter((s) => (!instrument || s.instrument === instrument) && (named || plain(`${s.player} ${s.tune ?? ""}`).includes(want)));
+    if (!solos.length && !(all && named && !instrument && !t.solos.length)) return [];
+    return [{ ...t, solos }];
+  });
+}
+
+/** The instruments that have a solo, the most common first. */
+export function instruments(tunes) {
+  const n = {};
+  for (const s of tunes.flatMap((t) => t.solos)) n[s.instrument] = (n[s.instrument] ?? 0) + 1;
+  return Object.keys(n).sort((a, b) => n[b] - n[a]);
+}
+
+/** What the page says about a solo, in two short lines. */
+export function describe(s) {
+  const which = [s.take, s.part ? `solo ${s.part}` : ""].filter(Boolean).join(", ");
+  return {
+    who: `${s.player}, ${INSTRUMENTS[s.instrument]}${s.year ? `, ${s.year}` : ""}`,
+    where: [s.record, which].filter(Boolean).join(", "),
+    how: [s.key, s.bpm ? `${s.bpm} BPM` : "", s.choruses ? `${s.choruses} ${s.choruses === 1 ? "chorus" : "choruses"}` : ""].filter(Boolean).join(", "),
+  };
+}
+
+/** The links of a solo: the notes first, then a search for the record itself. */
+export function links(s, tuneName) {
+  const search = [s.player, (s.tune ?? tuneName).replace(/\(.*?\)/g, "").trim(), s.year].filter(Boolean).join(" ");
+  const record = { text: "Find the record", href: `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}` };
+  if (s.weimar) {
+    const file = encodeURIComponent(s.file);
+    return [
+      { text: "Score", href: `${WEIMAR}scores/${file}.pdf` },
+      { text: "MIDI", href: `${WEIMAR}midi/${file}.mid` },
+      { text: "Listen and changes", href: `${WEIMAR}solo${s.weimar}.html` },
+      record,
+    ];
+  }
+  const text = { score: "Score", page: "Page with the score", email: "Page with the score (may ask for your email)" }[s.kind];
+  return [{ text, href: s.url }, record];
+}
