@@ -1,15 +1,17 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225s";
-import { buildPeaks, columns } from "./peaks.js?v=20261225s";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225s";
-import { createEngine } from "./engine.js?v=20261225s";
-import { createYouTube } from "./youtube.js?v=20261225s";
-import { createTimeline } from "./timeline.js?v=20261225s";
-import { isMidi, readSolo } from "./solo.js?v=20261225s";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225s";
-import { createSoloView } from "./soloview.js?v=20261225s";
-import * as B from "./band.js?v=20261225s";
-import * as store from "./store.js?v=20261225s";
+import * as C from "./core.js?v=20261225t";
+import { buildPeaks, columns } from "./peaks.js?v=20261225t";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225t";
+import { createEngine } from "./engine.js?v=20261225t";
+import { createYouTube } from "./youtube.js?v=20261225t";
+import { createTimeline } from "./timeline.js?v=20261225t";
+import { isMidi, readSolo } from "./solo.js?v=20261225t";
+import { createNotesPlayer } from "./notesplayer.js?v=20261225t";
+import { createSoloView } from "./soloview.js?v=20261225t";
+import * as B from "./band.js?v=20261225t";
+import { isZip, chartFrom } from "./collection.js?v=20261225t";
+import { createCollections } from "./collectionview.js?v=20261225t";
+import * as store from "./store.js?v=20261225t";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -151,7 +153,7 @@ function renderSolo() {
   box.textContent = ""; $("trackBox").hidden = tracks.length < 2;
   for (const k of tracks) box.append(new Option(`${k.name} (${k.count} notes)`, k.i, false, k.i === solo.track));
   const say = [];
-  if (solo && solo.left) say.push(`The file has chords. The page plays the top line and leaves out ${solo.left} note${solo.left > 1 ? "s" : ""}.`);
+  if (solo && solo.left) say.push(`The file has chords. The page plays the melody and leaves out ${solo.left} note${solo.left > 1 ? "s" : ""}.`);
   if (solo && solo.octaves) say.push(`The line is ${Math.abs(solo.octaves)} octave${Math.abs(solo.octaves) > 1 ? "s" : ""} ${solo.octaves > 0 ? "higher" : "lower"} than in the file, to fit the guitar.`);
   if (solo && solo.moved) say.push(`${solo.moved} note${solo.moved > 1 ? "s are" : " is"} moved by an octave to fit the neck.`);
   $("soloInfo").textContent = say.join(" "); $("soloInfo").hidden = !say.length;
@@ -160,20 +162,24 @@ function renderSolo() {
 // ---------- the band under a solo ----------
 let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
-async function findChart(read) {
+const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225s").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
-    return B.chartOf((await kept).solos[read.id], read);
-  } catch { kept = null; return null; }
-}
+    kept ??= fetch("assets/transcribe/changes.json?v=20261225t").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    return (await kept).solos;
+  } catch { kept = null; return {}; }
+};
+// A solo from a collection can bring its own bar lines. Then the usual changes of the tune go under it, when they fit.
+const findChart = async (read, bytes, grid) => (grid ? chartFrom(grid, bytes, read) : B.chartOf((await knownSolos())[read.id], read));
 function renderBand() {
   $("band").hidden = !solo;
   all(".band-on").forEach((el) => (el.hidden = !chart));
   if (!solo) return;
   const pick = $("feel"); pick.textContent = "";
   if (chart) for (const f of B.feelsFor(chart.beats)) pick.append(new Option(f.name, f.id));
-  $("bandInfo").textContent = chart
-    ? `${chart.title}, ${chart.player}. The band follows the time of the player on the record. Turn the solo down to play it yourself. Chords and bar lines: Weimar Jazz Database (ODbL).`
+  $("bandInfo").textContent = chart?.laid
+    ? `${chart.title}, ${chart.player}. The band plays the usual changes of the tune, which may differ from what the trio played. The page worked out the key and the place in the form from the notes. Bar lines: Jazz Trio Database (MIT).`
+    : meta.grid ? "The page has the bar lines of this solo, but no changes that surely fit it, so there is no band."
+    : chart ? `${chart.title}, ${chart.player}. The band follows the time of the player on the record. Turn the solo down to play it yourself. Chords and bar lines: Weimar Jazz Database (ODbL).`
     : "The page does not know the chords of this file, so there is no band. It knows most solos of the Weimar Jazz Database: open the MIDI file from there as it is.";
 }
 // Gives the player what the band plays, when that has changed.
@@ -310,7 +316,7 @@ let saveTimer = null;
 function save() {
   if (meta.kind !== "file" && meta.kind !== "yt") return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => store.put({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened }), 400);
+  saveTimer = setTimeout(() => store.put({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, grid: meta.grid, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened }), 400);
 }
 async function recent() {
   const box = $("recent"); box.textContent = "";
@@ -338,11 +344,12 @@ function adopt(p, m, saved, defaults, notes = null, found = null, lines = []) {
   applyLoop(); renderOldNotes(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
   soloView.set(notes, S.locks); soloView.show(showHands());
 }
-async function openFile(file, id) {
+async function openFile(file, id, grid) {
   if (!engine) return status("This browser cannot run the audio engine (no AudioWorklet).", true);
   pause(); status(`Reading ${file.name} ...`);
+  if (isZip(new Uint8Array(await file.slice(0, 32).arrayBuffer()))) { status(); return collections.add(file); }
   const bytes = await file.arrayBuffer(), sid = id || store.fileId(file), saved = await store.get(sid);
-  const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile) };
+  const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile), grid: grid ?? saved?.grid ?? null };
   if (isMidi(new Uint8Array(bytes))) {
     try { await openSolo(new Uint8Array(bytes), about, saved && saved.state); }
     catch (e) { return status(e.message, true); }
@@ -359,8 +366,9 @@ async function openFile(file, id) {
 }
 // A MIDI file: the page plays the notes on a guitar and shows them. The phrases become the saved loops of a new session.
 async function openSolo(bytes, about, state) {
-  const read = readSolo(bytes, state ? state.track : null), [made, found] = await Promise.all([createNotesPlayer(engine, read), findChart(read)]);
-  const lines = found ? found.bars.map((b) => b.t).filter((t) => t >= 0 && t < read.dur) : read.bars;
+  const read = readSolo(bytes, state ? state.track : null), [made, found] = await Promise.all([createNotesPlayer(engine, read), findChart(read, bytes, about.grid)]);
+  const known = found ? found.bars.map((b) => b.t) : about.grid?.lines.map((t) => t + read.shift);
+  const lines = known ? known.filter((t) => t >= 0 && t < read.dur) : read.bars;
   channels = made.channels; peaks = buildPeaks(channels); soloBytes = bytes;
   adopt(made.player, about, state, { loops: read.phrases, track: read.track }, read.notes, found, lines);
 }
@@ -409,6 +417,8 @@ async function example() {
     { a: 2.4, b: 4.8 },
     line.map((midi, i) => ({ t: i * n, len: i === line.length - 1 ? 1.6 : n, midi, vel: 90 })), null, [0, 1, 2, 3].map((k) => k * 8 * n));
 }
+
+const collections = createCollections({ open: (file, grid) => openFile(file, undefined, grid), known: knownSolos });
 
 // ---------- wiring ----------
 $("file").onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
@@ -469,7 +479,7 @@ addEventListener("keydown", (e) => {
   if (tag === "BUTTON" || tag === "INPUT") e.target.blur();
   fn();
 });
-addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "yt") store.put({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened }); });
+addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "yt") store.put({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, grid: meta.grid, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened }); });
 
 // ---------- start ----------
 (async () => {
