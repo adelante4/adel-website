@@ -3,10 +3,10 @@
 // A lick is { id, name, over, beats, notes }: `over` is a small form such as [["Dm7"], ["G7"]], and each note has its
 // `beat` from the first bar line. A place is a spot in the tune with the same kinds of chords, the same distance apart,
 // in any key. A call is a place that the plan picked for one chorus. Beats count from the top of the form.
-import { parseChord, transposeChord, formatChord } from "./chords.js?v=20261225c";
-import { classOf, analyze } from "./analysis.js?v=20261225c";
-import { flattenForm, formPosition } from "./position.js?v=20261225c";
-import { onGuitar } from "./fretboard.js?v=20261225c";
+import { parseChord, transposeChord, formatChord } from "./chords.js?v=20261225e";
+import { classOf, analyze } from "./analysis.js?v=20261225e";
+import { flattenForm, formPosition } from "./position.js?v=20261225e";
+import { onGuitar } from "./fretboard.js?v=20261225e";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 /** The nearest way to another key, from 5 semitones down to 6 up. */
