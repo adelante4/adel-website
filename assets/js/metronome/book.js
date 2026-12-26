@@ -7,8 +7,8 @@
 //   keys   for each key (0 to 11): [times it came out, times you tried, fastest tempo it came out at]
 //   use    whether the page calls for it when the band plays
 // The book is { licks, days, calls, knock }: `days` are the days you practised, `calls` how often the page calls for a lick.
-import { textToForm, formToText } from "./mine.js?v=20261225u";
-import { keyOf, CYCLE } from "./places.js?v=20261225u";
+import { textToForm, formToText } from "./mine.js?v=20261226a";
+import { keyOf, CYCLE } from "./places.js?v=20261226a";
 
 const STORE = "adelLickBook";
 export const CALLS = [0, 1, 2, "all"];
@@ -112,6 +112,30 @@ export function withLick(book, { name, over, beats = 4, bpm = 120, notes }, toda
   const id = `lick-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const lick = cleanLick({ id, name: name?.trim() || freeName(book), over, beats, bpm, notes, due: today }, today);
   return lick ? { ...book, licks: [...book.licks, lick] } : book;
+}
+
+// ---- a lick from another page ----
+const sameNotes = (a, b) => a.length === b.length && a.every((n, i) => n.midi === b[i].midi && Math.abs(n.beat - b[i].beat) < 0.01);
+/** The lick of the book that has this name and these notes, if there is one. */
+export const twinOf = (book, lick) => book.licks.find((l) => l.name === lick.name && sameNotes(l.notes, lick.notes)) ?? null;
+
+/** A lick as the text of a link: metronome.html?lick=... */
+export function lickToLink({ name, over, beats, bpm, notes }) {
+  const text = JSON.stringify({ name, over, beats, bpm, notes: notes.map(({ beat, dur, midi }) => ({ beat, dur, midi })) });
+  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+/** The lick in the text of a link, as withLick takes it, or null if it cannot be read. */
+export function lickFromLink(text) {
+  try {
+    if (typeof text !== "string" || !text || text.length > 6000) return null;
+    const b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+    const raw = JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)));
+    if (!raw || typeof raw.name !== "string" || !raw.name.trim()) return null;
+    const lick = cleanLick({ ...raw, id: "link" }, localDay());
+    return lick && { name: lick.name, over: lick.over, beats: lick.beats, bpm: lick.bpm, notes: lick.notes };
+  } catch {
+    return null;
+  }
 }
 
 /** The book with one lick changed: `patch` is a few fields, such as { name } or { use }. */

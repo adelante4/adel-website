@@ -3,11 +3,11 @@
 // generateHarmony(harmony, pattern, practice, fromBeat, toBeat) returns the events whose
 // position falls in [fromBeat, toBeat). Like the click generator it works in beats and is
 // repeatable: the same range gives the same events, and splitting a range changes nothing.
-import { slotRng } from "./prng.js?v=20261225u";
-import { barPlays } from "./overlay.js?v=20261225u";
-import { voiceChords, parseChord } from "./chords.js?v=20261225u";
-import { classOf } from "./analysis.js?v=20261225u";
-import { flattenForm, formPosition } from "./position.js?v=20261225u";
+import { slotRng } from "./prng.js?v=20261226a";
+import { barPlays } from "./overlay.js?v=20261226a";
+import { voiceChords, parseChord } from "./chords.js?v=20261226a";
+import { classOf } from "./analysis.js?v=20261226a";
+import { flattenForm, formPosition } from "./position.js?v=20261226a";
 
 export { flattenForm };
 

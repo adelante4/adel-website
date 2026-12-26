@@ -65,7 +65,10 @@ function deck(root, tricks, part, settings) {
     const [plain, jazz] = w.say ?? ["Twinkle", "With the trick"];
     p.show([[plain, made(before)], [jazz, { ...made(after), ...(part === "chords" && { make: news(after, before) }) }]], 1);
     const next = button(i + 1 < tricks.length ? `Next: ${words[i + 1].name}` : `Again from ${words[0].name}`, () => { pick((i + 1) % tricks.length); toTop(root); }, "btn");
-    under.replaceChildren(html("p", "", w.hear), ...(w.percent ? [bigMeter(w.percent, w.of)] : []), next);
+    // The practice book has three drills for this trick.
+    const practice = html("a", "tw-practice", "Practice it: 3 drills");
+    practice.href = `post.html?slug=practice#${part === "notes" && tricks[i].id === "diminished" ? "diminished_scale" : tricks[i].id}`;
+    under.replaceChildren(html("p", "", w.hear), ...(w.percent ? [bigMeter(w.percent, w.of)] : []), practice, next);
   }
   pick(0, false);
   return (id) => {

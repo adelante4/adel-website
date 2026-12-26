@@ -1,5 +1,5 @@
 // Plays a line of notes, or a recording of one, while the band is stopped. One at a time. Browser only.
-import { swingBeat } from "./groove.js?v=20261225u";
+import { swingBeat } from "./groove.js?v=20261226a";
 
 export function createLinePlayer({ audio, transport, notice }) {
   let stopNow = null;

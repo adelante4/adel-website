@@ -271,3 +271,17 @@ test("a lick you already play at its tempo skips the slow rungs, but only in its
   assert.equal(withGrade(book, lick.id, 2, "2026-01-01", 2).licks[0].step, 3);
   assert.equal(withGrade(book, lick.id, 1, "2026-01-01", 2).licks[0].step, 0);
 });
+
+test("a lick from a link: it reads back the same, a broken link gives nothing, and the same lick is found again", async () => {
+  const { lickToLink, lickFromLink, twinOf, withLick, emptyBook } = await import("../assets/js/metronome/book.js");
+  const lick = { name: "Half step below", over: [["Dm7"], ["G7"]], beats: 4, bpm: 116, notes: [{ beat: 0, dur: 0.5, midi: 59 }, { beat: 0.5, dur: 0.5, midi: 60 }, { beat: 1, dur: 1, midi: 64 }] };
+  const back = lickFromLink(lickToLink(lick));
+  assert.deepEqual(back, lick);
+  for (const bad of ["", "x", "####", lickToLink({ ...lick, notes: [lick.notes[0]] }), lickToLink({ ...lick, name: " " }), lickToLink({ ...lick, over: "Dm7" }), "a".repeat(7000)]) assert.equal(lickFromLink(bad), null);
+  // A link cannot bring in more than a lick: the tempo and the notes go through the same gate as a saved lick.
+  assert.equal(lickFromLink(lickToLink({ ...lick, bpm: 9999 })).bpm, 300);
+  const book = withLick(emptyBook(), back);
+  assert.equal(book.licks.length, 1);
+  assert.equal(twinOf(book, back), book.licks[0]);
+  assert.equal(twinOf(book, { ...back, notes: back.notes.map((n) => ({ ...n, midi: n.midi + 1 })) }), null);
+});

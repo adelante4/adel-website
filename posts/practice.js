@@ -1,0 +1,219 @@
+// The moving parts of the post "practice": what you have done so far, and one deck with three drills for every trick.
+import { share } from "./twinkle-data.js";
+import { CHORD_TRICKS, NOTE_TRICKS, RHYTHM_TRICKS, makeTune } from "./twinkle-tune.js";
+import { WORDS } from "./twinkle-tricks.js";
+import { button, html, player, svg } from "./twinkle-player.js";
+import { DRILLS, PER_TRICK, bandLink, cleanDone, lickLink, nextUp, progress, solosLink, sourcesOf, tuneLink, versionOf } from "./practice-drills.js";
+
+const STORE = "adelPracticeBook";
+// The same feel as the solos of the cookbook: a little swing, a little late.
+const FEEL = { share: share.records, late: 7, ride: 62 };
+const idsOf = (tricks, part) => tricks.map(({ id }) => (part === "notes" && id === "diminished" ? "diminished_scale" : id));
+export const PARTS = [
+  { id: "chords", name: "Chords", ids: idsOf(CHORD_TRICKS, "chords") },
+  { id: "notes", name: "Notes", ids: idsOf(NOTE_TRICKS, "notes") },
+  { id: "rhythm", name: "Rhythm", ids: idsOf(RHYTHM_TRICKS, "rhythm") },
+];
+const ORDER = PARTS.flatMap((p) => p.ids);
+
+function load() {
+  try {
+    return cleanDone(JSON.parse(localStorage.getItem(STORE) ?? "null"));
+  } catch {
+    return {};
+  }
+}
+function save(done) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(done));
+  } catch {
+    /* storage blocked: the ticks last until the page closes */
+  }
+}
+
+const link = (text, href) => {
+  const a = html("a", "", text);
+  a.href = href;
+  return a;
+};
+
+// A ring that fills with what is done, with the percentage in the middle.
+function ring(percent) {
+  const s = svg("svg", { class: "pb-ring", viewBox: "0 0 120 120", role: "img", "aria-label": `${percent}% of the drills are done` });
+  const around = 2 * Math.PI * 50;
+  svg("circle", { cx: 60, cy: 60, r: 50, fill: "none", stroke: "#dededa", "stroke-width": 14 }, s);
+  svg("circle", { cx: 60, cy: 60, r: 50, fill: "none", stroke: "#ff3b1f", "stroke-width": 14, "stroke-dasharray": `${(around * percent) / 100} ${around}`, transform: "rotate(-90 60 60)" }, s);
+  svg("text", { x: 60, y: 69, "text-anchor": "middle", "font-size": 26 }, s, `${percent}%`);
+  return s;
+}
+
+// 20 minutes as one bar in three parts.
+function session(holder) {
+  const row = html("div", "tw-beat jazz");
+  const bar = html("div");
+  for (const [v, minutes, name] of [[25, 5, "yesterday's trick"], [50, 10, "a new drill"], [25, 5, "a song"]]) {
+    const i = html("i", "same", `${v}%`);
+    i.append(html("small", "", `${minutes} min, ${name}`));
+    i.style.flex = `${v} 1 0`;
+    bar.append(i);
+  }
+  row.append(html("span", "", "20 minutes"), bar);
+  holder.append(row);
+}
+
+// A number as a bar with words under it, as in the cookbook.
+function bigMeter(percent, words) {
+  const m = html("div", "tw-big");
+  const track = html("div");
+  const bar = html("i");
+  bar.style.width = `${percent}%`;
+  track.append(bar);
+  m.append(html("b", "", `${percent}%`), track, html("span", "", words));
+  return m;
+}
+
+// The four ways to play an exercise, and what the line over the notes says in each bar.
+const KINDS = [["Listen", "listen"], ["Answer", "answer"], ["12 keys", "keys"], ["Band only", "alone"]];
+function saysOf(kind, bar, bars) {
+  const mine = bar % (2 * bars) >= bars;
+  if (kind === "listen") return "Listen";
+  if (kind === "alone") return "Your turn";
+  if (kind === "answer") return mine ? "Your turn" : "Listen";
+  return `Key ${Math.floor(bar / (2 * bars)) + 1} of 12: ${mine ? "your turn" : "listen"}`;
+}
+
+export function mount(body) {
+  let done = load();
+  const top = body.querySelector('#pb-progress [data-el="chart"]');
+  session(body.querySelector('#pb-session [data-el="chart"]'));
+  for (const a of body.querySelectorAll("a[data-setup]")) {
+    const setup = a.dataset.setup === "backbeat" ? { v: 1, p: { bpm: 100, clickOn: "backbeat" } } : { v: 1, p: { bpm: 120 }, r: { gap: { audible: 2, silent: 2 } }, h: { on: true, form: [["Dm7"], ["G7"], ["Cmaj7"], ["Cmaj7"]] }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
+    a.href = `metronome.html#p=${btoa(JSON.stringify(setup)).replace(/=+$/, "")}`;
+  }
+
+  // --- The deck ---
+  const root = body.querySelector("#pb-book");
+  const parts = html("div", "pb-parts");
+  parts.setAttribute("role", "group");
+  parts.setAttribute("aria-label", "Parts");
+  const list = html("div", "tw-list");
+  list.setAttribute("role", "group");
+  list.setAttribute("aria-label", "Tricks");
+  const card = html("div", "tw-words");
+  card.setAttribute("aria-live", "polite");
+  const screen = html("figure", "tw-play");
+  const under = html("div", "tw-under");
+  root.append(parts, list, card, screen, under);
+
+  const now = html("p", "tw-now", "Listen");
+  screen.append(now);
+  let bars = 4;
+  const say = (set, bar) => { now.textContent = saysOf(set.kind, bar, bars); };
+  let set = null;
+  const p = player(screen, { slow: true, names: true, rowBars: [2, 4], pageBars: 4, onBar: (bar) => set && say(set, bar), onPick: (picked, page) => { set = picked; say(set, page * 4); } });
+
+  let open = null;
+  let chips = new Map();
+  const partOf = (id) => PARTS.find((x) => x.ids.includes(id));
+  const count = (id) => (done[id] ?? []).filter(Boolean).length;
+
+  function drawTop() {
+    const { count: n, all, percent } = progress(done, ORDER);
+    const next = nextUp(done, ORDER);
+    const words = html("div");
+    const line = html("p", "", `${n} of ${all} drills done`);
+    line.append(html("small", "", next ? `Next: ${WORDS[next].name}` : "That's all of them. Now play songs."));
+    words.append(line);
+    if (next) words.append(button(n ? "Go on" : "Start", () => { pick(next); root.scrollIntoView({ behavior: "smooth" }); }, "btn"));
+    top.replaceChildren(ring(percent), words);
+  }
+  function drawParts() {
+    const mine = partOf(open);
+    parts.replaceChildren(...PARTS.map((part) => {
+      const b = button(part.name, () => pick(nextUp(done, part.ids) ?? part.ids[0]));
+      b.append(html("small", "", `${progress(done, part.ids).percent}% done`));
+      b.setAttribute("aria-pressed", String(part === mine));
+      return b;
+    }));
+    chips = new Map(mine.ids.map((id) => [id, button(WORDS[id].name, () => pick(id))]));
+    list.replaceChildren(...chips.values());
+    markChips();
+  }
+  function markChips() {
+    for (const [id, chip] of chips) {
+      chip.setAttribute("aria-pressed", String(id === open));
+      chip.classList.toggle("done", count(id) === PER_TRICK);
+    }
+  }
+
+  function drill(id, i, title, time, text, links) {
+    const row = html("li");
+    const tick = button("\u2713", () => {
+      const mine = Array.from({ length: PER_TRICK }, (_, k) => done[id]?.[k] === true);
+      mine[i] = !mine[i];
+      done = { ...done, [id]: mine };
+      save(done);
+      tick.setAttribute("aria-pressed", String(mine[i]));
+      drawTop();
+      drawParts();
+    }, "pb-tick");
+    tick.setAttribute("aria-pressed", String(done[id]?.[i] === true));
+    tick.setAttribute("aria-label", `${title}: done`);
+    const words = html("div");
+    const head = html("h4", "", title);
+    head.append(html("small", "", time));
+    words.append(head, html("p", "", text));
+    if (links.length) {
+      const line = html("p", "pb-links");
+      line.append(...links);
+      words.append(line);
+    }
+    row.append(tick, words);
+    return row;
+  }
+
+  function pick(id, move = true) {
+    const part = partOf(id);
+    const changed = part !== partOf(open);
+    open = id;
+    if (changed) drawParts();
+    else markChips();
+    if (move) list.scrollTo({ left: chips.get(id).offsetLeft - list.offsetLeft - 20, behavior: "smooth" });
+
+    const w = WORDS[id];
+    const d = DRILLS[id];
+    const title = html("h3", "", w.name);
+    title.prepend(html("small", "", `${part.name}, ${part.ids.indexOf(id) + 1} of ${part.ids.length}`));
+    card.replaceChildren(title, html("p", "pb-goal", d.goal), ...(w.percent ? [bigMeter(w.percent, w.of)] : []));
+
+    bars = d.chords.split(" | ").length;
+    p.show(KINDS.map(([name, kind]) => {
+      const version = versionOf(id, kind);
+      return [name, { make: () => makeTune(version), ...FEEL, kind }];
+    }), 0);
+
+    const [, song, where] = d.tune;
+    const drills = html("ol", "pb-drills");
+    drills.append(
+      drill(id, 0, "One key", "5 minutes", `${d.one} Press Answer and play it back. Slow is fine.`, []),
+      drill(id, 1, "Twelve keys", "10 minutes", "The same thing in every key, a fourth up each time. Don't write it down. Find the first note of the new key and the rest comes.", [link("Take this band to the metronome", bandLink(id))]),
+      drill(id, 2, "A song", "5 minutes", `Now only this trick, over ${song}. ${where}`, [link(`Play ${song} with the band`, tuneLink(id)), ...(solosLink(id) ? [link("Find a solo on it", solosLink(id))] : [])]),
+    );
+    const keep = html("p", "pb-keep", "To keep it: ");
+    keep.append(link("add it to my licks", lickLink(id)), ". The lick book brings it back after some days, and the band calls for it while you play a song.");
+    const src = html("p", "pb-src", "Where I took this from: ");
+    sourcesOf(id).forEach(([name, href], k) => src.append(k ? ", " : "", link(name, href)));
+    const at = ORDER.indexOf(id);
+    const after = ORDER[(at + 1) % ORDER.length];
+    const next = button(`Next: ${WORDS[after].name}`, () => { pick(after); if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: "smooth" }); }, "btn");
+    under.replaceChildren(drills, keep, src, next);
+  }
+
+  // post.html?slug=practice#halfstep opens that trick. The cookbook links here like that.
+  const asked = decodeURIComponent(location.hash.slice(1));
+  drawTop();
+  if (DRILLS[asked]) {
+    pick(asked, false);
+    requestAnimationFrame(() => root.scrollIntoView());
+  } else pick(nextUp(done, ORDER) ?? ORDER[0], false);
+}
