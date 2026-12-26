@@ -38,7 +38,7 @@
   margin: 0; display: grid; grid-template-columns: minmax(0, 110px) minmax(0, 1fr);
   column-gap: 20px; row-gap: 18px; border-top: 1px solid var(--ink); padding-top: 22px;
 }
-.facts dt { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 3px; }
+.facts dt { font-weight: 700; }
 .facts dd { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .disc { transition: none; } }

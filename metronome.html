@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Metronome">
 <meta name="description" content="A practice metronome with odd meters, swing, chance, gap trainer and tempo ladder. Runs in the browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225u">
-<link rel="stylesheet" href="assets/css/metronome.css?v=20261225u">
+<link rel="stylesheet" href="assets/css/site.css?v=20261225x">
+<link rel="stylesheet" href="assets/css/metronome.css?v=20261225x">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
@@ -50,17 +50,18 @@
         <div class="quiet-row">
           <button class="btn small" id="share-copy" type="button">Copy link</button>
           <button class="btn small" id="reset" type="button">Reset</button>
+          <button class="q" type="button" aria-expanded="false" aria-controls="q-keys" aria-label="Help: Keys">?</button>
         </div>
+        <p class="hint" id="q-keys" hidden>Space starts and stops. T taps the tempo. Your setup is saved on this device.</p>
         <input class="share-url" id="share-url" type="text" readonly aria-label="Setup link" hidden>
         <p class="note" id="notice" role="status" aria-live="polite"></p>
         <button class="btn small today" id="today" type="button" hidden></button>
-        <p class="hint">Space starts and stops. T taps the tempo. Your setup is saved on this device.</p>
       </div>
     </section>
 
     <section class="block" id="sec-sound" aria-labelledby="h-sound">
-      <h2 id="h-sound">Sound</h2>
-      <p class="lede">What you hear is these four parts added together. Open one to change it.</p>
+      <div class="ask"><h2 id="h-sound">Sound</h2><button class="q" type="button" aria-expanded="false" aria-controls="q-sound" aria-label="Help: Sound">?</button></div>
+      <p class="lede" id="q-sound" hidden>What you hear is these four parts added together. Open one to change it.</p>
       <div class="chips" id="chips-sound">
         <div class="cg"><button class="chip" type="button" data-chip="click" aria-expanded="false"><span class="cn">Metronome</span><span class="cv" id="cv-click"></span></button></div>
         <div class="cg"><button class="sw" id="harmony-toggle" type="button" aria-pressed="false" aria-label="Chords on or off">Off</button><button class="chip" type="button" data-chip="keys" aria-expanded="false"><span class="cn">Chords</span><span class="cv" id="cv-keys"></span></button></div>
@@ -69,9 +70,9 @@
         <div class="cg"><button class="chip" type="button" data-chip="feel" aria-expanded="false"><span class="cn">Feel</span><span class="cv" id="cv-feel"></span></button></div>
       </div>
       <div class="field style-row">
-        <label class="label" for="band-style">Start from a style</label>
+        <div class="ask"><label class="label" for="band-style">Start from a style</label><button class="q" type="button" aria-expanded="false" aria-controls="q-style" aria-label="Help: Start from a style">?</button></div>
+        <p class="note" id="q-style" hidden>Sets chords, bass, drums and tempo together. Change any part after.</p>
         <select id="band-style" aria-label="Set chords, bass, drums and tempo from a style"></select>
-        <p class="note">Sets chords, bass, drums and tempo together. Change any part after.</p>
         <p class="note" id="band-status" role="status" aria-live="polite"></p>
       </div>
       <p class="sentence" id="sentence" aria-live="polite"></p>
@@ -80,9 +81,9 @@
         <div class="panel" data-panel="click" hidden>
           <div class="panel-head"><h3>Metronome</h3><button class="btn small close" type="button">Close</button></div>
           <div class="click-mode">
-            <span class="label" id="click-label">Metronome plays</span>
+            <div class="ask"><span class="label" id="click-label">Metronome plays</span><button class="q" type="button" aria-expanded="false" aria-controls="click-note" aria-label="Help: Metronome plays">?</button></div>
+            <p class="note" id="click-note" hidden></p>
             <div class="segs" id="click-mode" role="group" aria-labelledby="click-label"></div>
-            <p class="note" id="click-note"></p>
           </div>
           <label class="label" for="mix-click">Metronome level <b id="mix-click-val"></b></label>
           <input id="mix-click" type="range" min="0" max="1" step="0.05" value="0.7">
@@ -103,9 +104,9 @@
           <details class="more" id="levels-more">
             <summary>Per-beat levels and pattern length</summary>
             <div class="more-body">
-              <span class="label">Beat bars</span>
+              <div class="ask"><span class="label">Beat bars</span><button class="q" type="button" aria-expanded="false" aria-controls="mode-note" aria-label="Help: Beat bars">?</button></div>
+              <p class="note" id="mode-note" hidden></p>
               <div class="segs" id="mode" role="group" aria-label="What the beat bars set"></div>
-              <p class="note" id="mode-note"></p>
               <div class="beats" id="beats"></div>
             </div>
           </details>
@@ -115,42 +116,42 @@
             <div class="segs" id="subdiv" role="group" aria-label="Ticks per beat"></div>
           </div>
           <div class="field">
-            <span class="label">Metronome on</span>
+            <div class="ask"><span class="label">Metronome on</span><button class="q" type="button" aria-expanded="false" aria-controls="q-clickon" aria-label="Help: Metronome on">?</button></div>
+            <p class="note" id="q-clickon" hidden>2 &amp; 4 is the backbeat, where a drummer's snare lands. Downbeat gives one tick a bar, so you carry the rest. &amp; ticks only the upbeats, so you hold the pulse while the click lands between your beats.</p>
             <div class="segs" id="clickon" role="group" aria-label="Which beats sound"></div>
-            <p class="note">2 &amp; 4 is the backbeat, where a drummer's snare lands. Downbeat gives one tick a bar, so you carry the rest. &amp; ticks only the upbeats, so you hold the pulse while the click lands between your beats.</p>
           </div>
           <details class="more" id="looseness">
             <summary>Looseness: chance and human feel</summary>
             <div class="more-body">
-              <label class="label" for="humanize">Human feel <b id="humanize-val"></b></label>
+              <div class="ask"><label class="label" for="humanize">Human feel <b id="humanize-val"></b></label><button class="q" type="button" aria-expanded="false" aria-controls="q-humanize" aria-label="Help: Human feel">?</button></div>
+              <p class="note" id="q-humanize" hidden>Leave it off while you check your time. It nudges each tick off the grid on purpose.</p>
               <input id="humanize" type="range" min="0" max="1" step="0.05" value="0">
-              <p class="note">Leave it off while you check your time. It nudges each tick off the grid on purpose.</p>
-              <label class="label" for="density">Chance <b id="density-val"></b></label>
+              <div class="ask"><label class="label" for="density">Chance <b id="density-val"></b></label><button class="q" type="button" aria-expanded="false" aria-controls="q-density" aria-label="Help: Chance">?</button></div>
+              <p class="note" id="q-density" hidden>Scales every beat's chance, so beats drop out at random and you have to listen. Freeze repeats the same choices each bar.</p>
               <input id="density" type="range" min="0" max="1" step="0.05" value="1">
               <button class="btn small" id="freeze" type="button" aria-pressed="false">Freeze the dice</button>
-              <p class="note">Scales every beat's chance, so beats drop out at random and you have to listen. Freeze repeats the same choices each bar.</p>
             </div>
           </details>
         </div>
 
         <div class="panel" data-panel="keys" hidden>
-          <div class="panel-head"><h3>Chords</h3><button class="btn small close" type="button">Close</button></div>
+          <div class="panel-head"><div class="ask"><h3>Chords</h3><button class="q" type="button" aria-expanded="false" aria-controls="keys-note" aria-label="Help: Chords">?</button></div><button class="btn small close" type="button">Close</button></div>
+          <p class="note" id="keys-note" hidden></p>
           <div class="segs" id="keys-sound" role="group" aria-label="Chord instrument"></div>
-          <p class="note" id="keys-note"></p>
-          <span class="label">Comping</span>
+          <div class="ask"><span class="label">Comping</span><button class="q" type="button" aria-expanded="false" aria-controls="comp-note" aria-label="Help: Comping">?</button></div>
+          <p class="note" id="comp-note" hidden></p>
           <div class="segs" id="comp" role="group" aria-label="Comping rhythm"></div>
-          <p class="note" id="comp-note"></p>
           <label class="label" for="mix-chords">Chords level <b id="mix-chords-val"></b></label>
           <input id="mix-chords" type="range" min="0" max="1" step="0.05" value="0.7">
         </div>
 
         <div class="panel" data-panel="bass" hidden>
-          <div class="panel-head"><h3>Bass</h3><button class="btn small close" type="button">Close</button></div>
+          <div class="panel-head"><div class="ask"><h3>Bass</h3><button class="q" type="button" aria-expanded="false" aria-controls="bass-note" aria-label="Help: Bass">?</button></div><button class="btn small close" type="button">Close</button></div>
+          <p class="note" id="bass-note" hidden></p>
           <div class="segs" id="bass-sound" role="group" aria-label="Bass sound"></div>
-          <p class="note" id="bass-note"></p>
-          <span class="label">Line</span>
+          <div class="ask"><span class="label">Line</span><button class="q" type="button" aria-expanded="false" aria-controls="bass-style-note" aria-label="Help: Bass line">?</button></div>
+          <p class="note" id="bass-style-note" hidden></p>
           <div class="segs" id="bass-style" role="group" aria-label="Bass line"></div>
-          <p class="note" id="bass-style-note"></p>
           <label class="label" for="mix-bass">Bass level <b id="mix-bass-val"></b></label>
           <input id="mix-bass" type="range" min="0" max="1" step="0.05" value="0.7">
         </div>
@@ -160,34 +161,35 @@
           <span class="label">Groove</span>
           <div class="segs" id="groove" role="group" aria-label="Drum groove"></div>
           <p class="note" id="groove-note"></p>
-          <span class="label">Kit</span>
+          <div class="ask"><span class="label">Kit</span><button class="q" type="button" aria-expanded="false" aria-controls="kit-note" aria-label="Help: Drum kit">?</button></div>
+          <p class="note" id="kit-note" hidden></p>
           <div class="segs" id="kit" role="group" aria-label="Drum kit"></div>
-          <p class="note" id="kit-note"></p>
-          <label class="label" for="intensity">Intensity <b id="intensity-val"></b></label>
+          <div class="ask"><label class="label" for="intensity">Intensity <b id="intensity-val"></b></label><button class="q" type="button" aria-expanded="false" aria-controls="intensity-note" aria-label="Help: Intensity">?</button></div>
+          <p class="note" id="intensity-note" hidden></p>
           <input id="intensity" type="range" min="0" max="1" step="0.05" value="0.5">
-          <p class="note" id="intensity-note"></p>
           <div class="row">
             <button class="btn small" id="fills-toggle" type="button" aria-pressed="true">Fills</button>
             <button class="btn small" id="pocket-toggle" type="button" aria-pressed="true">Pocket feel</button>
             <button class="btn small" id="dust-toggle" type="button" aria-pressed="false">Vinyl dust</button>
+            <button class="q" type="button" aria-expanded="false" aria-controls="q-fills" aria-label="Help: Fills and Pocket feel">?</button>
           </div>
-          <p class="note">Fills: a short fill at the end of every fourth bar (every second at high intensity). Pocket feel: the bass sits a hair behind the beat, the ride a hair ahead.</p>
+          <p class="note" id="q-fills" hidden>Fills: a short fill at the end of every fourth bar (every second at high intensity). Pocket feel: the bass sits a hair behind the beat, the ride a hair ahead.</p>
           <label class="label" for="mix-groove">Drums level <b id="mix-groove-val"></b></label>
           <input id="mix-groove" type="range" min="0" max="1" step="0.05" value="0.7">
         </div>
 
         <div class="panel" data-panel="feel" hidden>
-          <div class="panel-head"><h3>Feel</h3><button class="btn small close" type="button">Close</button></div>
+          <div class="panel-head"><div class="ask"><h3>Feel</h3><button class="q" type="button" aria-expanded="false" aria-controls="q-feel" aria-label="Help: Feel">?</button></div><button class="btn small close" type="button">Close</button></div>
+          <p class="note" id="q-feel" hidden>Swings the metronome (with two or four ticks per beat) and the whole band: chords, bass and drums. Left at straight, the band plays its style's own feel.</p>
           <label class="label" for="swing">Swing <b id="swing-val"></b></label>
           <input id="swing" type="range" min="0.5" max="0.8" step="0.005" value="0.5">
-          <p class="note">Swings the metronome (with two or four ticks per beat) and the whole band: chords, bass and drums. Left at straight, the band plays its style's own feel.</p>
         </div>
       </div>
     </section>
 
     <section class="block" id="practice" aria-labelledby="h-practice">
-      <h2 id="h-practice">Practice</h2>
-      <p class="lede">Tools that change how the sound behaves over time. Tap to switch on, or open for the numbers.</p>
+      <div class="ask"><h2 id="h-practice">Practice</h2><button class="q" type="button" aria-expanded="false" aria-controls="q-practice" aria-label="Help: Practice">?</button></div>
+      <p class="lede" id="q-practice" hidden>Tools that change how the sound behaves over time. Tap to switch on, or open for the numbers.</p>
       <div class="chips" id="chips-practice">
         <div class="cg"><button class="chip" type="button" data-chip="countin" aria-expanded="false"><span class="cn">Count-in</span><span class="cv" id="cv-countin"></span></button></div>
         <div class="cg"><button class="sw" id="pc-gap" type="button" aria-pressed="false" aria-label="Gap trainer on or off">Off</button><button class="chip" type="button" data-chip="gap" aria-expanded="false"><span class="cn">Gap trainer</span><span class="cv" id="cv-gap"></span></button></div>
@@ -196,12 +198,13 @@
       </div>
       <div class="detail" id="detail-practice" data-detail="practice">
         <div class="panel" data-panel="countin" hidden>
-          <div class="panel-head"><h3>Count-in</h3><button class="btn small close" type="button">Close</button></div>
+          <div class="panel-head"><div class="ask"><h3>Count-in</h3><button class="q" type="button" aria-expanded="false" aria-controls="q-countin" aria-label="Help: Count-in">?</button></div><button class="btn small close" type="button">Close</button></div>
+          <p class="note" id="q-countin" hidden>Bars of metronome first, always audible, even with the metronome off. The gap trainer and the ladder start after it.</p>
           <div class="segs" id="countin" role="group" aria-label="Count-in bars"></div>
-          <p class="note">Bars of metronome first, always audible, even with the metronome off. The gap trainer and the ladder start after it.</p>
         </div>
         <div class="panel" data-panel="gap" hidden>
-          <div class="panel-head"><h3>Gap trainer</h3><button class="btn small close" type="button">Close</button></div>
+          <div class="panel-head"><div class="ask"><h3>Gap trainer</h3><button class="q" type="button" aria-expanded="false" aria-controls="q-gap" aria-label="Help: Gap trainer">?</button></div><button class="btn small close" type="button">Close</button></div>
+          <p class="note" id="q-gap" hidden>Two on, two off is the classic. It is the only way to find out whether the time is yours.</p>
           <button class="btn small" id="gap-toggle" type="button" aria-pressed="false">Gap trainer</button>
           <div class="inline">
             Play
@@ -210,7 +213,6 @@
             <select id="gap-silent" aria-label="Bars silent"></select>
             silent.
           </div>
-          <p class="note">Two on, two off is the classic. It is the only way to find out whether the time is yours.</p>
         </div>
         <div class="panel" data-panel="ladder" hidden>
           <div class="panel-head"><h3>Tempo ladder</h3><button class="btn small close" type="button">Close</button></div>
@@ -226,10 +228,10 @@
           </div>
         </div>
         <div class="panel" data-panel="trade" hidden>
-          <div class="panel-head"><h3>Trade fours</h3><button class="btn small close" type="button">Close</button></div>
+          <div class="panel-head"><div class="ask"><h3>Trade fours</h3><button class="q" type="button" aria-expanded="false" aria-controls="q-trade" aria-label="Help: Trade fours">?</button></div><button class="btn small close" type="button">Close</button></div>
+          <p class="note" id="q-trade" hidden>The groove plays four or eight bars, then drops out for the same length while the metronome and chords carry on. You play the gap.</p>
           <div class="segs" id="trade" role="group" aria-label="Groove trades every N bars"></div>
           <p class="note" id="trade-hint">Needs drums. Switch Drums on first.</p>
-          <p class="note">The groove plays four or eight bars, then drops out for the same length while the metronome and chords carry on. You play the gap.</p>
         </div>
       </div>
     </section>
@@ -256,8 +258,8 @@
         </div>
       </div>
       <div class="panel sit" id="sit" role="group" aria-labelledby="h-sit">
-        <h3 id="h-sit">Sit drill</h3>
-        <p class="note">Pick where to sit against the band and hold it while the tempo climbs. The page reads your notes on the beat.</p>
+        <div class="ask"><h3 id="h-sit">Sit drill</h3><button class="q" type="button" aria-expanded="false" aria-controls="q-sit" aria-label="Help: Sit drill">?</button></div>
+        <p class="note" id="q-sit" hidden>Pick where to sit against the band and hold it while the tempo climbs. The page reads your notes on the beat.</p>
         <div class="segs" id="sit-target" role="group" aria-labelledby="h-sit"></div>
         <p class="note" id="sit-plan"></p>
         <button class="btn" id="sit-go" type="button">Start the drill</button>
@@ -303,8 +305,8 @@
     </section>
 
     <section class="block" id="tune" aria-labelledby="h-tune">
-      <h2 id="h-tune">Tune</h2>
-      <p class="lede">The chords the band follows. Pick a tune, or write your own.</p>
+      <div class="ask"><h2 id="h-tune">Tune</h2><button class="q" type="button" aria-expanded="false" aria-controls="q-tune" aria-label="Help: Tune">?</button></div>
+      <p class="lede" id="q-tune" hidden>The chords the band follows. Pick a tune, or write your own.</p>
       <div class="field">
         <label class="label" for="preset">Tune</label>
         <select id="preset" aria-label="Load a progression"></select>
@@ -320,9 +322,9 @@
       <p class="chart-note" id="chart-note" hidden>The chart is silent until Chords or Bass is on.</p>
       <div class="now-next" id="now-next" aria-live="off"></div>
       <div class="field lens-field">
-        <span class="label" id="lens-label">Show on the chart</span>
+        <div class="ask"><span class="label" id="lens-label">Show on the chart</span><button class="q" type="button" aria-expanded="false" aria-controls="lens-note" aria-label="Help: Show on the chart">?</button></div>
+        <p class="note" id="lens-note" hidden></p>
         <div class="segs" id="lens" role="group" aria-labelledby="lens-label"></div>
-        <p class="note" id="lens-note"></p>
       </div>
       <div class="form-hidden">The chart is hidden. Listen for the form.</div>
       <div class="form-strip" id="form-strip" role="group" aria-label="Song form" hidden></div>
@@ -390,15 +392,15 @@
             <button class="btn" id="ex-loops" type="button">Loops as WAV (zip)</button>
             <button class="btn" id="ex-midi" type="button">MIDI file</button>
             <button class="btn" id="ex-shots" type="button">Drum kit as one-shots (zip)</button>
+            <button class="q" type="button" aria-expanded="false" aria-controls="q-mpc" aria-label="Help: MPC Sample project">?</button>
           </div>
           <p class="note" id="ex-status" role="status" aria-live="polite"></p>
-          <p class="note"><b>MPC Sample project:</b> one zip with a project the MPC opens as it is. The drum kit is on pads A1 to A13 as one-shots, the band's drum pattern is the sequence, and the chords and the bass are loops on A15 and A16. It uses the band as it sounds now and the length above. The sounds are trimmed of dead air and limited, so they are clean and loud. Copy the .xpj and its _[ProjectData] folder to the MPC's card.</p>
+          <p class="note" id="q-mpc" hidden><b>MPC Sample project:</b> one zip with a project the MPC opens as it is. The drum kit is on pads A1 to A13 as one-shots, the band's drum pattern is the sequence, and the chords and the bass are loops on A15 and A16. It uses the band as it sounds now and the length above. The sounds are trimmed of dead air and limited, so they are clean and loud. Copy the .xpj and its _[ProjectData] folder to the MPC's card. Akai MPC Sample reads WAV (16 or 24-bit) from USB or SD, so you can also use the loops and the one-shots. It does not list MIDI file import. Ableton and the MPC software take the MIDI file too.</p>
           <label class="label" for="ex-mpc-loud">MPC project level</label>
           <select id="ex-mpc-loud" aria-label="Level of the MPC project"><option value="loud">Loud (limited, recommended)</option><option value="page">As the page plays it</option></select>
-          <label class="label" for="ex-mpc-template">Template for the MPC project (optional)</label>
+          <div class="ask"><label class="label" for="ex-mpc-template">Template for the MPC project (optional)</label><button class="q" type="button" aria-expanded="false" aria-controls="q-template" aria-label="Help: Template for the MPC project">?</button></div>
+          <p class="note" id="q-template" hidden>Leave this empty to use the built-in template. If a project does not open on your MPC, save any project on it (one drum program, one sample on a pad, one sequence), pick that .xpj here and export again.</p>
           <input type="file" id="ex-mpc-template" accept=".xpj" aria-label="A project saved on your own MPC, used as the template">
-          <p class="note">Leave this empty to use the built-in template. If a project does not open on your MPC, save any project on it (one drum program, one sample on a pad, one sequence), pick that .xpj here and export again.</p>
-          <p class="note">Akai MPC Sample reads WAV (16 or 24-bit) from USB or SD, so you can also use the loops and the one-shots. It does not list MIDI file import. Ableton and the MPC software take the MIDI file too.</p>
         </div>
       </details>
     </section>
@@ -432,6 +434,6 @@
     <button class="btn" id="tap" type="button">Tap</button>
   </div>
 </div>
-<script type="module" src="assets/js/metronome/metronome.js?v=20261225u"></script>
+<script type="module" src="assets/js/metronome/metronome.js?v=20261225x"></script>
 </body>
 </html>

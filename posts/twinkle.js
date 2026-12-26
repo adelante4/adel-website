@@ -39,6 +39,11 @@ function toTop(root) {
   if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: "smooth" });
 }
 
+// The address names the trick or the style that a person picks, so it can be shared: post.html?slug=twinkle#tritone.
+// The notes have a trick "diminished" too, so its name there is longer. A style has "style-" in front.
+const addressOf = (id, part) => (part === "style" ? `style-${id}` : part === "notes" && id === "diminished" ? "diminished_scale" : id);
+const keep = (id, part) => history.replaceState(null, "", `#${addressOf(id, part)}`);
+
 // One deck: the list of tricks, the words, the player, the number, and a button to the next trick.
 function deck(root, tricks, part, settings) {
   const list = html("div", "tw-list");
@@ -55,6 +60,7 @@ function deck(root, tricks, part, settings) {
   list.append(...chips);
   function pick(i, move = true) {
     const w = words[i];
+    if (move) keep(tricks[i].id, part);
     chips.forEach((c, k) => c.setAttribute("aria-pressed", String(k === i)));
     // Only the list scrolls, not the page.
     if (move) list.scrollTo({ left: chips[i].offsetLeft - list.offsetLeft - 20, behavior: "smooth" });
@@ -68,9 +74,9 @@ function deck(root, tricks, part, settings) {
     under.replaceChildren(html("p", "", w.hear), ...(w.percent ? [bigMeter(w.percent, w.of)] : []), next);
   }
   pick(0, false);
-  return (id) => {
+  return (id, behavior = "smooth") => {
     pick(tricks.findIndex((t) => t.id === id));
-    root.scrollIntoView({ behavior: "smooth" });
+    root.scrollIntoView({ behavior });
   };
 }
 // A number as a bar with words under it.
@@ -254,6 +260,7 @@ function stylePicker(root, open) {
   list.append(...chips);
   function pick(i, move = true) {
     const st = styles[i];
+    if (move) keep(st.id, "style");
     chips.forEach((c, k) => c.setAttribute("aria-pressed", String(k === i)));
     if (move) list.scrollTo({ left: chips[i].offsetLeft - list.offsetLeft - 20, behavior: "smooth" });
     const title = html("h3", "", st.name);
@@ -276,6 +283,10 @@ function stylePicker(root, open) {
     under.replaceChildren(html("p", "", st.text), ...(st.what ? [chart] : []), uses, listen, button(`Next: ${next.name}`, () => { pick((i + 1) % styles.length); toTop(root); }, "btn"));
   }
   pick(0, false);
+  return (id) => {
+    pick(styles.findIndex((st) => st.id === id));
+    root.scrollIntoView();
+  };
 }
 
 // Which style uses which trick. The more solos do it, the more red.
@@ -342,7 +353,13 @@ export function mount(body) {
   beats(chartOf(body, "#tw-beat"));
   dots(body.querySelector("#tw-dots"));
   longSolo(body.querySelector("#tw-solo"))(made(FULL.before), ["The solo", made(FULL.after)], SOLO_NAMES);
-  stylePicker(body.querySelector("#tw-styles"), open);
+  const openStyle = stylePicker(body.querySelector("#tw-styles"), open);
   tasteTable(chartOf(body, "#tw-taste"));
   map(body.querySelector("#tw-map"));
+
+  // An address with a trick or a style opens it. The page has its full height only after the pictures are drawn.
+  const asked = location.hash.slice(1);
+  const all = [["chords", CHORD_TRICKS], ["notes", NOTE_TRICKS], ["rhythm", RHYTHM_TRICKS], ["style", styles]].flatMap(([part, list]) => list.map(({ id }) => ({ id, part })));
+  const found = all.find(({ id, part }) => addressOf(id, part) === asked);
+  if (found) requestAnimationFrame(() => (found.part === "style" ? openStyle(found.id) : open[found.part](found.id, "instant")));
 }

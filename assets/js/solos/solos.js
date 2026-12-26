@@ -1,6 +1,6 @@
 // Wires the Solos page: the search, the list, and a link straight to one tune.
-import { TUNES } from "./data.js?v=20261225u";
-import { find, linked, chartOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20261225u";
+import { TUNES } from "./data.js?v=20261225x";
+import { find, linked, address, asked, chartOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20261225x";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -35,6 +35,11 @@ function tuneBlock(t, open) {
   const head = el("summary");
   head.append(el("span", "rank", String(t.rank ?? "")), el("span", "name", t.name), el("span", "count", t.solos.length ? `${t.solos.length} ${t.solos.length === 1 ? "solo" : "solos"}` : "none yet"));
   box.append(head);
+  // The address names the tune that a person opens, so it can be shared.
+  head.addEventListener("click", () => {
+    if (!box.open) keep(`#${t.id}`);
+    else if (location.hash === `#${t.id}`) keep("");
+  });
   const list = el("ul");
   list.append(...t.solos.map((s) => soloRow(s, t)));
   if (!t.solos.length) box.append(el("p", "meta", "No free transcription found yet."));
@@ -47,29 +52,42 @@ function tuneBlock(t, open) {
   return box;
 }
 
+const query = () => ({ text: $("search").value, instrument: $("instrument").value, all: $("all").checked, mine: $("mine").checked });
+function setQuery({ text, instrument, all, mine }) {
+  $("search").value = text;
+  $("instrument").value = instrument;
+  $("all").checked = all;
+  $("mine").checked = mine;
+}
+// Writes the filters and the open tune into the address. A browser allows only so many changes in a row, so it waits for the typing to stop.
+let wait = 0;
+let tune = location.hash;
+function keep(hash) {
+  tune = hash;
+  clearTimeout(wait);
+  wait = setTimeout(() => history.replaceState(null, "", `${location.pathname}${address(query())}${tune}`), 250);
+}
+
 function render() {
-  const query = { text: $("search").value, instrument: $("instrument").value, all: $("all").checked, mine: $("mine").checked };
-  const found = find(TUNES, query);
+  const found = find(TUNES, query());
   const n = found.reduce((a, t) => a + t.solos.length, 0);
   $("count").textContent = found.length ? `${n} ${n === 1 ? "solo" : "solos"} on ${found.length} ${found.length === 1 ? "tune" : "tunes"}` : "Nothing found. Try another name.";
   $("list").replaceChildren(...found.map((t) => tuneBlock(t, found.length <= 3)));
 }
 
 $("instrument").append(...instruments(TUNES).map((id) => Object.assign(el("option", "", INSTRUMENTS[id]), { value: id })));
-for (const id of ["search", "instrument", "mine", "all"]) $(id).addEventListener("input", render);
+for (const id of ["search", "instrument", "mine", "all"]) $(id).addEventListener("input", () => { render(); keep(""); });
 
-// solos.html#top-body-and-soul opens that tune.
+// solos.html#top-body-and-soul opens that tune. The filters stay only when they show it.
 function openLinked() {
   const t = linked(TUNES, location.hash.slice(1));
   if (!t) return;
-  $("search").value = "";
-  $("instrument").value = "";
-  $("mine").checked = false;
-  if (!t.solos.length) $("all").checked = true;
+  if (!find(TUNES, query()).some((x) => x.id === t.id)) setQuery({ text: "", instrument: "", all: !t.solos.length, mine: false });
   render();
   $(t.id).open = true;
   $(t.id).scrollIntoView({ block: "start" });
 }
+setQuery(asked(location.search));
 render();
 openLinked();
 window.addEventListener("hashchange", openLinked);

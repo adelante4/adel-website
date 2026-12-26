@@ -25,6 +25,21 @@ export function find(tunes, { text = "", instrument = "", all = false, mine = fa
 /** The tune that an address like solos.html#my-stella names: by its own id, or by its chart in "My standards". */
 export const linked = (tunes, id) => tunes.find((t) => t.id === id) ?? tunes.find((t) => t.mine === id);
 
+/** What the filters say as the end of an address, "" when nothing is picked. `asked` reads it back. */
+export function address({ text = "", instrument = "", all = false, mine = false } = {}) {
+  const q = new URLSearchParams();
+  if (text.trim()) q.set("q", text.trim());
+  if (instrument) q.set("instrument", instrument);
+  if (mine) q.set("mine", "1");
+  if (all) q.set("all", "1");
+  return q.size ? `?${q}` : "";
+}
+export function asked(search) {
+  const q = new URLSearchParams(search);
+  const instrument = q.get("instrument") ?? "";
+  return { text: q.get("q") ?? "", instrument: Object.hasOwn(INSTRUMENTS, instrument) ? instrument : "", all: q.get("all") === "1", mine: q.get("mine") === "1" };
+}
+
 /** The chart that the band plays for a tune. */
 export const chartOf = (t) => (t.rank ? t.id : t.mine);
 

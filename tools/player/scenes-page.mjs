@@ -771,6 +771,29 @@ export const pageScenes = {
       await picker.locator(".tw-list button", { hasText: "Bebop" }).click();
       await picker.locator(".tw-uses button", { hasText: "flat nine" }).click();
       checks.push(same("A touch on flat nine under Bebop opens", "Flat nine", (await notes.locator("h3").textContent()).replace(/^.* of \d+/, "")));
+
+      // Every trick and every style has an address of its own, and a friend who opens it sees the same thing on the screen.
+      const lost = [], seen = new Set();
+      const friend = await (await page.context().browser().newContext({ viewport: page.viewportSize() ?? undefined })).newPage();
+      for (const deck of ["#tw-chords", "#tw-notes", "#tw-rhythm", "#tw-styles"]) {
+        for (const chip of await page.locator(`${deck} .tw-list button`).all()) {
+          await chip.click();
+          const name = await chip.textContent(), url = page.url();
+          if (seen.has(url)) lost.push(`${name} has the address of another one`);
+          seen.add(url);
+          await friend.goto("about:blank");
+          await friend.goto(url);
+          const ok = await friend.waitForFunction(([d, n]) => {
+            const h = document.querySelector(`${d} .tw-words h3`);
+            if (!h || h.lastChild.textContent !== n) return false;
+            const b = h.getBoundingClientRect();
+            return b.top >= 0 && b.bottom <= innerHeight;
+          }, [deck, name], { timeout: 4000 }).then(() => true, () => false);
+          if (!ok) lost.push(`${name}: ${url.split("#")[1]}`);
+        }
+      }
+      await friend.context().close();
+      checks.push(none(`${seen.size} addresses, opened by a friend`, lost));
       return checks;
     },
   },
@@ -813,6 +836,25 @@ export const pageScenes = {
       await page.locator("#instrument").selectOption("");
       await page.check("#all");
       checks.push(same("With the tunes that have no solo: the top 100 and 9 more", "109", String((await names()).length)));
+      // A friend opens the address and sees the same list.
+      await page.uncheck("#all");
+      await page.fill("#search", "parker");
+      await page.locator("#instrument").selectOption({ label: "alto sax" });
+      const cherokee = page.locator(".tune", { has: page.locator("summary", { hasText: "Cherokee" }) });
+      await cherokee.locator("summary").click();
+      await sleep(500);
+      const friend = await (await page.context().browser().newContext({ viewport: page.viewportSize() ?? undefined })).newPage();
+      await friend.goto(page.url());
+      await friend.waitForSelector(".tune[open]");
+      const list = (pg) => pg.locator(".tune summary .name").allInnerTexts();
+      checks.push(same("The address, opened by a friend", `parker, alto sax, open: Cherokee; ${(await names()).join(", ")}`,
+        `${await friend.inputValue("#search")}, ${await friend.locator("#instrument option:checked").innerText()}, open: ${(await friend.locator(".tune[open] .name").allInnerTexts()).map((t) => t.split(" ")[0]).join(", ")}; ${(await list(friend)).join(", ")}`));
+      await friend.context().close();
+      await page.locator("#instrument").selectOption("");
+      await page.fill("#search", "");
+      await sleep(500);
+      checks.push(same("The address with no filter", "/solos.html", new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash));
+      await page.check("#all");
       await page.fill("#search", "xylophone polka");
       checks.push(same("A search with no result", "Nothing found. Try another name.", await p.text("#count")));
 
@@ -944,6 +986,56 @@ export const pageScenes = {
       return checks;
     },
   },
+  look: {
+    says: "The look of the tools: one red button on the metronome, the words behind every ?, and the waveform of Transcribe on the first screen of a laptop.",
+    options: { guitar: "made", path: "/metronome.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      await page.setViewportSize({ width: 1440, height: 800 });
+      const red = () => page.evaluate(() => [...document.querySelectorAll("main button, .transport button")].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === "rgb(255, 59, 31)").map((b) => b.textContent.trim()).join(", "));
+      await page.mouse.move(2, 400);
+      checks.push(same("Red buttons before the first beat", "Start", await red()));
+      await page.locator("#start").click();
+      await page.mouse.move(2, 400);
+      await sleep(300);
+      checks.push(same("Red buttons while it plays", "", await red()));
+      await page.locator("#start").click();
+
+      // Every ? on the page, in every panel: closed, open with words, closed again.
+      const wrong = [];
+      let count = 0;
+      const press = async () => {
+        for (const q of await page.locator(".q").all()) {
+          if (!(await q.isVisible())) continue;
+          const name = await q.getAttribute("aria-label"), words = page.locator(`[id="${await q.getAttribute("aria-controls")}"]`);
+          const before = await words.isVisible();
+          await q.click();
+          const said = (await words.isVisible()) ? await words.innerText() : "";
+          await q.click();
+          if (before || said.length < 10 || (await words.isVisible())) wrong.push(`${name}: "${said}"`);
+          count++;
+        }
+      };
+      for (const d of await page.locator("details.more").all()) await d.evaluate((e) => (e.open = true));
+      await press();
+      for (const chip of await page.locator("[data-chip]").all()) {
+        await chip.click();
+        for (const d of await page.locator(".panel details").all()) await d.evaluate((e) => (e.open = true));
+        await press();
+      }
+      checks.push(none(`${count} times a ? opened and closed`, wrong));
+      checks.push(same("Every ? was there to press", 0, await page.locator(".q").count().then((n) => Math.max(0, n - count))));
+
+      await page.goto(`${site.url}/transcribe.html`);
+      await page.waitForFunction(() => document.querySelector("#title").textContent.includes("ii-V-I"));
+      const at = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); return { wave: b("#wave").bottom, dock: b(".dock").top }; });
+      checks.push(same("The whole waveform on a laptop, above the bar with Play", "yes", at.wave < at.dock ? "yes" : `ends at ${Math.round(at.wave)}, the bar starts at ${Math.round(at.dock)}`));
+      const plain = await page.locator("#colGet a").evaluateAll((all) => all.filter((a) => !getComputedStyle(a).textDecorationLine.includes("underline")).map((a) => a.textContent));
+      checks.push(none("Download links that look like plain text", plain));
+      return checks;
+    },
+  },
   pages: {
     says: "Every page of the site, on a computer and in a window as small as a phone's: it opens, its links work, nothing sticks out.",
     options: { guitar: "made", path: "/index.html" },
@@ -966,7 +1058,7 @@ export const pageScenes = {
         }
         checks.push(none(`${all.length} pages, ${word}`, bad));
       }
-      // The way to Solos: Notes in the menu of every page, then the ring on the vinyl or the button next to it. And the bar on Transcribe.
+      // The way to Solos: Notes in the menu of every page, then the ring on the vinyl, or the list on a phone. And the bar on Transcribe.
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"], [320, 640, "smallest phone"]]) {
         await page.setViewportSize({ width: w, height: h });
         const lost = [], over = [];
@@ -985,7 +1077,9 @@ export const pageScenes = {
           if (r.cut || r.wide > 1) over.push(`${name}: the menu does not fit`);
           await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Notes" }).click();
           await page.waitForSelector(".trk", { timeout: 5000 }).catch(() => lost.push(name));
-          await page.locator(".panel").getByRole("link", { name: /^Solos/ }).click();
+          // A person on a computer has no list. The keyboard opens the ring, and further down the mouse does.
+          if (w > 640) await page.locator('.trk[href="solos.html"]').press("Enter");
+          else await page.locator("#list").getByRole("link", { name: /^Solos/ }).click();
           await page.waitForSelector(".tune", { timeout: 5000 }).catch(() => lost.push(name));
         }
         checks.push(none(`Solos through Notes, from ${all.length} pages, ${word}`, lost));
