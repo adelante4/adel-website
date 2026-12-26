@@ -1,18 +1,18 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261225w";
-import { buildPeaks, columns } from "./peaks.js?v=20261225w";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261225w";
-import { createEngine } from "./engine.js?v=20261225w";
-import { createYouTube } from "./youtube.js?v=20261225w";
-import { createTimeline } from "./timeline.js?v=20261225w";
-import { isMidi, readMidi, soloFrom } from "./solo.js?v=20261225w";
-import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20261225w";
-import { createNotesPlayer } from "./notesplayer.js?v=20261225w";
-import { createSoloView } from "./soloview.js?v=20261225w";
-import * as B from "./band.js?v=20261225w";
-import { isZip, chartFrom } from "./collection.js?v=20261225w";
-import { createCollections } from "./collectionview.js?v=20261225w";
-import * as store from "./store.js?v=20261225w";
+import * as C from "./core.js?v=20261226a";
+import { buildPeaks, columns } from "./peaks.js?v=20261226a";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261226a";
+import { createEngine } from "./engine.js?v=20261226a";
+import { createYouTube } from "./youtube.js?v=20261226a";
+import { createTimeline } from "./timeline.js?v=20261226a";
+import { isMidi, readMidi, soloFrom } from "./solo.js?v=20261226a";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20261226a";
+import { createNotesPlayer } from "./notesplayer.js?v=20261226a";
+import { createSoloView } from "./soloview.js?v=20261226a";
+import * as B from "./band.js?v=20261226a";
+import { isZip, chartFrom } from "./collection.js?v=20261226a";
+import { createCollections } from "./collectionview.js?v=20261226a";
+import * as store from "./store.js?v=20261226a";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -166,7 +166,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261225w").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261226a").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -369,7 +369,7 @@ async function openFile(file, id, grid) {
 let reader = null;
 async function tabFile(bytes) {
   status("Loading the tab reader ...");
-  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20261225w"); await reader; }
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20261226a"); await reader; }
   catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
   return readTab(await reader, bytes);
 }
