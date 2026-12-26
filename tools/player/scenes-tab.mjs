@@ -60,9 +60,13 @@ async function listen(p, seconds) {
   await sleep(300);
   return { x, said: await p.page.evaluate(() => window.saidNow.said) };
 }
-/** The notes and their starts in the sound, next to a line of { midi, t }. */
+/**
+ * The notes and their starts in the sound, next to a line of { midi, t }.
+ * A plucked string sounds sharp at first, a real guitar by up to a fifth of a semitone, and settles. So the ear listens late in each note.
+ */
 function heardLine(what, x, line) {
-  const at = starts(x), heard = line.map((n) => pitchAt(x, RATE, (at[0] + n.t + 0.15) * RATE)?.midi ?? NaN);
+  const late = (i) => Math.min(0.3, 0.75 * ((line[i + 1]?.t ?? Infinity) - line[i].t));
+  const at = starts(x), heard = line.map((n, i) => pitchAt(x, RATE, (at[0] + n.t + late(i)) * RATE)?.midi ?? NaN);
   const off = line.map((n, i) => (at[i] - at[0] - n.t) * 1000), worst = Math.max(...off.map(Math.abs));
   return [
     { what: `${what}: the notes`, meant: line.map((n) => n.midi).join(" "), said: heard.map((m) => m.toFixed(1)).join(" "), ok: heard.every((m, i) => Math.abs(m - line[i].midi) < 0.15) },
