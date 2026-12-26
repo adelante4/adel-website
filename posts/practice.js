@@ -124,7 +124,7 @@ export function mount(body) {
     const line = html("p", "", `${n} of ${all} drills done`);
     line.append(html("small", "", next ? `Next: ${WORDS[next].name}` : "That's all of them. Now play songs."));
     words.append(line);
-    if (next) words.append(button(n ? "Go on" : "Start", () => { pick(next); root.scrollIntoView({ behavior: "smooth" }); }, "btn"));
+    if (next) words.append(button(n ? "Go on" : "Start", () => { pick(next); root.scrollIntoView({ behavior: "smooth" }); }, "btn pb-main"));
     top.replaceChildren(ring(percent), words);
   }
   function drawParts() {
@@ -178,6 +178,8 @@ export function mount(body) {
     open = id;
     if (changed) drawParts();
     else markChips();
+    // A picked trick goes into the address, so it can be shared and survives a reload. The first one does not.
+    if (move) history.replaceState(null, "", `#${id}`);
     if (move) list.scrollTo({ left: chips.get(id).offsetLeft - list.offsetLeft - 20, behavior: "smooth" });
 
     const w = WORDS[id];

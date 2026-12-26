@@ -783,6 +783,7 @@ export const pageScenes = {
       const book = page.locator("#pb-book");
       await page.waitForSelector("#pb-book .pb-drills");
       const [, count, per] = (await page.textContent("#body")).match(/(\d+) tricks, (\d+) drills/).map(Number);
+      const plain = new URL(page.url()).hash;
 
       // Every trick: its name, notes with the trick marked, three drills, a band, a lick and two sources.
       const seen = new Set();
@@ -841,6 +842,7 @@ export const pageScenes = {
 
       // Ticks count in percent and stay after a reload.
       const top = () => page.locator("#pb-progress").innerText().then((t) => t.replace(/\s+/g, " "));
+      const first = await book.locator(".tw-list button").first().textContent();
       await book.locator(".tw-list button").first().click();
       for (const i of range(per)) await book.locator(".pb-tick").nth(i).click();
       const all = count * per;
@@ -849,7 +851,16 @@ export const pageScenes = {
       await page.reload();
       await page.waitForSelector("#pb-book .pb-drills");
       checks.push({ what: "After a reload", meant: want, said: await top(), ok: (await top()).startsWith(want) });
-      checks.push(same("The trick that opens is the next one", "2-5-1", await book.locator("h3").evaluate((e) => e.lastChild.textContent)));
+      // A picked trick is in the address, so the reload opens it again. A plain link opens the next trick to do.
+      const heading = () => book.locator("h3").evaluate((e) => e.lastChild.textContent);
+      checks.push(same("The address before a trick is picked", "", plain));
+      checks.push(same("The picked trick is in the address", "#sevenths", new URL(page.url()).hash));
+      checks.push(same("The reload opens the picked trick again", first, await heading()));
+      await page.goto("about:blank");
+      await page.goto(`${site.url}/post.html?slug=practice`);
+      await page.waitForSelector("#pb-book .pb-drills");
+      checks.push(same("A plain link opens the next trick to do", "2-5-1", await heading()));
+      checks.push(same("A plain link stays plain", "", new URL(page.url()).hash));
 
       // The band of the drill in the metronome: the 2-5-1 in twelve keys, 48 bars.
       await book.locator("a", { hasText: "Take this band" }).click();

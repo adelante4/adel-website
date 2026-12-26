@@ -9,6 +9,7 @@
 
 .pb-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; margin: 28px 0; }
 .pb-rules b { display: block; font-size: 34px; line-height: 1.1; color: #c22a12; }
+.pb-main { background: var(--accent); border-color: var(--accent); font-weight: 700; }
 .pb-rules h3 { margin: 4px 0 0; font-size: 17px; }
 .pb-rules p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; }
 #pb-session .tw-beat { grid-template-columns: 1fr; }

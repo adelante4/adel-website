@@ -1,17 +1,17 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261226a";
-import { buildPeaks, columns } from "./peaks.js?v=20261226a";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261226a";
-import { createEngine } from "./engine.js?v=20261226a";
-import { createYouTube } from "./youtube.js?v=20261226a";
-import { createTimeline } from "./timeline.js?v=20261226a";
-import { isMidi, readSolo } from "./solo.js?v=20261226a";
-import { createNotesPlayer } from "./notesplayer.js?v=20261226a";
-import { createSoloView } from "./soloview.js?v=20261226a";
-import * as B from "./band.js?v=20261226a";
-import { isZip, chartFrom } from "./collection.js?v=20261226a";
-import { createCollections } from "./collectionview.js?v=20261226a";
-import * as store from "./store.js?v=20261226a";
+import * as C from "./core.js?v=20261226e";
+import { buildPeaks, columns } from "./peaks.js?v=20261226e";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261226e";
+import { createEngine } from "./engine.js?v=20261226e";
+import { createYouTube } from "./youtube.js?v=20261226e";
+import { createTimeline } from "./timeline.js?v=20261226e";
+import { isMidi, readSolo } from "./solo.js?v=20261226e";
+import { createNotesPlayer } from "./notesplayer.js?v=20261226e";
+import { createSoloView } from "./soloview.js?v=20261226e";
+import * as B from "./band.js?v=20261226e";
+import { isZip, chartFrom } from "./collection.js?v=20261226e";
+import { createCollections } from "./collectionview.js?v=20261226e";
+import * as store from "./store.js?v=20261226e";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -164,7 +164,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261226a").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20261226e").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
