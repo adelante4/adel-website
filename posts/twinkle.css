@@ -90,6 +90,7 @@
 .tw-under .tw-uses, .tw-under .tw-listen { margin-top: 16px; }
 .tw-uses button { padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .tw-listen { font-weight: 700; }
+.tw-practice { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-weight: 700; }
 
 /* The ranking: a row is a button. */
 button.tw-meter { width: 100%; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }

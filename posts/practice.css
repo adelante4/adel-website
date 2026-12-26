@@ -1,0 +1,63 @@
+/* Styles for the post "practice". It uses the player and the decks of the post "twinkle". */
+@import url("twinkle.css");
+
+.pb-top [data-el="chart"] { display: grid; grid-template-columns: 132px 1fr; align-items: center; gap: 24px; }
+.pb-ring { display: block; width: 132px; height: 132px; }
+.pb-ring text { font-family: var(--font); font-weight: 700; }
+.pb-top p { margin: 0 0 12px; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.pb-top small { display: block; font-size: 13px; font-weight: 400; }
+
+.pb-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; margin: 28px 0; }
+.pb-rules b { display: block; font-size: 34px; line-height: 1.1; color: #c22a12; }
+.pb-rules h3 { margin: 4px 0 0; font-size: 17px; }
+.pb-rules p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; }
+#pb-session .tw-beat { grid-template-columns: 1fr; }
+#pb-session .tw-beat span { display: none; }
+#pb-session .tw-beat small { white-space: normal; }
+
+.pb-parts { display: flex; gap: 6px; margin-bottom: 10px; }
+.pb-parts button {
+  flex: 1; min-height: 52px; padding: 6px 10px; border: 1.5px solid var(--ink); background: none; color: inherit;
+  font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer;
+}
+.pb-parts button small { display: block; font-size: 12px; font-weight: 400; }
+.pb-parts button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tw-list button.done::after { content: " \2713"; color: #c22a12; font-weight: 700; }
+.tw-list button.done[aria-pressed="true"]::after { color: var(--accent); }
+.pb-goal { font-weight: 700; }
+
+.pb-drills { margin: 24px 0 0; padding: 0; list-style: none; }
+.pb-drills li { display: grid; grid-template-columns: 44px 1fr; gap: 0 12px; padding: 16px 0; border-top: 1.5px solid var(--ink); }
+.pb-drills li:last-child { border-bottom: 1.5px solid var(--ink); }
+.pb-tick {
+  width: 44px; height: 44px; border: 1.5px solid var(--ink); background: none; color: var(--bg);
+  font: inherit; font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+.pb-tick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pb-drills h4 { margin: 0; font-size: 16px; }
+.pb-drills h4 small { margin-left: 8px; font-size: 12px; font-weight: 400; color: #6b6b66; }
+.pb-drills p { margin: 4px 0 0; font-size: 14px; line-height: 1.55; }
+.pb-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+.pb-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.pb-keep { margin-top: 16px !important; font-size: 14px; }
+.pb-src { margin-top: 12px !important; font-size: 13px; line-height: 1.6; }
+
+.pb-feel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 28px 0; }
+.pb-feel h3 { margin: 0; }
+.pb-feel p { margin: 6px 0 14px; font-size: 14px; line-height: 1.55; }
+.pb-feel .btn { display: inline-block; text-decoration: none; }
+
+@media (max-width: 640px) {
+  .pb-top [data-el="chart"] { grid-template-columns: 104px 1fr; gap: 16px; }
+  .pb-ring { width: 104px; height: 104px; }
+  .pb-top p { font-size: 16px; }
+  .pb-top .btn { width: 100%; }
+  .pb-rules { grid-template-columns: 1fr; gap: 24px; }
+  .pb-parts { margin-inline: 0; }
+  .pb-parts button { padding: 6px 8px; font-size: 13px; }
+  .pb-feel { grid-template-columns: 1fr; }
+  .pb-feel .btn { width: 100%; text-align: center; }
+  /* Four versions need two rows on a phone. */
+  #pb-book .tw-switch { flex-wrap: wrap; }
+  #pb-book .tw-switch button { flex: 1 1 50%; }
+}

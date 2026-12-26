@@ -774,6 +774,128 @@ export const pageScenes = {
       return checks;
     },
   },
+  practice: {
+    says: "Uses the practice book: opens every trick, plays an exercise and its twelve keys and hears the bass change key, ticks drills, and takes a band, a lick and a tune to the metronome.",
+    options: { guitar: "made", path: "/post.html?slug=practice" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const book = page.locator("#pb-book");
+      await page.waitForSelector("#pb-book .pb-drills");
+      const [, count, per] = (await page.textContent("#body")).match(/(\d+) tricks, (\d+) drills/).map(Number);
+
+      // Every trick: its name, notes with the trick marked, three drills, a band, a lick and two sources.
+      const seen = new Set();
+      const bad = [];
+      for (const part of ["Chords", "Notes", "Rhythm"]) {
+        await book.locator(".pb-parts button", { hasText: part }).click();
+        for (const chip of await book.locator(".tw-list button").all()) {
+          const name = await chip.textContent();
+          await chip.click();
+          const say = (why) => bad.push(`${name}: ${why}`);
+          if (!(await book.locator("h3").textContent()).endsWith(name)) say("another heading");
+          if (!(await book.locator(".tw-note.trick").count())) say("no red notes");
+          if ((await book.locator(".pb-drills li").count()) !== per) say("not three drills");
+          const links = await book.locator(".tw-under a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+          for (const start of ["metronome.html#p=", "metronome.html?tune=", "metronome.html?lick="]) if (!links.some((l) => l.startsWith(start))) say(`no link to ${start}`);
+          if (links.filter((l) => l.startsWith("https://")).length !== 2) say("not two sources");
+          seen.add(name);
+        }
+      }
+      checks.push({ what: "Tricks to open", meant: `${count}, as the text says`, said: `${seen.size}`, ok: seen.size === count });
+      checks.push(none("Every trick has its name, its notes, three drills and its links", bad));
+
+      // The twelve keys of a 2-5-1 go up a fourth each time: C, F, Bb, Eb. So the first bass note of each key is D, G, C, F.
+      await book.locator(".pb-parts button", { hasText: "Chords" }).click();
+      await book.locator(".tw-list").getByRole("button", { name: "2-5-1", exact: true }).click();
+      const bpm = 116; // the tempo is not on the page: the bars are timed from the sound below
+      const from = p.room.now;
+      await book.locator(".tw-switch button", { hasText: "12 keys" }).click();
+      const says = [];
+      const bar = (4 * 60) / bpm;
+      // Wait for the first sound, then read the words over the notes in bar 2 and bar 6.
+      let zero = null;
+      for (let i = 0; i < 100 && zero === null; i++) {
+        await sleep(100);
+        const x = p.room.heard(from);
+        for (let k = 0; k + 480 < x.length; k += 240) if (level(x, k, 480) > 0.01) { zero = k; break; }
+      }
+      const began = Date.now() - ((p.room.now - from - zero) / RATE) * 1000;
+      for (const at of [1.5, 5.5, 9.5]) {
+        await sleep(Math.max(0, began + at * bar * 1000 - Date.now()));
+        says.push(await book.locator(".tw-now").textContent());
+      }
+      await sleep(Math.max(0, began + 25.5 * bar * 1000 - Date.now()));
+      const x = p.room.heard(from);
+      // The bar is measured from the bass itself: the first note of key 1 and of key 2 are 8 bars apart.
+      // The vibes and the piano play over the bass, so only the low octaves are heard here: E1 to D#3.
+      const low = (at) => range(24).map((i) => 28 + i).reduce((a, m) => (strength(x, RATE, at, 0.4, m) > strength(x, RATE, at, 0.4, a) ? m : a));
+      const roots = [0, 1, 2, 3].map((k) => NAMES[low(zero + Math.round((k * 8 * bar + 0.03) * RATE)) % 12]);
+      checks.push(same("12 keys of a 2-5-1: the bass at the start of keys 1 to 4", "D, G, C, F", roots.join(", ")));
+      checks.push(same("The words over the notes in bars 2, 6 and 10", "Key 1 of 12: listen | Key 1 of 12: your turn | Key 2 of 12: listen", says.join(" | ")));
+      await book.locator(".tw-row .btn").click();
+      await sleep(600);
+      const quiet = p.room.now;
+      await sleep(1000);
+      checks.push({ what: "Stop", meant: "silence", said: level(p.room.heard(quiet), 0, RATE).toFixed(4), ok: level(p.room.heard(quiet), 0, RATE) < 0.002 });
+
+      // Ticks count in percent and stay after a reload.
+      const top = () => page.locator("#pb-progress").innerText().then((t) => t.replace(/\s+/g, " "));
+      await book.locator(".tw-list button").first().click();
+      for (const i of range(per)) await book.locator(".pb-tick").nth(i).click();
+      const all = count * per;
+      const want = `${Math.round((100 * per) / all)}% ${per} of ${all} drills done`;
+      checks.push({ what: "The drills of the first trick ticked", meant: want, said: await top(), ok: (await top()).startsWith(want) });
+      await page.reload();
+      await page.waitForSelector("#pb-book .pb-drills");
+      checks.push({ what: "After a reload", meant: want, said: await top(), ok: (await top()).startsWith(want) });
+      checks.push(same("The trick that opens is the next one", "2-5-1", await book.locator("h3").evaluate((e) => e.lastChild.textContent)));
+
+      // The band of the drill in the metronome: the 2-5-1 in twelve keys, 48 bars.
+      await book.locator("a", { hasText: "Take this band" }).click();
+      await page.waitForSelector("#form .cell");
+      const form = await chart(p);
+      checks.push(same("The band in the metronome: bars", 48, form.length));
+      checks.push(same("Its first eight bars", "Dm7 | G7 | Cmaj7 | Cmaj7 | Gm7 | C7 | Fmaj7 | Fmaj7", text(form.slice(0, 8))));
+      checks.push(same("Its tempo", `${bpm}`, await page.inputValue("#bpm")));
+
+      // The exercise as a lick in the lick book, once.
+      const add = async () => {
+        await page.goto(`${site.url}/post.html?slug=practice#twofive`);
+        await page.waitForSelector("#pb-book .pb-drills");
+        await book.locator("a", { hasText: "add it to my licks" }).click();
+        await page.waitForSelector("#lick-list details");
+        return `${(await p.text("#notice")).trim()} (${await page.locator("#lick-list details").count()})`;
+      };
+      checks.push(same("Add it to my licks", "Added 2-5-1 to your licks. (1)", await add()));
+      checks.push(same("Its chords in the lick book", "Dm7 | G7 | Cmaj7 | Cmaj7", (await page.locator("#lick-list details").first().locator(".lk-over").innerText()).trim()));
+      checks.push(same("Add it again", "2-5-1 is in your licks already. (1)", await add()));
+
+      // The song of the drill, with the band and on Solos.
+      await page.goto(`${site.url}/post.html?slug=practice#twofive`);
+      await page.waitForSelector("#pb-book .pb-drills");
+      await book.locator("a", { hasText: "Play How High the Moon" }).click();
+      await page.waitForSelector("#form .cell");
+      await page.waitForLoadState("networkidle");
+      // How High the Moon in G starts on G major and has 32 bars.
+      const moon = await chart(p);
+      checks.push(same("Play How High the Moon with the band", "Gmaj7, 32 bars", `${moon[0][0]}, ${moon.length} bars`));
+      await page.goto(`${site.url}/post.html?slug=practice#twofive`);
+      await page.waitForSelector("#pb-book .pb-drills");
+      await book.locator("a", { hasText: "Find a solo on it" }).click();
+      await page.waitForSelector(".tune[open]");
+      checks.push(same("Find a solo on it", "How High the Moon", await p.text(".tune[open] .name")));
+
+      // The cookbook leads to the drills of the trick that is open there.
+      await page.goto(`${site.url}/post.html?slug=twinkle`);
+      await page.waitForSelector("#tw-map svg");
+      await page.locator("#tw-notes .tw-list button", { hasText: "Whole tone" }).click();
+      await page.locator("#tw-notes .tw-practice").click();
+      await page.waitForSelector("#pb-book .pb-drills");
+      checks.push(same("Practice it, under Whole tone in the cookbook", "Whole tone", await book.locator("h3").evaluate((e) => e.lastChild.textContent)));
+      return checks;
+    },
+  },
   solos: {
     says: "Solos: comes from Transcribe, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
     options: { guitar: "made", path: "/transcribe.html" },
@@ -887,7 +1009,7 @@ export const pageScenes = {
       };
       const inView = (sel) => page.locator(sel).evaluateAll((all) => all.filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }).length);
       const heads = [], fields = [], links = [];
-      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"]) {
+      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"]) {
         await open(name);
         const r = await page.evaluate(() => {
           const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top].map(Math.round).join(","); };
@@ -903,12 +1025,12 @@ export const pageScenes = {
         fields.push(...r.fields.map((x) => `${name} ${x}`));
         links.push(...r.links.map((x) => `${name} ${x}`));
       }
-      checks.push(same("Places of the header on 8 pages", 1, new Set(heads).size));
+      checks.push(same("Places of the header on 9 pages", 1, new Set(heads).size));
       checks.push(none("Fields that do not zoom the page", fields), none("Links of the header are high enough for a finger", links));
 
       await open("index.html");
       checks.push(same("Circles on the first screen", 4, await inView(".stone")));
-      for (const [title, heading] of [["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
+      for (const [title, heading] of [["The Jazz Practice Book", "The Jazz Practice Book"], ["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
         await open("notes.html");
         await page.locator("#list").getByRole("link", { name: title }).tap();
         await page.waitForFunction((h) => document.querySelector("h1").textContent === h, heading).catch(() => {});
@@ -950,7 +1072,7 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });

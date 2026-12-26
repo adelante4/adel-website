@@ -5,33 +5,33 @@
 // transport. Most changes are read by the click generator on its next pull, so they take
 // effect within a fraction of a second. A tempo change calls retempo() so the beat does not
 // jump; a change to the bar structure restarts the run so the bar count stays honest.
-import { createAudio } from "./audio.js?v=20261225u";
-import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20261225u";
-import { barPlays } from "./overlay.js?v=20261225u";
-import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20261225u";
-import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20261225u";
-import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20261225u";
-import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20261225u";
-import { COMP_STYLES } from "./comping.js?v=20261225u";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261225u";
-import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20261225u";
-import { KEYS, BASSES, KITS } from "./instruments.js?v=20261225u";
-import { BAND_STYLES } from "./bands.js?v=20261225u";
-import * as edits from "./edits.js?v=20261225u";
-import { formPosition, ladderStep } from "./position.js?v=20261225u";
-import { createTuneView } from "./tune.js?v=20261225u";
-import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20261225u";
-import { initRooms } from "./rooms.js?v=20261225u";
-import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20261225u";
-import { initExport } from "./export.js?v=20261225u";
-import { initListen } from "./listen.js?v=20261225u";
-import { createLinePlayer } from "./lineplayer.js?v=20261225u";
-import { initLickRoom } from "./lickroom.js?v=20261225u";
-import { initSitDrill } from "./sitview.js?v=20261225u";
-import { initFormGame } from "./formgameview.js?v=20261225u";
-import { TOP_100 } from "./top100.js?v=20261225u";
-import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20261225u";
-import { MAX_FORM_BARS } from "./share.js?v=20261225u";
+import { createAudio } from "./audio.js?v=20261226a";
+import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20261226a";
+import { barPlays } from "./overlay.js?v=20261226a";
+import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20261226a";
+import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20261226a";
+import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20261226a";
+import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20261226a";
+import { COMP_STYLES } from "./comping.js?v=20261226a";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20261226a";
+import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20261226a";
+import { KEYS, BASSES, KITS } from "./instruments.js?v=20261226a";
+import { BAND_STYLES } from "./bands.js?v=20261226a";
+import * as edits from "./edits.js?v=20261226a";
+import { formPosition, ladderStep } from "./position.js?v=20261226a";
+import { createTuneView } from "./tune.js?v=20261226a";
+import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20261226a";
+import { initRooms } from "./rooms.js?v=20261226a";
+import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20261226a";
+import { initExport } from "./export.js?v=20261226a";
+import { initListen } from "./listen.js?v=20261226a";
+import { createLinePlayer } from "./lineplayer.js?v=20261226a";
+import { initLickRoom } from "./lickroom.js?v=20261226a";
+import { initSitDrill } from "./sitview.js?v=20261226a";
+import { initFormGame } from "./formgameview.js?v=20261226a";
+import { TOP_100 } from "./top100.js?v=20261226a";
+import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20261226a";
+import { MAX_FORM_BARS } from "./share.js?v=20261226a";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "adelMetronome";
@@ -1073,6 +1073,16 @@ if (linkProblem) notice("That shared link could not be read, so your last setup 
     $("preset").dispatchEvent(new Event("change"));
     history.replaceState(null, "", location.pathname);
     $("tune").scrollIntoView({ block: "start" });
+  }
+}
+
+// metronome.html?lick=... adds a lick to the lick book, once. The practice book makes such links.
+{
+  const text = new URLSearchParams(location.search).get("lick");
+  if (text) {
+    licks.addFromLink(text);
+    history.replaceState(null, "", location.pathname);
+    $("licks").scrollIntoView({ block: "start" });
   }
 }
 

@@ -77,6 +77,20 @@ The code is in `assets/js/transcribe/`. `core.js`, `peaks.js` and `spectrum.js` 
 The home page shows what I am playing on Spotify through a small Cloudflare Worker in `worker/`.
 Setup steps are in `worker/README.md`. Until `assets/js/config.js` has the Worker URL, the chip stays hidden.
 
+## The practice book
+
+`post.html?slug=practice` is a note with three drills for each of the 33 tricks of the cookbook (`post.html?slug=twinkle`): one key, twelve keys, a song.
+
+- **The exercise.** Four bars in C for every trick, played by the band of the cookbook. Listen plays it, Answer leaves the same four bars for you, 12 keys does that a fourth up each time, Band only leaves all of it to you.
+- **The band in the metronome.** A share link with the chords of the exercise in all twelve keys (48 bars), piano, a walking bass and drums.
+- **A song.** `metronome.html?tune=...` for a tune that has the trick, and its page on Solos when Solos has a solo on it.
+- **The lick book.** `metronome.html?lick=...` adds the exercise as a lick, once. `lickFromLink` in `book.js` reads the link through the same gate as a saved lick.
+- **Ticks.** The page keeps what is done in the browser and shows it in percent.
+
+`posts/practice-drills.js` holds the exercises, their words, the tunes and the sources, and makes the links. It is pure and tested (`test/posts.test.mjs`): every exercise does what its words say (a half step below a chord note lands on the beat, a 7th falls into the next 3rd, and so on), keeps its shape in every key, and every link opens what it says. `posts/practice.js` is the page. The cookbook links each trick to its drills.
+
+**Not tested:** nobody has judged the exercises by ear or played them on a guitar. The links to lessons and books on other sites were all opened on 26 December 2026, except the two Wikipedia pages on the back door and on playing outside.
+
 ## Add a note
 
 1. Add an entry to `assets/js/posts.js` (newest first).
@@ -262,6 +276,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
 | Transcribe, the band under a solo (Maiden Voyage, George Coleman): chords, bass and time at two speeds and in another key, a loop, levels, styles, band off and on, the session, an unknown file (25 December 2026) | right: the drums are within 25 ms of the bar lines that the database gives for the record. How it feels to play with was not judged |
 | Transcribe, a whole collection: the two real zips (0.7 s and 1.3 s to open), search, a solo with its band, a made-up trio solo in another key from the middle of the form, a folder, a broken zip, the next day (25 December 2026) | right: the bass has the root on beat 1 in at least 11 of 12 bars |
+| The practice book: all 33 tricks, an exercise in twelve keys, ticks, the band, the lick and the song in the metronome (26 December 2026) | right: the bass starts keys 1 to 4 of a 2-5-1 on D, G, C and F |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |
