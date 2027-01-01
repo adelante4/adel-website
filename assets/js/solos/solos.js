@@ -1,6 +1,6 @@
 // Wires the Solos page: the search, the list, and a link straight to one tune.
-import { TUNES } from "./data.js?v=20261226d";
-import { find, linked, address, asked, chartOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20261226d";
+import { TUNES } from "./data.js?v=20270101a";
+import { find, linked, address, asked, chartOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20270101a";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {

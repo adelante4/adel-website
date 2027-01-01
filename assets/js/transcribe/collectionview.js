@@ -1,7 +1,7 @@
 // The section "A whole collection": opens a zip or a folder of MIDI solos, keeps it on this device, lists and searches it.
-import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20261226d";
-import { makeZip } from "../metronome/zip.js?v=20261226d";
-import * as store from "./store.js?v=20261226d";
+import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20270101a";
+import { makeZip } from "../metronome/zip.js?v=20270101a";
+import * as store from "./store.js?v=20270101a";
 
 const PAGE = 30;
 const $ = (id) => document.getElementById(id);
