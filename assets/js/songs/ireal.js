@@ -1,11 +1,11 @@
-// Decodes iReal Pro playlist links (irealb://...). This is a build-time tool, not part of the site:
-// `node tools/build-jazz-new-50.mjs <file with the link>` turns a playlist into a data module.
+// Reads iReal Pro links (irealb://...): the songs of a playlist, with their bars and chords. Pure code.
+// The Songs page uses it to add songs, and tools/build-*.mjs use it to write the charts of the site.
 //
 // The link holds songs separated by "===" and a playlist name last. Each song is
 // title=composer==style=key=transpose=MUSIC=...; MUSIC starts with a fixed prefix and is
 // scrambled in 50-character blocks. Unscrambled it is a short markup: bar lines, repeats,
 // endings and chords. This reads the bars and chords and ignores the rest.
-import { cleanChord } from "../assets/js/metronome/chords.js";
+import { cleanChord } from "../metronome/chords.js?v=20270101c";
 
 const PREFIX = "1r34LbKcu7";
 export const MAX_IMPORT_BARS = 64;
@@ -198,29 +198,39 @@ function makeSong(text) {
   const mi = parts.findIndex((x) => x.startsWith(PREFIX));
   if (mi < 4) return null;
   const music = unscramble(parts[mi].slice(PREFIX.length));
+  // `form` is what the band plays, one or two chords in a bar. `full` holds the chords of the chart as they
+  // are written, up to four in a bar, with their bass notes and alterations.
   const formOf = (measures) => {
-    const out = [];
+    const form = [];
+    const full = [];
     let carry = null;
+    let written = null;
     for (const m of measures) {
       const bar = barOf(m, carry);
-      if (bar) {
-        out.push(bar);
-        carry = bar[bar.length - 1];
-      }
+      if (!bar) continue;
+      form.push(bar);
+      carry = bar[bar.length - 1];
+      const names = m.filter((c) => c !== null && convertChord(c)).map((c) => c.replace(/(?<!su)s$|l$/, "")).slice(0, 4); // a last s or l is the size of the print
+
+      full.push(names.length ? names : [written]);
+      written = names.at(-1) ?? written;
     }
-    return out;
+    return { form, full };
   };
   const read = readMusic(music);
   const timeSig = read.timeSig;
-  let form = formOf(read.measures);
+  let { form, full } = formOf(read.measures);
   // Too long once every repeat is written out: use one pass through the form instead.
   if (form.length > MAX_IMPORT_BARS) {
     const once = formOf(readMusic(music, { expand: false }).measures);
-    if (once.length > 0 && once.length < form.length) form = once;
+    if (once.form.length > 0 && once.form.length < form.length) ({ form, full } = once);
   }
   if (form.length === 0) return null;
   const beats = timeSig ? Number(timeSig[0]) : 4;
   const den = timeSig ? Number(timeSig[1]) : 4;
+  // The music is followed by the style of the band, which can be empty, and its tempo, 0 when not set.
+  const all = text.split("=");
+  const tempo = Number(all[all.findIndex((x) => x.startsWith(PREFIX)) + 2]);
   return {
     title: parts[0].trim().slice(0, 80),
     composer: parts[1].trim().slice(0, 80),
@@ -229,7 +239,9 @@ function makeSong(text) {
     beats,
     den,
     truncated: form.length > MAX_IMPORT_BARS,
+    bpm: tempo >= 30 && tempo <= 400 ? tempo : 0,
     form: form.slice(0, MAX_IMPORT_BARS),
+    full: full.slice(0, MAX_IMPORT_BARS),
   };
 }
 

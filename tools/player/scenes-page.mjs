@@ -1062,7 +1062,7 @@ export const pageScenes = {
       };
       const inView = (sel) => page.locator(sel).evaluateAll((all) => all.filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }).length);
       const heads = [], fields = [], links = [];
-      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"]) {
+      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html", "songs.html#top-body-and-soul"]) {
         await open(name);
         const r = await page.evaluate(() => {
           const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top].map(Math.round).join(","); };
@@ -1078,7 +1078,7 @@ export const pageScenes = {
         fields.push(...r.fields.map((x) => `${name} ${x}`));
         links.push(...r.links.map((x) => `${name} ${x}`));
       }
-      checks.push(same("Places of the header on 9 pages", 1, new Set(heads).size));
+      checks.push(same("Places of the header on 10 pages", 1, new Set(heads).size));
       checks.push(none("Fields that do not zoom the page", fields), none("Links of the header are high enough for a finger", links));
 
       await open("index.html");
@@ -1175,7 +1175,7 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html", "songs.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });

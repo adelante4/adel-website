@@ -17,10 +17,13 @@ const rel = (p) => relative(".", p).split("\\").join("/");
 export function buildManifest() {
   const shell = [
     "metronome.html",
+    "songs.html",
     "manifest.webmanifest",
     "assets/css/site.css",
     "assets/css/metronome.css",
+    "assets/css/songs.css",
     ...walk("assets/js/metronome").filter((p) => p.endsWith(".js")).map(rel).sort(),
+    ...["songs", "solos"].flatMap((d) => walk(`assets/js/${d}`)).filter((p) => p.endsWith(".js")).map(rel).sort(),
     ...walk("assets/icons").filter((p) => p.endsWith(".png")).map(rel).sort(),
   ];
   const audio = walk("assets/audio")

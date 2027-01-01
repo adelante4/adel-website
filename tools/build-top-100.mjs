@@ -2,7 +2,7 @@
 // order), with the changes taken from an iReal Pro playlist that holds them.
 // Usage: node tools/build-top-100.mjs <file containing the irealb:// link>
 import fs from "node:fs";
-import { parseIReal } from "./ireal.mjs";
+import { parseIReal } from "../assets/js/songs/ireal.js";
 
 const norm = (t) =>
   t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").replace(/&/g, " and ")

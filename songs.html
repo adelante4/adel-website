@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f3f1">
+<title>Songs | Adel Mostafavi</title>
+<meta name="description" content="Chord charts of jazz standards. Find a song, see its changes in any key, and play it with a band.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101c">
+<link rel="stylesheet" href="assets/css/songs.css?v=20270101c">
+</head>
+<body>
+<div class="page songs-page">
+  <a class="name-tab" href="index.html">Adel Mostafavi</a>
+  <nav class="menu" aria-label="Site"><a href="songs.html" aria-current="page">Songs</a><a href="notes.html">Notes</a><a href="metronome.html">Metronome</a><a href="transcribe.html">Transcribe</a><a href="about.html">About</a></nav>
+
+  <main class="songs" id="finder">
+    <h1 class="sr">Songs</h1>
+    <input type="search" id="search" placeholder="Find a song" aria-label="Find a song" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <p class="sr" id="count" role="status"></p>
+    <div id="found"></div>
+    <section class="add" aria-label="Add songs">
+      <button class="btn" id="add-open" type="button" aria-expanded="false" aria-controls="add">Add songs from iReal Pro</button>
+      <div id="add" hidden>
+        <label for="add-text">In iReal Pro, share a song or a playlist. Then open the file here, or paste the link.</label>
+        <textarea id="add-text" rows="3" placeholder="irealb://" spellcheck="false"></textarea>
+        <div class="line">
+          <button class="btn" id="add-go" type="button">Add songs</button>
+          <label class="btn filebtn">Open a file<input type="file" id="add-file" accept=".html,.htm,.txt,text/html,text/plain"></label>
+          <button class="btn" id="add-remove" type="button" hidden>Remove the songs I added</button>
+        </div>
+      </div>
+      <p id="add-note" role="status"></p>
+    </section>
+    <div id="lists"></div>
+  </main>
+
+  <main class="songs song" id="song" hidden>
+    <p class="back"><a href="songs.html">&larr; Songs</a></p>
+    <div class="top">
+      <h1 id="name"></h1>
+      <div class="line">
+        <div class="key" role="group" aria-label="Key">
+          <button class="btn" id="down" type="button" aria-label="Down a semitone">&minus;</button>
+          <button class="btn" id="key" type="button" title="Back to the key of the chart"></button>
+          <button class="btn" id="up" type="button" aria-label="Up a semitone">+</button>
+        </div>
+        <a class="btn go" id="play">Play with the band</a>
+      </div>
+    </div>
+    <div class="chart" id="chart" role="list" aria-label="Chords"></div>
+    <p class="under" id="under"></p>
+  </main>
+</div>
+<script type="module" src="assets/js/songs/songs.js?v=20270101c"></script>
+</body>
+</html>
