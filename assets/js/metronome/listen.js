@@ -1,17 +1,17 @@
 // The Listen section: microphone on, notes timed against the band while you play, a report when you stop.
 // Browser side. The hearing is in ear.js, the numbers in timefeel.js, the reading of them in coach.js.
-import { createEar } from "./ear.js?v=20270101d";
-import { openMic } from "./mic.js?v=20270101d";
-import { probeSignal } from "./latency.js?v=20270101d";
-import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20270101d";
-import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20270101d";
-import { analyzeHarmony, inside } from "./harmonymap.js?v=20270101d";
-import { findLicks } from "./licks.js?v=20270101d";
-import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20270101d";
-import { phraseFrom } from "./places.js?v=20270101d";
-import { onGrid } from "./lickchords.js?v=20270101d";
-import { noteName } from "./analysis.js?v=20270101d";
-import { bandFeel } from "./groove.js?v=20270101d";
+import { createEar } from "./ear.js?v=20270101g";
+import { openMic } from "./mic.js?v=20270101g";
+import { probeSignal } from "./latency.js?v=20270101g";
+import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20270101g";
+import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20270101g";
+import { analyzeHarmony, inside } from "./harmonymap.js?v=20270101g";
+import { findLicks } from "./licks.js?v=20270101g";
+import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20270101g";
+import { phraseFrom } from "./places.js?v=20270101g";
+import { onGrid } from "./lickchords.js?v=20270101g";
+import { noteName } from "./analysis.js?v=20270101g";
+import { bandFeel } from "./groove.js?v=20270101g";
 
 const CAL = "adelListenDelay";
 const TAKES = "adelListenTakes";
@@ -101,7 +101,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
         ? "Allow the microphone when asked. The sound stays on this device."
         : state === "taking"
           ? "Listening. Play along; press Stop when you are done."
-          : `Press Start and play. The report appears when you stop.${unset && !(st && st.mode === "speakers") ? " With headphones, measure the delay once first." : ""}`;
+          : `Start the band and play. The report appears when you stop.${unset && !(st && st.mode === "speakers") ? " With headphones, measure the delay once first." : ""}`;
   }
 
   function roundTrip() {
@@ -604,7 +604,7 @@ export function initListen({ audio, transport, getState, applyPatch, notice, pla
     const { h, n, beats, chordsOn } = result;
     const box = el("div", "lr-panel");
     if (!chordsOn) {
-      box.append(empty("The chords were off", "Turn Chords on in Sound and put in the tune, then play again. Your notes are read against the chord that was sounding when you played them."));
+      box.append(empty("The chords were off", "Turn the chords on, then play again. Your notes are read against the chord that was sounding when you played them."));
       return box;
     }
     if (!n.enough) {

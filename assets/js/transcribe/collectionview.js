@@ -1,7 +1,7 @@
 // The section "A whole collection": opens a zip or a folder of MIDI solos, keeps it on this device, lists and searches it.
-import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20270101d";
-import { makeZip } from "../metronome/zip.js?v=20270101d";
-import * as store from "./store.js?v=20270101d";
+import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20270101g";
+import { makeZip } from "../metronome/zip.js?v=20270101g";
+import * as store from "./store.js?v=20270101g";
 
 const PAGE = 30;
 const $ = (id) => document.getElementById(id);
@@ -9,7 +9,7 @@ const count = (n) => `${n} solo${n === 1 ? "" : "s"}`;
 const make = (tag, props, ...inside) => { const el = Object.assign(document.createElement(tag), props); el.append(...inside); return el; };
 
 /** `open(file, grid)` plays a solo. `known()` gives the names of the Weimar solos. */
-export function createCollections({ open, known }) {
+export function createCollections({ open, known, added = () => {} }) {
   let all = [], shown = PAGE, busy = false;
   const files = new Map(); // what each zip holds, read once
   const say = (text = "", err = false) => { $("colStatus").textContent = text; $("colStatus").classList.toggle("err", err); };
@@ -65,6 +65,7 @@ export function createCollections({ open, known }) {
       const c = { id: `c:${name}`, name, items, blob: file };
       all = [...all.filter((k) => k.id !== c.id), c]; files.delete(c.id); shown = PAGE;
       render();
+      added();
       say((await store.putCollection(c.id, file, all)) ? "" : "Opened. The browser has no room to keep it, so open it again next time.");
     } catch (e) { say(e.message, true); }
     busy = false;
@@ -82,6 +83,18 @@ export function createCollections({ open, known }) {
   $("colFolder").onchange = async (e) => { const list = [...e.target.files]; e.target.value = ""; if (list.length) await addFolder(list); };
   $("colSearch").oninput = $("colTunes").onchange = () => { shown = PAGE; render(); };
   $("colMore").onclick = () => { shown += PAGE; render(); };
-  store.collections().then((kept) => { all = [...kept, ...all.filter((c) => !kept.some((k) => k.id === c.id))]; render(); });
-  return { add };
+  const bare = (path) => path.split("/").pop().replace(/\.midi?$/i, "").replace(/_FINAL$/, "").toLowerCase();
+  const loaded = store.collections().then((kept) => { all = [...kept, ...all.filter((c) => !kept.some((k) => k.id === c.id))]; render(); });
+  return {
+    add,
+    /** Opens the solo with this file name, when a collection has it. Answers whether it does. */
+    async openNamed(file) {
+      await loaded;
+      for (const c of all) {
+        const k = c.items.find((x) => bare(x.file) === bare(file));
+        if (k) { busy = false; await play({ ...k, from: c }); return true; }
+      }
+      return false;
+    },
+  };
 }

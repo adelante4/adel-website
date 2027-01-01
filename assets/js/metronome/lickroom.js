@@ -3,17 +3,17 @@
 // While the band plays, places.js plans where a lick fits and this module shows the next one in a strip above the
 // Start button. With the microphone on, lickcheck.js says if it came out. Without it, the player answers after Stop.
 // "Practise it" puts a small form in place of the tune and keeps the tune safe, so one press brings it back.
-import { loadBook, storeBook, lickFromLink, twinOf, withLick, withoutLick, withChange, withResult, withGrade, withDay, keyCells, rung, rungOf, nextUp, streak, localDay, freeName, CALLS } from "./book.js?v=20270101d";
-import { placesFor, planCalls, callAt, knocksIn, moveLick, keyOf, practiceForm, allKeysForm, chordRuns, flatsFor } from "./places.js?v=20270101d";
-import { createCheck, judge, strays, groupAnswers, answerText } from "./lickcheck.js?v=20270101d";
-import { practiseLick } from "./edits.js?v=20270101d";
-import { encodeShare, decodeShare } from "./share.js?v=20270101d";
-import { formToText } from "./mine.js?v=20270101d";
-import { bandFeel } from "./groove.js?v=20270101d";
-import { ROOTS } from "./chords.js?v=20270101d";
-import { createReread } from "./reread.js?v=20270101d";
-import { createLickEditor } from "./lickeditor.js?v=20270101d";
-import { tabView, el, button } from "./tabview.js?v=20270101d";
+import { loadBook, storeBook, lickFromLink, twinOf, withLick, withoutLick, withChange, withResult, withGrade, withDay, keyCells, rung, rungOf, nextUp, streak, localDay, freeName, CALLS } from "./book.js?v=20270101g";
+import { placesFor, planCalls, callAt, knocksIn, moveLick, keyOf, practiceForm, allKeysForm, chordRuns, flatsFor } from "./places.js?v=20270101g";
+import { createCheck, judge, strays, groupAnswers, answerText } from "./lickcheck.js?v=20270101g";
+import { practiseLick } from "./edits.js?v=20270101g";
+import { encodeShare, decodeShare } from "./share.js?v=20270101g";
+import { formToText } from "./mine.js?v=20270101g";
+import { bandFeel } from "./groove.js?v=20270101g";
+import { ROOTS } from "./chords.js?v=20270101g";
+import { createReread } from "./reread.js?v=20270101g";
+import { createLickEditor } from "./lickeditor.js?v=20270101g";
+import { tabView, el, button } from "./tabview.js?v=20270101g";
 
 const $ = (id) => document.getElementById(id);
 const RETURN = "adelLickReturn"; // the tune to go back to after practising a lick
@@ -106,7 +106,7 @@ export function initLickRoom({ transport, listen, player, getState, apply, getTu
     strip.hidden = !next;
     document.body.classList.toggle("has-call", Boolean(next));
     if (!next) return;
-    strip.style.bottom = `${document.querySelector(".transport").offsetHeight}px`;
+    strip.style.bottom = `${document.querySelector(".transport, .dock").offsetHeight}px`;
     const { call, start, now } = next;
     const { beats } = getState().pattern;
     const left = start - beat;
@@ -308,7 +308,7 @@ export function initLickRoom({ transport, listen, player, getState, apply, getTu
         row.append(el("b", null, `${lick.name} ${where(lick, call.shift)}`), el("span", "lk-score", plural(starts.size, "call")), say);
         box.append(row);
       }
-      if (box.children.length) box.append(el("p", "note", "Turn the microphone on in Listen, and the page checks this for you."));
+      if (box.children.length) box.append(el("p", "note", "Turn the microphone on, and the page checks this for you."));
     }
     return box.children.length ? box : null;
   }
@@ -490,7 +490,7 @@ export function initLickRoom({ transport, listen, player, getState, apply, getTu
     const text = practising()
       ? "You practise one lick now. Your tune is safe."
       : !(s.harmony.on || s.bass.on)
-        ? "Switch Chords or Bass on in Sound: the page calls for a lick over the chords of the tune."
+        ? "Switch Chords or Bass on: the page calls for a lick over the chords of the tune."
         : yes.length
           ? `In this tune: ${yes.map(([n, k]) => `${n} fits in ${plural(k, "place")}`).join(", ")}.`
           : "None of your licks fits the chords of this tune. Open a lick to find a tune for it.";
@@ -564,6 +564,14 @@ export function initLickRoom({ transport, listen, player, getState, apply, getTu
       practice = null;
       keepPractice();
     },
+    /** Another song is on the page. A lick that was practised stays behind, and nothing comes back. */
+    leave() {
+      practice = null;
+      keepPractice();
+      resultBox.hidden = true;
+    },
+    /** Back to the tune from before practising a lick. */
+    back: backToTune,
     /** Beats where the page knocks, for the transport. */
     knocks(from, to) {
       if (!running || !book.knock) return [];

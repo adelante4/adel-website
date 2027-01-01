@@ -44,14 +44,14 @@ select {
 .col { flex: 1 1 0; max-width: 64px; min-width: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .col.bar-end { margin-right: 14px; }
 .col .n { font-size: 12px; }
-.bar {
+.beats .bar {
   position: relative; width: 100%; height: 120px; display: flex; align-items: flex-end;
   border: 1.5px solid var(--ink); background: var(--bg); cursor: pointer;
 }
-.bar[data-level="0"] { border-style: dashed; }
-.bar i { display: block; width: 100%; background: var(--ink); }
-.bar[data-level="2"] i { background: var(--accent); }
-.bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.beats .bar[data-level="0"] { border-style: dashed; }
+.beats .bar i { display: block; width: 100%; background: var(--ink); }
+.beats .bar[data-level="2"] i { background: var(--accent); }
+.beats .bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .col.on .bar { outline: 3px solid var(--accent); outline-offset: 2px; }
 .col.on .n { color: var(--accent); font-weight: 700; }
 /* ---- Chord form ---- */
@@ -83,7 +83,7 @@ select {
 }
 @media (max-width: 640px) {
   .metro-page { padding: 72px 16px 110px 56px; gap: 20px; }
-  .bar { height: 96px; }
+  .beats .bar { height: 96px; }
   .hint { display: none; }
   .transport {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; width: auto; gap: 6px;
@@ -159,7 +159,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .half .chord { margin-right: 0; width: 100%; border-width: 0 0 1.5px 0; }
 .pair .half + .half { border-left: 1.5px solid var(--ink); }
 .cell .no b.kt { color: var(--accent); font-weight: 700; }
-.num { padding: 5px 2px 2px; font-size: 13px; font-weight: 700; text-align: center; }
+.half .num { padding: 5px 2px 2px; font-size: 13px; font-weight: 700; text-align: center; }
 .half[data-cad]::after { content: ""; display: block; height: 5px; margin-top: 3px; background: var(--accent); }
 .half[data-cad="start"]::after { margin-left: 3px; }
 .half[data-cad="end"]::after { margin-right: 3px; }
@@ -221,7 +221,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .flow { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
 
 /* Tempo head: the dial, and what belongs to it */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 32px; }
+.metro-page .top { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 32px; }
 .top-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .quiet-row { display: flex; gap: 8px; }
 .quiet-row .btn { flex: 0 1 140px; }
@@ -313,7 +313,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 @media (max-width: 640px) {
   .metro-page { padding: 72px 16px 130px 56px; }
   .flow { gap: 34px; }
-  .top { gap: 16px; }
+  .metro-page .top { gap: 16px; }
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel { padding: 14px; box-shadow: 4px 4px 0 var(--ink); }
   .transport { gap: 6px; padding-inline: 10px; }
@@ -356,7 +356,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
   .metro-page { padding: 108px 20px 130px; }
   .metro-page :is(.name-tab, .menu) { background: none; }
   .style-row select { width: 100%; }
-  .top { justify-content: center; text-align: left; }
+  .metro-page .top { justify-content: center; text-align: left; }
   .vinyl { width: min(72vw, 270px); }
   .top-side { flex: 1 1 100%; }
   .quiet-row .btn { flex: 1 1 0; }

@@ -1,6 +1,6 @@
 // The background part of notemodel.js: runs the note model (Basic Pitch, with TensorFlow.js) on one piece of sound at a time.
 // A classic worker, because TensorFlow.js comes as plain scripts.
-const V = "?v=20270101d", LIB = "../vendor/tfjs/", MODEL = "../../transcribe/notemodel/model.json";
+const V = "?v=20270101g", LIB = "../vendor/tfjs/", MODEL = "../../transcribe/notemodel/model.json";
 let model = null;
 
 async function load() {

@@ -3,7 +3,7 @@
 // table, so every chord quality works in every key. A path search (Viterbi) then picks one shape per
 // chord so the hand and the voices move as little as possible.
 
-import { parseChord } from "./chords.js?v=20270101d";
+import { parseChord } from "./chords.js?v=20270101g";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 const OPEN = [40, 45, 50, 55, 59, 64]; // E A D G B e
@@ -52,6 +52,14 @@ export function guideSemis(quality) {
   return { third, seventh };
 }
 
+/** The guide tones of a chord as notes: { third, seventh } as pitch classes, and how the 7th is called ("7", "6" or "5"). */
+export function guidesOf(text) {
+  const c = parseChord(text) ?? { root: 0, quality: "maj7" };
+  const g = guideSemis(c.quality);
+  return { third: pc(c.root + g.third), seventh: pc(c.root + g.seventh), called: g.seventh === 9 && c.quality !== "dim7" ? "6" : g.seventh === 7 ? "5" : "7", quality: c.quality };
+}
+/** Does the 7th of a chord stay, or fall a half step, onto the 3rd of the next one? */
+export const leads = (from, to) => [0, 1].includes(pc(guidesOf(from).seventh - guidesOf(to).third));
 const cache = new Map();
 
 /** Every playable shape for a chord, best first. */
