@@ -977,6 +977,112 @@ export const pageScenes = {
       return checks;
     },
   },
+  minutes: {
+    says: "Practices for some minutes with Chops: picks 5 minutes, follows the clock, hears the band stop when the time is over, says how it went, closes the page in the middle, and comes back on the next days. The waiting is real for the first seconds, then the clock of the computer is moved.",
+    options: { guitar: "made", path: "/about.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const room = page.locator("#pb-room");
+      // The clock of the computer, moved forward. Sound and timers stay real.
+      let ahead = 0;
+      await page.context().addInitScript(() => {
+        const Real = Date;
+        const by = () => Number(window.__ahead ?? localStorage.getItem("playerAhead") ?? 0);
+        window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + by()); } static now() { return Real.now() + by(); } };
+      });
+      const move = (seconds) => page.evaluate((ms) => { window.__ahead = ms; localStorage.setItem("playerAhead", ms); }, (ahead += seconds * 1000));
+      const open = async () => { await page.goto("about:blank"); await page.goto(`${site.url}/post.html?slug=practice`); await page.waitForSelector("#pb-room .pb-go"); };
+      const press = (name) => room.getByRole("button", { name, exact: true }).click();
+      const plan = () => room.locator(".pb-plan li").evaluateAll((all) => all.map((li) => ({ minutes: parseInt(li.children[0].textContent, 10), name: li.children[1].firstChild.textContent, why: li.children[2].textContent })));
+      const clock = async () => { const [m, s] = (await room.locator(".pb-clock").textContent()).split(":").map(Number); return 60 * m + s; };
+      const heading = () => room.locator("h3").evaluate((e) => e.lastChild.textContent);
+      const about = (what, meant, said, by) => checks.push({ what, meant: `${meant} seconds`, said: `${said} seconds`, ok: Math.abs(said - meant) <= by });
+      await open();
+
+      for (const m of [5, 10, 20, 30]) {
+        await press(`${m} min`);
+        const steps = await plan();
+        checks.push(same(`${m} minutes: the minutes of its drills, and every drill once`, `${m}, yes`, `${steps.reduce((a, s) => a + s.minutes, 0)}, ${new Set(steps.map((s) => s.name)).size === steps.length ? "yes" : "no"}`));
+      }
+      await press("5 min");
+      const first = await plan();
+      await press("Practice for 5 minutes");
+      checks.push(same("The first drill", first[0].name, await heading()));
+      const began = await clock();
+      about("The clock at the start", first[0].minutes * 60, began, 1);
+      await sleep(6000);
+      about("The clock after 6 real seconds", began - 6, await clock(), 1);
+      await press("Pause");
+      const held = await clock();
+      await sleep(2500);
+      about("The clock in a pause", held, await clock(), 0);
+      await press("Go on");
+
+      // The band plays. Then the time is over, and the band ends its round of 8 bars before it stops.
+      await press("Play");
+      await sleep(2500);
+      const loud = p.room.now;
+      await sleep(1500);
+      checks.push({ what: "The band in the drill", meant: "sound", said: level(p.room.heard(loud), 0, RATE).toFixed(4), ok: level(p.room.heard(loud), 0, RATE) > 0.005 });
+      await move(first[0].minutes * 60);
+      await sleep(700);
+      checks.push(same("The time is over", "Time's up. How did it go?", await room.locator(".pb-over").textContent()));
+      checks.push(same("The band goes on to the end of its round", "Stop", await room.locator(".tw-row .btn").textContent()));
+      await room.getByRole("button", { name: "Play", exact: true }).waitFor({ timeout: 25000 }).catch(() => {});
+      await sleep(1200);
+      const quiet = p.room.now;
+      await sleep(1000);
+      checks.push({ what: "After the round", meant: "silence", said: level(p.room.heard(quiet), 0, RATE).toFixed(4), ok: level(p.room.heard(quiet), 0, RATE) < 0.002 });
+
+      await press("That went well");
+      checks.push(same("The second drill", first[1].name, await heading()));
+      await move(first[1].minutes * 60);
+      await press("Not yet");
+      const end = (await room.innerText()).replace(/\s+/g, " ");
+      checks.push(same("How it went", "5 minutes, 2 drills", await heading()));
+      checks.push(same("When they come back", "Comes back in 2 days | Comes back tomorrow", (await plan()).map((s) => s.why).join(" | ")));
+      checks.push({ what: "The week", meant: "1 of the last 7 days", said: end, ok: end.includes("1 of the last 7 days") });
+      const top = (await page.locator("#pb-progress").innerText()).replace(/\s+/g, " ");
+      checks.push({ what: "Only the drill that went well is ticked", meant: "1 of 141 drills done", said: top, ok: top.includes("1 of 141 drills done") });
+
+      // A song opens beside the page. Then the page is closed in the middle, and opened again.
+      await press("Practice more");
+      await press("20 min");
+      await press("Practice for 20 minutes");
+      for (let i = 0; i < 4; i++) await press("Skip");
+      const [tab] = await Promise.all([page.context().waitForEvent("page"), room.locator(".pb-links a").first().click()]).catch(() => [null]);
+      await tab?.waitForSelector("#form .cell").catch(() => {});
+      checks.push(same("The song opens in the metronome, in its own tab", "metronome.html", tab ? new URL(tab.url()).pathname.slice(1) : "nothing"));
+      await tab?.close();
+      const song = await heading();
+      await move(60);
+      await sleep(5600);
+      const left = await clock();
+      await open();
+      await press("Go on where you stopped");
+      checks.push(same("After a reload: the same drill", song, await heading()));
+      about("After a reload: the same time on the clock", left, await clock(), 5);
+      await press("Stop here");
+
+      // The next day the one that did not work is first. The day after, the one that did.
+      await move(86400);
+      await open();
+      await press("5 min");
+      let again = await plan();
+      checks.push(same("The next day", `${first[1].name}, It's time for this one again`, `${again[0].name}, ${again[0].why}`));
+      checks.push(same("The next day, the one that went well", "not there", again.some((s) => s.name === first[0].name && s.why !== "New") ? "there" : "not there"));
+      await press("Practice for 5 minutes");
+      await press("That went well");
+      await press("Stop here");
+      checks.push({ what: "Two days", meant: "2 days in a row", said: await room.locator(".pb-week").innerText().then((t) => t.replace(/\s+/g, " ")), ok: (await room.locator(".pb-week").innerText()).includes("2 days in a row") });
+      await move(86400);
+      await open();
+      again = await plan();
+      checks.push(same("Two days later", `${first[0].name}, It's time for this one again`, `${again[0].name}, ${again[0].why}`));
+      return checks;
+    },
+  },
   solos: {
     says: "Solos: comes from Transcribe, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
     options: { guitar: "made", path: "/transcribe.html" },

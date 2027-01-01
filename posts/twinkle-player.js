@@ -311,5 +311,5 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     if (playing) start();
   }
   onWidth(holder, () => { if (tune) draw(); });
-  return { show, goTo };
+  return { show, goTo, stop };
 }
