@@ -8,9 +8,9 @@
 <meta name="description" content="Chord charts of jazz standards. Find a song, see its changes in any key, and play it with a band.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270101j">
-<link rel="stylesheet" href="assets/css/metronome.css?v=20270101j">
-<link rel="stylesheet" href="assets/css/songs.css?v=20270101j">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101k">
+<link rel="stylesheet" href="assets/css/metronome.css?v=20270101k">
+<link rel="stylesheet" href="assets/css/songs.css?v=20270101k">
 </head>
 <body data-app="songs">
 <div class="page songs-page">
@@ -99,7 +99,7 @@
         <p class="under" id="under"></p>
       </div>
       <aside class="side" id="side" aria-labelledby="side-name" hidden>
-        <div class="sidehead"><h2 id="side-name"></h2><button class="btn sq" id="side-close" type="button" aria-label="Close">&times;</button></div>
+        <div class="sidehead"><h2 id="side-name"></h2><button class="btn" id="solo-back" type="button" hidden>&larr; All solos</button><button class="btn sq" id="side-close" type="button" aria-label="Close">&times;</button></div>
 
         <section class="pane" id="pane-neck" hidden>
           <div class="line">
@@ -377,17 +377,26 @@
         </div>
 
         <div class="pane" id="pane-solos" hidden>
-          <div class="segs" role="group" aria-label="Solos on this song">
-            <button class="btn" type="button" data-solos="list">Written solos</button><button class="btn" type="button" data-solos="work">Transcribe</button>
-          </div>
           <div id="solo-list">
+            <div class="line">
+              <label class="btn filebtn">Open a recording<input type="file" id="solo-file" accept="audio/*,video/*,.mid,.midi,audio/midi,audio/x-midi,.gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml,.zip,application/zip"></label>
+              <span class="lineup"><input type="url" id="solo-url" placeholder="or a YouTube link" aria-label="YouTube link"><button class="btn" id="solo-url-go" type="button">Open</button></span>
+            </div>
+            <p class="note">A recording, or a solo as MIDI, Guitar Pro or MusicXML. It stays on this device.</p>
+            <div id="solo-kept-box" hidden>
+              <h3>Yours</h3>
+              <ul id="solo-kept"></ul>
+              <button class="btn" id="solo-kept-all" type="button" hidden>From other songs</button>
+            </div>
+            <h3 id="solo-written">Written solos</h3>
             <p class="note" id="solo-note"></p>
             <ul id="solo-rows"></ul>
+            <button class="btn" id="solo-shelf" type="button">A collection of solos in a zip file</button>
             <details class="more">
               <summary>About the transcriptions</summary>
               <div class="more-body">
                 <p class="note">The scores and MIDI files are on other sites, made by the people there. Most come from the <a href="https://jazzomat.hfm-weimar.de/dbformat/dboverview.html" target="_blank" rel="noopener">Weimar Jazz Database</a> of The Jazzomat Research Project. The facts about its solos (player, record, year, key, tempo) are used under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. The others are on Scooby-Sax, Jonathan Cohen's page at UC San Diego, Farrell Vernon's page, Sax Teacher UK, Tommy Tritone, JazzGuitarLessons.net, MuseScore and YouTube.</p>
-                <p class="note">The record named with a solo is the one the transcriber used, often a later reissue. To learn a solo by ear, get the record and open it under Transcribe. A MIDI file opens there too: the page plays it on a guitar and shows the tab and the hands.</p>
+                <p class="note">The record named with a solo is the one the transcriber used, often a later reissue. To learn a solo by ear, get the record and open it here. A MIDI file opens here too: the page plays it on a guitar and shows the tab and the hands.</p>
               </div>
             </details>
           </div>
@@ -498,7 +507,16 @@
 <div class="dock" id="dock" role="group" aria-label="Band" hidden>
   <p class="says" id="status" aria-live="polite">Ready</p>
   <div class="dockrow">
-    <div class="tempo">
+    <div class="tempo" id="solo-transport" role="group" aria-label="The solo" hidden>
+      <button class="btn go" id="solo-play" type="button">Play</button>
+      <button class="btn sq" id="solo-slower" type="button" aria-label="Solo slower">&minus;</button>
+      <input class="bpm-mini" id="solo-rate" type="text" inputmode="numeric" maxlength="4" value="100%" autocomplete="off" aria-label="Speed of the solo in percent">
+      <button class="btn sq" id="solo-faster" type="button" aria-label="Solo faster">+</button>
+    </div>
+    <div class="parts" id="solo-parts" role="group" aria-label="What plays with the solo" hidden>
+      <button class="btn" type="button" data-solo-on="solo">Solo</button><button class="btn" type="button" data-solo-on="chords">Piano</button><button class="btn" type="button" data-solo-on="bass">Bass</button><button class="btn" type="button" data-solo-on="groove">Drums</button>
+    </div>
+    <div class="tempo" id="band-transport">
       <button class="btn go" id="start" type="button" aria-pressed="false">Play</button>
       <button class="btn sq" id="bpm-down" type="button" aria-label="Slower">&minus;</button>
       <input class="bpm-mini" id="bpm-mini" type="text" inputmode="numeric" maxlength="3" value="80" autocomplete="off" aria-label="Tempo in beats per minute">
@@ -514,6 +532,6 @@
 </div>
 <p class="says" id="band-status" role="status" aria-live="polite"></p>
 <div><p class="note" id="notice" role="status" aria-live="polite"></p></div>
-<script type="module" src="assets/js/songs/songs.js?v=20270101j"></script>
+<script type="module" src="assets/js/songs/songs.js?v=20270101k"></script>
 </body>
 </html>
