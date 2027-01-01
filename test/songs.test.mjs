@@ -9,7 +9,7 @@ import { toFile, fromFile } from "../assets/js/songs/backup.js";
 import { defaultState, encodeShare } from "../assets/js/metronome/share.js";
 import { neckNotes } from "../assets/js/songs/neck.js";
 import { scalesFor } from "../assets/js/metronome/scales.js";
-import { symbol, keyAt } from "../assets/js/songs/symbols.js";
+import { symbol, keyAt, signs, widthOf } from "../assets/js/songs/symbols.js";
 import { parseIReal, unscramble } from "../assets/js/songs/ireal.js";
 import { TUNES } from "../assets/js/solos/data.js";
 import { songOf } from "../assets/js/solos/core.js";
@@ -234,4 +234,14 @@ test("the setup and the changed chart of a song are kept", () => {
   const setup = encodeShare(defaultState());
   const s = cleanStore({ songs: { a: { setup, groove: "swing", chart: { form: [["Dm7"]], full: null } }, b: { setup: "broken!" } } });
   assert.deepEqual(s.songs, { a: { setup, groove: "swing", chart: { form: [["Dm7"]], full: null } } });
+});
+
+test("a numeral, a key and a scale get the signs of a chart, and words keep their b", () => {
+  assert.deepEqual(["bVII", "V/bII", "subV", "#iv°", "iiø in Bbm", "Lydian b7", "Bebop"].map(signs), ["♭VII", "V/♭II", "subV", "♯iv°", "iiø in B♭m", "Lydian ♭7", "Bebop"]);
+});
+
+test("a longer chord is wider, and its kind counts for less than its root", () => {
+  const w = (t) => widthOf(symbol(t));
+  assert.ok(w("C") < w("C7") && w("C7") < w("Bb7") && w("Bb7") < w("Bb7alt") && w("Bb7") < w("Bb7/D"));
+  assert.ok(w("C7") < 2 * w("C"));
 });

@@ -1,5 +1,5 @@
 // The section "On the guitar": the scrolling tab, the choice of another string for a note, and the 3D hands, which load only when they show.
-import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20270101g";
+import { fingering, placesOf, upper, clamp, STRING_NAMES } from "./hands.js?v=20270101i";
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
@@ -95,8 +95,8 @@ export function createSoloView(get, on) {
     say("Loading the guitar and the hands ...");
     try {
       const [{ createGuitarView }, models] = await Promise.all([
-        import("./guitarview.js?v=20270101g"),
-        fetch("assets/transcribe/hands.json?v=20270101g").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
+        import("./guitarview.js?v=20270101i"),
+        fetch("assets/transcribe/hands.json?v=20270101i").then((r) => { if (!r.ok) throw new Error("no hands"); return r.json(); }),
       ]);
       view = createGuitarView($("guitar"), models);
       view.set(notes, way); key = "";

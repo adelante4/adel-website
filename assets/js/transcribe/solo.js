@@ -1,7 +1,7 @@
 // A solo as notes: reads a MIDI file, keeps one line, splits it into phrases, and says which notes are due. Pure code.
 // A note is { t, len, midi, vel }: seconds, seconds, note number, 1 to 127.
 
-import { TOP_FRET } from "./hands.js?v=20270101g";
+import { TOP_FRET } from "./hands.js?v=20270101i";
 
 const LEAD = 0.5; // silence before the first note
 const TAIL = 2; // the last note rings out

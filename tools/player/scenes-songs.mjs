@@ -29,19 +29,68 @@ const LIST = ireal([
   ["Autumn Leaves", "G-", "Medium Swing", "[T44C-7 |F7 |Bb^7 |Eb^7 |Ah7 |D7b9 |G-6 |x Z"],
 ]);
 
-/** Chords that stick out of their bar or lie on each other, and a page that is too wide. */
+/** Letters that leave the box of their chord or lie on the letters of another one, and a page that is too wide. */
 const squeezed = (page) =>
   page.evaluate(() => {
     const bad = [];
+    const ink = (c) => {
+      const r = document.createRange();
+      r.selectNodeContents(c);
+      const { left, right, top, bottom } = r.getBoundingClientRect();
+      const air = parseFloat(getComputedStyle(c).fontSize) * 0.2; // a letter is lower than its line: no ink in this part
+      return { left, right, top: top + air, bottom: bottom - air };
+    };
     for (const [i, bar] of [...document.querySelectorAll("#chart .bar")].entries()) {
       const b = bar.getBoundingClientRect();
-      const all = [...bar.querySelectorAll(".ch")].map((c) => c.getBoundingClientRect());
+      const all = [...bar.querySelectorAll(".ch")].map(ink);
       if (all.some((c) => c.left < b.left - 1 || c.right > b.right + 1)) bad.push(`bar ${i + 1} sticks out`);
       for (const [k, c] of all.entries()) if (all.slice(k + 1).some((d) => c.right > d.left + 1 && d.right > c.left + 1 && c.bottom > d.top + 2 && d.bottom > c.top + 2)) bad.push(`chords of bar ${i + 1} touch`);
     }
     if (document.documentElement.scrollWidth > innerWidth + 1) bad.push("the page is too wide");
     return bad.length ? [`${document.querySelector("#name").textContent}, ${innerWidth} px: ${bad.slice(0, 2).join(", ")}`] : [];
   });
+
+/** How much of its share of the bar the marked chord fills with its colour, looked at point by point. The share is the bar inside its lines, divided by its chords. */
+const filled = (page) =>
+  page.evaluate(() => {
+    const on = document.querySelector("#chart .ch.on");
+    const bar = on.closest(".bar");
+    const all = [...bar.querySelectorAll(".ch")];
+    const b = bar.getBoundingClientRect();
+    const line = getComputedStyle(bar);
+    const [x, y] = [b.left + parseFloat(line.borderLeftWidth), b.top + parseFloat(line.borderTopWidth)];
+    const [w, h] = [b.right - parseFloat(line.borderRightWidth) - x, b.bottom - parseFloat(line.borderBottomWidth) - y];
+    const k = all.indexOf(on);
+    const cols = all.length > 1 ? 2 : 1;
+    const rows = all.length > 2 ? 2 : 1;
+    const last = all.length === 3 && k === 2;
+    const [cw, rh] = [last ? w : w / cols, h / rows];
+    const [left, top] = [x + (k % cols) * cw, y + Math.floor(k / cols) * rh];
+    let n = 0;
+    for (const u of [0.02, 0.25, 0.5, 0.75, 0.98]) for (const v of [0.04, 0.5, 0.96]) n += Boolean(document.elementsFromPoint(left + u * cw, top + v * rh).includes(on));
+    const colour = getComputedStyle(on);
+    return `${n} of 15 points, ${colour.backgroundColor === getComputedStyle(all[k ? 0 : 1] ?? document.body).backgroundColor ? "no" : "another"} colour`;
+  });
+
+/** Where an open panel lies under the buttons at the bottom, at the top of the page, a little down and at its end. */
+async function clashes(page, url, panels, sizes) {
+  const bad = [];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    for (const name of panels) {
+      await openSong(page, `${url}#top-body-and-soul/${name}`);
+      await page.waitForSelector("#side:not([hidden])");
+      await sleep(250);
+      for (const down of [0, 80, 99999]) {
+        await page.evaluate((y) => scrollTo(0, y), down);
+        await sleep(60);
+        const over = await page.evaluate(() => Math.round(document.querySelector("#side").getBoundingClientRect().bottom - document.querySelector("#dock").getBoundingClientRect().top));
+        if (over > 0) bad.push(`${name} at ${width} x ${height}, ${down} down: ${over} px under the buttons`);
+      }
+    }
+  }
+  return bad;
+}
 
 /** Opens a panel beside the chart, when it is not open. */
 const pane = async (page, name) => {
@@ -92,7 +141,7 @@ const openSong = async (page, url) => {
   await page.waitForSelector("#chart .bar");
 };
 /** The chord that is marked on the chart. */
-const litOf = (page) => page.locator("#chart .ch.on").evaluateAll((all) => all.map((c) => c.firstChild.textContent + (c.querySelector("sup")?.textContent ?? "")).join("+"));
+const litOf = (page) => page.locator("#chart .ch.on").evaluateAll((all) => all.map((c) => c.querySelector(".nm") ?? c).map((c) => c.firstChild.textContent + (c.querySelector("sup")?.textContent ?? "")).join("+"));
 
 export const songScenes = {
   along: {
@@ -148,6 +197,15 @@ export const songScenes = {
       await page.selectOption("#more", "function");
       checks.push(same("The function of D–7 G7 CΔ7", "ii V I", (await page.locator("#chart .fnum").allInnerTexts()).slice(-3).join(" ")));
       await page.click('[data-view="arpeggio"]');
+
+      // The whole box of the chord is marked: a bar with four chords, with three, and with one.
+      for (const [step, what] of [[1, "A7, the second of four"], [6, "G7, the third of three"], [7, "G7, alone in its bar"]]) {
+        await page.click(`.ch[data-step="${step}"]`);
+        await page.mouse.move(5, 5);
+        checks.push(same(`The box of a chord is marked from line to line: ${what}`, "15 of 15 points, another colour", await filled(page)));
+      }
+
+      await page.click('.ch[data-step="0"]');
 
       // The chart follows the sound. Looked at in the middle of each chord.
       const seen = [];
@@ -260,6 +318,7 @@ export const songScenes = {
       await page.click("#chart .bar:nth-child(23) .ch");
       await page.click("#start");
       const hidden = [];
+      const blind = [];
       for (let k = 0; k < 22; k++) {
         await sleep(600);
         const out = await page.evaluate(() => {
@@ -268,7 +327,13 @@ export const songScenes = {
           return b.top < -1 || b.bottom > side.top + 1 || side.bottom > dock.top + 1;
         });
         if (out) hidden.push(await lit());
+        const late = await page.evaluate(() => {
+          const next = document.querySelector("#chart .on").parentNode.nextElementSibling;
+          return next && next.getBoundingClientRect().bottom > document.querySelector("#side").getBoundingClientRect().top + 1;
+        });
+        if (late) blind.push(await lit());
       }
+      checks.push(none("The bar after it is in sight too", blind));
       checks.push(none("The chord and the neck stay in sight on a phone", hidden));
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/along-phone.png` });
       await page.click("#start");
@@ -350,6 +415,11 @@ export const songScenes = {
           await page.waitForSelector("#pane-neck:not([hidden])");
           await page.selectOption("#more", "function");
           tight.push(...(await squeezed(page)));
+          if (w === 390) {
+            await page.click('[data-view="scale"]');
+            tight.push(...(await squeezed(page)));
+            await page.selectOption("#more", "function");
+          }
           if ((await bars(page)).some((x) => !x || /undefined|null|NaN/.test(x))) empty.push(hash);
         }
       }
@@ -398,6 +468,12 @@ export const songScenes = {
       const url = `${site.url}/songs.html`;
       const open = (hash) => openSong(page, `${url}${hash}`);
       const value = (chip) => page.locator(`[data-chip="${chip}"] .cv`).evaluate((e) => e.textContent);
+
+      // No panel lies under the buttons, in windows of a laptop, a large screen, a tablet and a phone.
+      const before = page.viewportSize();
+      const panels = ["neck", "band", "practice", "check", "licks", "solos", "more"];
+      checks.push(none("Every panel ends above the buttons, in 6 windows", await clashes(page, url, panels, [[1440, 900], [1280, 640], [1000, 560], [1920, 1080], [820, 1100], [390, 664]])));
+      await page.setViewportSize(before);
 
       // The gap trainer in one song: two bars with the band, two without. The other song does not have it.
       await open("#top-body-and-soul/practice");
