@@ -5,6 +5,7 @@
 // An entry with href is a page of its own in the site, not a post.
 // interactive: true also loads posts/<slug>.css and posts/<slug>.js, which exports mount(body).
 export const posts = [
+  { slug: "practice", title: "The Jazz Practice Book", date: "Dec 2026", interactive: true },
   { slug: "twinkle", title: "The Data-Driven Jazz Cookbook", date: "Dec 2026", interactive: true },
   { href: "solos.html", title: "Solos by great players", date: "Dec 2026" },
 ];
