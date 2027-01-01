@@ -98,8 +98,8 @@ export const MORE = {
   record: { part: "ears", name: "Four bars from a record", ear: true, chords: ii_V_I, bpm: 104,
     line: "_ A4* C5* E5* D5* C5* A4* F4* | Ab4* - F4* D4* B3* - _ _ | C4* - E4* G4* - - _ _ | _ _ _ _ _ _ _ _",
     goal: "You steal a phrase from a record, and it's yours.", one: "Start with a phrase from this page. Listen until you can sing it, and don't touch your instrument before that. Then play what you sing.",
-    say: [null, "A stolen phrase counts when you have it in every key. This one first.", "Now a real one. Pick a solo, loop four bars in Transcribe, slow it down, sing it, play it."],
-    tune: ["top-out-of-nowhere", "Out of Nowhere", "Put your four bars into the song."], more: [["Loop it in Transcribe", "transcribe.html"]], src: ["secrets", "purpose"] },
+    say: [null, "A stolen phrase counts when you have it in every key. This one first.", "Now a real one. Pick a solo, loop four bars in Jam, slow it down, sing it, play it."],
+    tune: ["top-out-of-nowhere", "Out of Nowhere", "Put your four bars into the song."], more: [["Loop it in Jam", "transcribe.html"]], src: ["secrets", "purpose"] },
 
   // Songs
   melody: { part: "songs", name: "The melody first", chords: "C6 | Cmaj7 | Fmaj7 | Cmaj7", bpm: 100,

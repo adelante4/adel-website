@@ -8,8 +8,8 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `notes.html`: posts as tracks on a spinning vinyl, three per record
 - `post.html?slug=...`: a single note
 - `about.html`
-- `songs.html`: find a song, and do everything with it beside its chart: play with the band, practise, check a solo, licks, solos, transcribe. `songs.html#metronome` is the click alone, behind the button Metronome over the list, and `songs.html#licks` the lick book
-- `transcribe.html`: slow down and write down any recording. The same page opens inside a song
+- `songs.html`: find a song, and do everything with it beside its chart: play with the band, practise, check a solo, licks, solos, transcribe. `songs.html#metronome` is the click alone, behind the button Metronome on the list, and `songs.html#licks` the lick book
+- `transcribe.html`: slow down and write down any recording, without a song. It is a part of Jam: the button "Open a recording" on the list leads to it, and it is not in the menu. Visitors see it as "Recordings". The same page opens inside a song
 - `metronome.html`: no page of its own any more. It sends old links on to `songs.html`, with the setup, tune or lick they carry
 - `solos.html`: in the Notes section. Recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
@@ -51,9 +51,9 @@ Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links 
 
 `solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Jam page, ready to play along. `songs.html?tune=top-body-and-soul` opens it too.
 
-## Transcribe
+## Recordings (`transcribe.html`)
 
-`transcribe.html` is a tool for transcribing by ear. Open an audio or video file (or paste a YouTube link, or open a solo as MIDI, Guitar Pro or MusicXML, or a whole zip of solos), then:
+`transcribe.html` is a tool for transcribing by ear. The button "Open a recording" in Jam leads to it. Open an audio or video file (or paste a YouTube link, or open a solo as MIDI, Guitar Pro or MusicXML, or a whole zip of solos), then:
 
 - **Loop**: drag on the waveform, drag a loop edge, or press `[` and `]`. Move a point by 10 ms, halve or double the loop, or move it on by its own length to the next phrase. In a solo with bar lines, the loop can snap to them.
 - **Saved loops**: `S` keeps the loop you have, with a name. Saved loops show as strips on the waveform and in a list, in the order of the recording. Click one to go to it, or press `N` and `P` for the next and the previous one and `1` to `9` for the first nine; the arrows next to Loop at the bottom do the same. While it plays, the music goes on from the start of the loop you pick. Move an edge of a saved loop and press Update to keep the change.

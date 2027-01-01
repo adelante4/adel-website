@@ -1196,7 +1196,7 @@ export const pageScenes = {
     },
   },
   solos: {
-    says: "Solos: comes from Transcribe, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
+    says: "Solos: comes from a recording, looks for a tune, a player and an instrument, reads the links, plays the tune with the band and comes back.",
     options: { guitar: "made", path: "/transcribe.html" },
     async run(p, { site }) {
       const { page } = p;
@@ -1204,7 +1204,7 @@ export const pageScenes = {
       const names = () => page.locator(".tune summary .name").allInnerTexts();
       await page.getByRole("link", { name: /^Find a solo to learn/ }).click();
       await page.waitForSelector(".tune");
-      checks.push(same("The link on Transcribe opens", "Solos", await p.text("h1")));
+      checks.push(same("The link on Recordings opens", "Solos", await p.text("h1")));
 
       // Coleman Hawkins recorded Body and Soul on 11 October 1939, in D flat.
       await page.fill("#search", "body and soul");
@@ -1356,7 +1356,7 @@ export const pageScenes = {
       checks.push(none("Fields that do not zoom the page", fields), none("Links of the header are high enough for a finger", links));
 
       await open("index.html");
-      checks.push(same("Circles on the first screen", 4, await inView(".stone")));
+      checks.push(same("Circles on the first screen", 3, await inView(".stone")));
       for (const [title, heading] of [["Chops", "Chops"], ["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
         await open("notes.html");
         await page.locator("#list").getByRole("link", { name: title }).tap();
@@ -1385,7 +1385,7 @@ export const pageScenes = {
 
       await page.setViewportSize({ width: 844, height: 340 });
       await open("index.html");
-      checks.push(same("Circles on the first screen, the phone on its side", 4, await inView(".stone")));
+      checks.push(same("Circles on the first screen, the phone on its side", 3, await inView(".stone")));
       checks.push(same("The words about the site, the phone on its side", "seen", await page.locator(".intro").evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(120, b.top + 14)) ? "seen" : "covered"; })));
       await open("notes.html");
       checks.push(same("Notes on the first screen, the phone on its side", 2, await inView("#list a")));
@@ -1471,7 +1471,7 @@ export const pageScenes = {
         }
         checks.push(none(`${all.length} pages, ${word}`, bad));
       }
-      // The way to Solos: Notes in the menu of every page, then the ring on the vinyl, or the list on a phone. And the bar on Transcribe.
+      // The way to Solos: Notes in the menu of every page, then the ring on the vinyl, or the list on a phone. And the bar on Recordings.
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"], [320, 640, "smallest phone"]]) {
         await page.setViewportSize({ width: w, height: h });
         const lost = [], over = [];
@@ -1512,7 +1512,7 @@ export const pageScenes = {
         const seen = await bar.evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
         await bar.click();
         await page.waitForSelector(".tune");
-        checks.push(same(`Solos from Transcribe, seen without scrolling, ${word}`, "yes, Solos", `${seen ? "yes" : "no"}, ${await p.text("h1")}`));
+        checks.push(same(`Solos from Recordings, seen without scrolling, ${word}`, "yes, Solos", `${seen ? "yes" : "no"}, ${await p.text("h1")}`));
       }
       const dead = [];
       for (const l of links) if ((await page.request.get(l)).status() !== 200) dead.push(l.replace(site.url, ""));

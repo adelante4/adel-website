@@ -8,14 +8,14 @@
 <meta name="description" content="Chord charts of jazz standards. Find a song, see its changes in any key, and play it with a band.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270101o">
-<link rel="stylesheet" href="assets/css/metronome.css?v=20270101o">
-<link rel="stylesheet" href="assets/css/songs.css?v=20270101o">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101p">
+<link rel="stylesheet" href="assets/css/metronome.css?v=20270101p">
+<link rel="stylesheet" href="assets/css/songs.css?v=20270101p">
 </head>
 <body data-app="songs">
 <div class="page songs-page">
   <a class="name-tab" href="index.html">Adel Mostafavi</a>
-  <nav class="menu" aria-label="Site"><a href="songs.html" aria-current="page">Jam</a><a href="transcribe.html">Transcribe</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
+  <nav class="menu" aria-label="Site"><a href="songs.html" aria-current="page">Jam</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
 
   <main class="songs" id="finder">
     <h1 class="sr">Jam</h1>
@@ -26,9 +26,10 @@
     </div>
     <p class="sr" id="count" role="status"></p>
     <div id="found"></div>
-    <section class="add" aria-label="Metronome, licks and more songs">
+    <section class="add" aria-label="Metronome, recordings, licks and more songs">
       <div class="line">
         <a class="btn" href="#metronome">Metronome</a>
+        <a class="btn" href="transcribe.html">Open a recording</a>
         <a class="btn" href="#licks">My licks</a>
         <a class="btn" href="#new">Write a progression</a>
         <button class="btn" id="add-open" type="button" aria-expanded="false" aria-controls="add">Add songs from iReal Pro</button>
@@ -534,6 +535,6 @@
 </div>
 <p class="says" id="band-status" role="status" aria-live="polite"></p>
 <div><p class="note" id="notice" role="status" aria-live="polite"></p></div>
-<script type="module" src="assets/js/songs/songs.js?v=20270101o"></script>
+<script type="module" src="assets/js/songs/songs.js?v=20270101p"></script>
 </body>
 </html>
