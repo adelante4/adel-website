@@ -3,6 +3,7 @@ import { share } from "./twinkle-data.js";
 import { CHORD_TRICKS, NOTE_TRICKS, RHYTHM_TRICKS, makeTune } from "./twinkle-tune.js";
 import { WORDS } from "./twinkle-tricks.js";
 import { button, html, player, svg } from "./twinkle-player.js";
+import { lead } from "./practice-lead.js";
 import { DRILLS, FIRST, PER_TRICK, bandLink, cleanDone, lickLink, nameOf, nextUp, progress, solosLink, sourcesOf, tuneLink, versionOf } from "./practice-drills.js";
 
 const STORE = "adelPracticeBook";
@@ -55,20 +56,6 @@ function ring(percent) {
   return s;
 }
 
-// 20 minutes as one bar in three parts.
-function session(holder) {
-  const row = html("div", "tw-beat jazz");
-  const bar = html("div");
-  for (const [v, minutes, name] of [[25, 5, "yesterday's trick"], [50, 10, "a new drill"], [25, 5, "a song"]]) {
-    const i = html("i", "same", `${v}%`);
-    i.append(html("small", "", `${minutes} min, ${name}`));
-    i.style.flex = `${v} 1 0`;
-    bar.append(i);
-  }
-  row.append(html("span", "", "20 minutes"), bar);
-  holder.append(row);
-}
-
 // A number as a bar with words under it, as in the cookbook.
 function bigMeter(percent, words) {
   const m = html("div", "tw-big");
@@ -90,11 +77,42 @@ function saysOf(kind, bar, bars) {
   return `Key ${Math.floor(bar / (2 * bars)) + 1} of 12: ${mine ? "your turn" : "listen"}`;
 }
 
+// A player for one exercise at a time. onBar(round) is called at every bar, and round says that the exercise starts over there.
+function stage(screen, onBar = null) {
+  const now = html("p", "tw-now", "Listen");
+  screen.append(now);
+  let bars = 4;
+  let set = null;
+  const say = (bar) => { now.textContent = saysOf(set.kind, bar, bars); };
+  const p = player(screen, { slow: true, hide: true, names: true, rowBars: [2, 4], pageBars: 4, onBar: (bar) => { if (set) say(bar); onBar?.(bar % (["answer", "keys"].includes(set?.kind) ? 2 * bars : bars) === 0); }, onPick: (picked, page) => { set = picked; say(page * 4); } });
+  return {
+    stop: p.stop,
+    show(id, mode = "Listen") {
+      bars = DRILLS[id].chords.split(" | ").length;
+      p.show(KINDS.map(([name, kind]) => {
+        const version = versionOf(id, kind);
+        return [name, { make: () => makeTune(version), ...FEEL, kind }];
+      }), KINDS.findIndex(([name]) => name === mode), { hidden: Boolean(DRILLS[id].ear) });
+    },
+  };
+}
+
+// The three drills of an exercise: what to do, and where it leads.
+function wordsOf(id, i) {
+  const d = DRILLS[id];
+  const [, song, where] = d.tune;
+  if (i === 0) return { text: d.ear ? d.one : `${d.one} Press Answer and play it back. Slow is fine.`, links: [] };
+  if (i === 1) return { text: d.say?.[1] ?? "The same thing in every key, a fourth up each time. Don't write it down. Find the first note of the new key and the rest comes.", links: [link("Take this band to the metronome", bandLink(id))] };
+  return {
+    text: `${d.say?.[2] ?? (d.part ? `Now ${song}.` : `Now only this trick, over ${song}.`)} ${where}`,
+    links: [link(`Play ${song} with the band`, tuneLink(id)), ...(solosLink(id) ? [link("Find a solo on it", solosLink(id))] : []), ...(d.more ?? []).map(([text, href]) => link(text, href))],
+  };
+}
+
 export function mount(body) {
   let done = load();
   const top = body.querySelector('#pb-progress [data-el="chart"]');
   const first = body.querySelector("#pb-first");
-  session(body.querySelector('#pb-session [data-el="chart"]'));
   for (const a of body.querySelectorAll("a[data-setup]")) {
     const setup = a.dataset.setup === "backbeat" ? { v: 1, p: { bpm: 100, clickOn: "backbeat" } } : { v: 1, p: { bpm: 120 }, r: { gap: { audible: 2, silent: 2 } }, h: { on: true, form: [["Dm7"], ["G7"], ["Cmaj7"], ["Cmaj7"]] }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
     a.href = `metronome.html#p=${btoa(JSON.stringify(setup)).replace(/=+$/, "")}`;
@@ -114,12 +132,7 @@ export function mount(body) {
   const under = html("div", "tw-under");
   root.append(parts, list, card, screen, under);
 
-  const now = html("p", "tw-now", "Listen");
-  screen.append(now);
-  let bars = 4;
-  const say = (set, bar) => { now.textContent = saysOf(set.kind, bar, bars); };
-  let set = null;
-  const p = player(screen, { slow: true, hide: true, names: true, rowBars: [2, 4], pageBars: 4, onBar: (bar) => set && say(set, bar), onPick: (picked, page) => { set = picked; say(set, page * 4); } });
+  const p = stage(screen);
 
   let open = null;
   let chips = new Map();
@@ -133,7 +146,7 @@ export function mount(body) {
     const line = html("p", "", `${n} of ${all} drills done`);
     line.append(html("small", "", next ? `Next: ${nameOf(next)}` : "That's all of them. Now play songs."));
     words.append(line);
-    if (next) words.append(button(n ? "Go on" : "Start", () => { pick(next); root.scrollIntoView({ behavior: "smooth" }); }, "btn pb-main"));
+    if (next) words.append(button(n ? "Go on" : "Start", () => { pick(next); root.scrollIntoView({ behavior: "smooth" }); }, "btn"));
     top.replaceChildren(ring(percent), words);
     first.replaceChildren(...FIRST.map((id) => {
       const b = button(nameOf(id), () => { pick(id); root.scrollIntoView({ behavior: "smooth" }); });
@@ -160,13 +173,16 @@ export function mount(body) {
     }
   }
 
-  function drill(id, i, title, time, text, links) {
+  function drill(id, i, title, time) {
+    const { text, links } = wordsOf(id, i);
     const row = html("li");
     const tick = button("\u2713", () => {
       const mine = Array.from({ length: PER_TRICK }, (_, k) => done[id]?.[k] || false);
       mine[i] = mine[i] ? false : today();
       done = { ...done, [id]: mine };
       save(done);
+      if (!mine[i]) room.forget(id, i);
+      room.refresh();
       tick.setAttribute("aria-pressed", String(Boolean(mine[i])));
       drawTop();
       drawParts();
@@ -202,18 +218,13 @@ export function mount(body) {
     title.prepend(html("small", "", `${part.name}, ${part.ids.indexOf(id) + 1} of ${part.ids.length}`));
     card.replaceChildren(title, html("p", "pb-goal", d.goal), ...(w.percent ? [bigMeter(w.percent, w.of)] : []));
 
-    bars = d.chords.split(" | ").length;
-    p.show(KINDS.map(([name, kind]) => {
-      const version = versionOf(id, kind);
-      return [name, { make: () => makeTune(version), ...FEEL, kind }];
-    }), 0, { hidden: Boolean(d.ear) });
+    p.show(id);
 
-    const [, song, where] = d.tune;
     const drills = html("ol", "pb-drills");
     drills.append(
-      drill(id, 0, "One key", "5 minutes", d.ear ? d.one : `${d.one} Press Answer and play it back. Slow is fine.`, []),
-      drill(id, 1, "Twelve keys", "10 minutes", d.say?.[1] ?? "The same thing in every key, a fourth up each time. Don't write it down. Find the first note of the new key and the rest comes.", [link("Take this band to the metronome", bandLink(id))]),
-      drill(id, 2, "A song", "5 minutes", `${d.say?.[2] ?? (d.part ? `Now ${song}.` : `Now only this trick, over ${song}.`)} ${where}`, [link(`Play ${song} with the band`, tuneLink(id)), ...(solosLink(id) ? [link("Find a solo on it", solosLink(id))] : []), ...(d.more ?? []).map(([text, href]) => link(text, href))]),
+      drill(id, 0, "One key", "5 minutes"),
+      drill(id, 1, "Twelve keys", "10 minutes"),
+      drill(id, 2, "A song", "5 minutes"),
     );
     // The lick book holds lines. Chords have no place in it.
     const keep = [];
@@ -228,6 +239,22 @@ export function mount(body) {
     const next = button(`Next: ${nameOf(after)}`, () => { pick(after); if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: "smooth" }); }, "btn");
     under.replaceChildren(drills, ...keep, src, next);
   }
+
+  const room = lead(body.querySelector("#pb-room"), {
+    path: PATH,
+    getDone: () => done,
+    wordsOf,
+    stage,
+    today,
+    tick(id, i) {
+      if (done[id]?.[i]) return;
+      done = { ...done, [id]: Array.from({ length: PER_TRICK }, (_, k) => (k === i ? today() : done[id]?.[k] || false)) };
+      save(done);
+      drawTop();
+      pick(open, false);
+      drawParts();
+    },
+  });
 
   // post.html?slug=practice#halfstep opens that trick. The cookbook links here like that.
   const asked = decodeURIComponent(location.hash.slice(1));

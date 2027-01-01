@@ -12,9 +12,30 @@
 .pb-main { background: var(--accent); border-color: var(--accent); font-weight: 700; }
 .pb-rules h3 { margin: 4px 0 0; font-size: 17px; }
 .pb-rules p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; }
-#pb-session .tw-beat { grid-template-columns: 1fr; }
-#pb-session .tw-beat span { display: none; }
-#pb-session .tw-beat small { white-space: normal; }
+
+/* A practice: the minutes, what comes, one drill with its clock, and how it went. */
+.pb-room { margin: 20px 0 0; scroll-margin-top: 16px; }
+.pb-minutes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pb-minutes button { min-height: 52px; border: 1.5px solid var(--ink); background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.pb-minutes button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.pb-plan { margin: 16px 0 0; padding: 0; list-style: none; }
+.pb-plan li { display: grid; grid-template-columns: 64px 1fr auto; align-items: baseline; gap: 0 12px; padding: 10px 0; border-bottom: 1.5px solid var(--ink); font-size: 15px; }
+.pb-plan small { margin-left: 10px; font-size: 12px; color: #6b6b66; }
+.pb-plan em { font-size: 12px; font-style: normal; color: #6b6b66; }
+.pb-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.pb-week { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 20px; font-size: 13px; }
+.pb-week i { display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--ink); font-style: normal; font-weight: 700; }
+.pb-week i.on { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.pb-week span { margin-left: 6px; }
+.pb-steps { display: flex; gap: 4px; }
+.pb-steps i { height: 10px; background: #dededa; }
+.pb-steps i.on { background: var(--accent); }
+.pb-head { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.pb-clock { margin-right: auto; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pb-room h3:focus { outline: none; }
+.pb-over { margin: 0; min-height: 1.5em; font-weight: 700; color: #c22a12; }
+.pb-ask { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.pb-skip { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 
 .pb-parts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
 .pb-parts button {
@@ -60,7 +81,11 @@
   .pb-feel { grid-template-columns: 1fr; }
   .pb-feel .btn { width: 100%; text-align: center; }
   .pb-first { margin-inline: 0; }
+  .pb-plan li { grid-template-columns: 56px 1fr; }
+  .pb-plan em { grid-column: 2; }
+  .pb-go .btn { width: 100%; }
+  .pb-ask .btn { flex: 1 1 40%; }
   /* Four versions need two rows on a phone. */
-  #pb-book .tw-switch { flex-wrap: wrap; }
-  #pb-book .tw-switch button { flex: 1 1 50%; }
+  :is(#pb-book, #pb-room) .tw-switch { flex-wrap: wrap; }
+  :is(#pb-book, #pb-room) .tw-switch button { flex: 1 1 50%; }
 }
