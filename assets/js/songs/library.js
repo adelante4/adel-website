@@ -1,13 +1,13 @@
 // The songs of the Songs page: one list from every source, the search, and the songs that a person adds. Pure code.
-import { TOP_100 } from "../metronome/top100.js?v=20270101m";
-import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101m";
-import { analyze } from "../metronome/analysis.js?v=20270101m";
-import { defaultState, normalizeHarmony, decodeShare } from "../metronome/share.js?v=20270101m";
-import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101m";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101m";
-import { SCALE_IDS } from "../metronome/scales.js?v=20270101m";
-import { clampBpm } from "../metronome/tempo.js?v=20270101m";
-import { transposeChord, parseChord, PRESETS } from "../metronome/chords.js?v=20270101m";
+import { TOP_100 } from "../metronome/top100.js?v=20270101k";
+import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101k";
+import { analyze } from "../metronome/analysis.js?v=20270101k";
+import { defaultState, normalizeHarmony, decodeShare } from "../metronome/share.js?v=20270101k";
+import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101k";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101k";
+import { SCALE_IDS } from "../metronome/scales.js?v=20270101k";
+import { clampBpm } from "../metronome/tempo.js?v=20270101k";
+import { transposeChord, parseChord, PRESETS } from "../metronome/chords.js?v=20270101k";
 
 /** Letters and digits only, so "round midnight" finds "'Round Midnight". Letters of any script stay. */
 export const plain = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N} ]/gu, "").replace(/ +/g, " ").trim();

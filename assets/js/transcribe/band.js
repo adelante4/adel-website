@@ -1,9 +1,9 @@
 // The band under a solo: reads the bar lines and chords kept for a solo, and says what piano, bass and drums play and when. Pure code.
 // The bar lines follow the player on the record, so the band speeds up and slows down with the solo.
-import { bandEvents, routeEvents } from "../metronome/transport.js?v=20270101m";
-import { flattenForm } from "../metronome/position.js?v=20270101m";
-import { grooveMeter } from "../metronome/groove.js?v=20270101m";
-import { transposeChord } from "../metronome/chords.js?v=20270101m";
+import { bandEvents, routeEvents } from "../metronome/transport.js?v=20270101k";
+import { flattenForm } from "../metronome/position.js?v=20270101k";
+import { grooveMeter } from "../metronome/groove.js?v=20270101k";
+import { transposeChord } from "../metronome/chords.js?v=20270101k";
 
 /** The ways the band can play. `straight` makes the eighths even. */
 export const FEELS = [

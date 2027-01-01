@@ -1,7 +1,7 @@
 // A small fretboard for a voicing, and what a tune shares with other tunes ("Shared pieces").
-import { analyze } from "./analysis.js?v=20270101m";
-import { guideSemis } from "./voicing.js?v=20270101m";
-import { buildIndex, sharedPieces, shortName } from "./dna.js?v=20270101m";
+import { analyze } from "./analysis.js?v=20270101k";
+import { guideSemis } from "./voicing.js?v=20270101k";
+import { buildIndex, sharedPieces, shortName } from "./dna.js?v=20270101k";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
