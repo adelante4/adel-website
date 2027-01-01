@@ -1,9 +1,9 @@
 // The Sit drill on the page: sets the band up, shows the zone while you play, and shows how each step went. Browser only.
-import { PLACEMENTS, SIT_LADDER, startBpm, zoneOf, zoneText, runBeats, scoreSit, stepText, sitAdvice, placeText } from "./placement.js?v=20270101o";
-import { spreadWord } from "./coach.js?v=20270101o";
-import { sitDrill } from "./edits.js?v=20270101o";
-import { ladderStep } from "./position.js?v=20270101o";
-import { el, button } from "./tabview.js?v=20270101o";
+import { PLACEMENTS, SIT_LADDER, startBpm, zoneOf, zoneText, runBeats, scoreSit, stepText, sitAdvice, placeText } from "./placement.js?v=20270101p";
+import { spreadWord } from "./coach.js?v=20270101p";
+import { sitDrill } from "./edits.js?v=20270101p";
+import { ladderStep } from "./position.js?v=20270101p";
+import { el, button } from "./tabview.js?v=20270101p";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "adelSitDrill"; // { target, best: { front, center, back } }: the fastest tempo held to, for each placement

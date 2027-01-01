@@ -598,12 +598,17 @@ export const songScenes = {
       // The click alone.
       await page.goto("about:blank");
       await page.goto(url);
-      checks.push(same("The menu", "Jam Transcribe Notes About", (await page.locator(".menu a").allInnerTexts()).join(" ")));
+      checks.push(same("The menu", "Jam Notes About", (await page.locator(".menu a").allInnerTexts()).join(" ")));
       const way = page.getByRole("link", { name: "Metronome", exact: true });
       const phone = { width: 390, height: 664 }, was = page.viewportSize();
       await page.setViewportSize(phone);
       const spot = await way.boundingBox();
       checks.push(same("The way to the metronome is on the first screen of a phone", true, spot.y > 0 && spot.y + spot.height < phone.height));
+      await page.setViewportSize(was);
+      const rec = page.getByRole("link", { name: "Open a recording", exact: true });
+      await page.setViewportSize(phone);
+      const recAt = await rec.boundingBox();
+      checks.push(same("The way to a recording is on the first screen of a phone", true, recAt.y > 0 && recAt.y + recAt.height < phone.height));
       await page.setViewportSize(was);
       await way.click();
       await page.fill("#bpm", "150");
@@ -646,7 +651,7 @@ export const songScenes = {
       const extra = [];
       for (const s of notThere) if (await inside.locator(s).first().isVisible().catch(() => false)) extra.push(s);
       checks.push(none("No second menu and no second row of buttons in the panel", extra));
-      const away = await page.locator('a[href*="metronome.html"], a[href="transcribe.html"], a[href^="solos.html"]').evaluateAll((all) => all.filter((a) => !a.closest("nav.menu")).map((a) => a.textContent));
+      const away = await page.locator('a[href*="metronome.html"], a[href="transcribe.html"], a[href^="solos.html"]').evaluateAll((all) => all.filter((a) => !a.closest("nav.menu, #finder")).map((a) => a.textContent));
       checks.push(none("No link from a song to an old page", away));
 
       // Everything in one file, opened on another device.
@@ -665,6 +670,67 @@ export const songScenes = {
       const g = await other.locator('[data-chip="gap"] .cv').evaluate((e) => e.textContent);
       checks.push({ what: "The gap trainer on the other device", meant: "2 on, 2 off", said: g, ok: /2.*2/.test(g) });
       await other.context().close();
+      return checks;
+    },
+  },
+  recording: {
+    says: "A recording that belongs to no song: from the home page to Jam, opens a file there at full width, hears it at half speed, loops a phrase, goes back to the songs, and finds it again the next day, also through the old address.",
+    options: { guitar: "made", path: "/index.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      checks.push(same("The circles on the home page", "Jam, Notes, About me", (await page.locator(".stone strong").allInnerTexts()).join(", ")));
+      const loose = page.locator(".stone").first();
+      await loose.click({ force: true }); // the circle floats
+      await page.waitForSelector("#search");
+      await page.getByRole("link", { name: "Open a recording", exact: true }).click();
+      await page.waitForFunction(() => document.querySelector("#title")?.textContent.includes("ii-V-I"));
+      checks.push(same("Where the button leads", "Recordings, in Jam", `${await p.text("h1")}, in ${await p.text('.menu [aria-current]')}`));
+
+      // An A3 of 220 Hz for 4 seconds. At half speed it is as high and lasts 8 seconds.
+      const picked = page.waitForEvent("filechooser");
+      await page.locator(".src .filebtn").first().click();
+      await (await picked).setFiles({ name: "A lick from a video.wav", mimeType: "audio/wav", buffer: tone(4) });
+      await page.waitForFunction(() => document.querySelector("#title").textContent.includes("A lick"));
+      const wide = await page.evaluate(() => document.querySelector("#wave").getBoundingClientRect().width / document.documentElement.clientWidth);
+      checks.push({ what: "The waveform has the width of the page", meant: "at least 80%", said: `${Math.round(wide * 100)}%`, ok: wide >= 0.8 });
+      if ((await page.getAttribute("#loop", "aria-pressed")) === "true") await page.click("#loop");
+      await page.locator('[data-rate="0.5"]').click();
+      const from = p.room.now;
+      await page.click("#play");
+      await sleep(9500);
+      const x = p.room.heard(from);
+      const loud = [];
+      for (let i = 0; i + 441 < x.length; i += 441) if (x.subarray(i, i + 441).some((v) => Math.abs(v) > 0.02)) loud.push(i);
+      const lasts = (loud.at(-1) - loud[0]) / RATE;
+      checks.push({ what: "Half speed lasts", meant: "8 s", said: `${lasts.toFixed(2)} s`, ok: Math.abs(lasts - 8) < 0.3 });
+      const mid = x.subarray(loud[0] + 2 * RATE, loud[0] + 4 * RATE);
+      let up = 0;
+      for (let i = 1; i < mid.length; i++) if (mid[i - 1] < 0 && mid[i] >= 0) up++;
+      checks.push({ what: "Half speed, the pitch", meant: "220 Hz", said: `${up / 2} Hz`, ok: Math.abs(up / 2 - 220) < 2 });
+
+      await page.locator("#wave").scrollIntoViewIfNeeded();
+      const w = await page.locator("#wave").boundingBox();
+      await page.mouse.move(w.x + w.width * 0.25, w.y + w.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(w.x + w.width * 0.5, w.y + w.height / 2, { steps: 6 });
+      await page.mouse.up();
+      await page.click("#saveLoop");
+      await sleep(800);
+      await page.locator(".tr .back a").click();
+      await page.waitForSelector("#search");
+      checks.push(same("The way back", "the songs", (await page.locator("#finder").isVisible()) ? "the songs" : "something else"));
+
+      // The next day.
+      await page.goto("about:blank");
+      await page.goto(`${site.url}/transcribe.html`);
+      const again = page.locator("#recent .sess button").first();
+      await again.waitFor();
+      checks.push(same("The old address has it in the list", true, /^A lick from a video\.wav.*1 loop$/.test(await again.innerText())));
+      await again.click();
+      await page.waitForFunction(() => document.querySelector("#title").textContent.includes("A lick"));
+      const [a, b] = (await page.locator("#loops .go-loop").innerText()).match(/\d:\d\d\.\d\d/g).map((t) => Number(t.slice(2)));
+      checks.push({ what: "Its saved loop", meant: "1 to 2 s", said: `${a} to ${b} s`, ok: Math.abs(a - 1) < 0.05 && Math.abs(b - 2) < 0.05 });
       return checks;
     },
   },

@@ -1,16 +1,16 @@
 // Wires the Songs page: the search, the lists, adding songs from iReal Pro, and the way to one song.
-import { allSongs, search, songFor, addSongs, cleanStore, withForm } from "./library.js?v=20270101o";
-import { keyAt } from "./symbols.js?v=20270101o";
-import { parseIReal } from "./ireal.js?v=20270101o";
-import { loadMine } from "../metronome/mine.js?v=20270101o";
-import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101o";
-import { createSongView } from "./songview.js?v=20270101o";
-import { toFile, fromFile } from "./backup.js?v=20270101o";
-import { desk } from "../metronome/metronome.js?v=20270101o";
-import { defaultState, decodeShare, encodeShare } from "../metronome/share.js?v=20270101o";
-import { TUNES } from "../solos/data.js?v=20270101o";
-import { find, linked, asked, instruments, INSTRUMENTS } from "../solos/core.js?v=20270101o";
-import * as recordings from "../transcribe/store.js?v=20270101o";
+import { allSongs, search, songFor, addSongs, cleanStore, withForm } from "./library.js?v=20270101p";
+import { keyAt } from "./symbols.js?v=20270101p";
+import { parseIReal } from "./ireal.js?v=20270101p";
+import { loadMine } from "../metronome/mine.js?v=20270101p";
+import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101p";
+import { createSongView } from "./songview.js?v=20270101p";
+import { toFile, fromFile } from "./backup.js?v=20270101p";
+import { desk } from "../metronome/metronome.js?v=20270101p";
+import { defaultState, decodeShare, encodeShare } from "../metronome/share.js?v=20270101p";
+import { TUNES } from "../solos/data.js?v=20270101p";
+import { find, linked, asked, instruments, INSTRUMENTS } from "../solos/core.js?v=20270101p";
+import * as recordings from "../transcribe/store.js?v=20270101p";
 
 const KEY = "adelSongs";
 const TAG = new URL(import.meta.url).searchParams.get("v") || "dev";
