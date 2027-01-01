@@ -36,6 +36,7 @@ Keep new logic in pure modules and test it there. Keep browser modules thin. A c
 - **Cache tag.** Every import and asset link carries the same `?v=<tag>` (for example `?v=20261119c`). When you change any file under `assets/js`, `assets/css` or `metronome.html`, bump the tag everywhere at once. `test/cachetag.test.mjs` fails on mixed tags. A stale tag makes the browser load two copies of a module.
 - **Offline manifest.** After you add, remove or change a metronome module, icon or sound, run `node tools/offline-manifest.mjs`. The tests fail if `offline-manifest.json` is out of date.
 - **When the beat is heard.** The compressor and limiter in `audio.js` hold all sound back by `audio.chainDelay` (12 ms in Chromium). Code that asks where the beat is in the sound or in the microphone must add it; `lag()` in `listen.js` does.
+- **One red button.** On the metronome only Start is filled red. Text that explains a control sits behind a `?` (`.ask` and `.q` in `metronome.css`); text that a person needs in order to act stays visible. The scene `look` checks both.
 - **Sound levels** (no test checks this). Per-sound loudness trims live in `instruments.js`. After a change to a sound, re-measure with `tools/measure-levels.html`.
 
 ## Writing style

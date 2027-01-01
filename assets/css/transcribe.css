@@ -3,7 +3,7 @@
 .tr { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .tr .chip { padding: 20px; min-width: 0; }
 .tr h1 { margin: 12px 0 4px; font-size: 28px; line-height: 1.25; }
-.tr h2 { margin: 0 0 14px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
+.tr h2 { margin: 0 0 14px; font-size: 16px; }
 .tr .back { margin: 0; font-size: 13px; }
 @media (hover: hover) { .tr .back a:hover { color: var(--accent); } }
 .tr .meta, .tr .hint { margin: 0; font-size: 12px; color: #5a5a55; line-height: 1.6; }
@@ -38,7 +38,9 @@
 .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .filebtn:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
 #ytUrl { flex: 1 1 220px; }
-#status { margin: 10px 0 0; font-size: 13px; min-height: 1.6em; }
+/* One quiet line for what the page is doing. Its room is there before the words, so nothing jumps. */
+.tr .src { padding-bottom: 8px; }
+#status { margin: 4px 0 0; font-size: 13px; min-height: 1.6em; }
 #status.err { color: #b3200c; }
 #recent { margin-top: 6px; }
 #recent:empty { display: none; }
@@ -55,6 +57,9 @@
 .solo-row:hover, .solo-row:focus-visible { background: var(--accent); }
 #colGet { margin-top: 12px; }
 #colGet ul { padding-left: 20px; line-height: 1.6; }
+#colGet a { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { #colGet a:hover { color: var(--accent); } }
+#collection { scroll-margin-top: 16px; }
 body.drop .src { outline: 3px dashed var(--accent); outline-offset: 4px; }
 
 /* Stage */
@@ -109,7 +114,7 @@ body.yt .files-note { display: block; }
 
 kbd { font: inherit; font-size: 12px; border: 1.5px solid var(--ink); padding: 0 5px; }
 .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 20px; font-size: 12px; margin-top: 12px; }
-summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 
 /* Dock: play, loop and speed stay in reach */
 .dock { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
@@ -135,10 +140,10 @@ summary { cursor: pointer; font-size: 13px; letter-spacing: 0.1em; text-transfor
   .tr .chip { padding: 24px 20px; border-top: 1.5px solid var(--ink); }
   .tr header.chip { padding-top: 4px; border-top: 0; }
   .tr h1 { margin-top: 8px; }
-  .tr h2 { font-size: 15px; font-weight: 700; }
   .tr .meta, .tr .hint { font-size: 13px; }
   .src .btn.go { width: 100%; }
-  .src #ytUrl, #ytLoad { flex: 1 1 100%; }
+  .src #ytUrl { flex: 1 1 0; }
+  #status:empty { min-height: 0; margin: 0; }
   #wave { height: 150px; }
   #piano { height: 172px; }
   /* The dock is a bar along the bottom, like the one of the metronome. */

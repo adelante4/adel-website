@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { TUNES } from "../assets/js/solos/data.js";
 import { TOP_100 } from "../assets/js/metronome/top100.js";
 import { MY_STANDARDS } from "../assets/js/metronome/standards.js";
-import { find, linked, chartOf, instruments, describe, links, INSTRUMENTS } from "../assets/js/solos/core.js";
+import { find, linked, address, asked, chartOf, instruments, describe, links, INSTRUMENTS } from "../assets/js/solos/core.js";
 
 const all = TUNES.flatMap((t) => t.solos.map((s) => ({ ...s, on: t.name })));
 
@@ -75,4 +75,11 @@ test("the search", () => {
   assert.deepEqual(find(TUNES, { text: "zzz", all: true }), []);
   assert.deepEqual(find(TUNES, { text: "manha" }).map((t) => t.id), ["my-manha"]);
   assert.equal(instruments(TUNES)[0], "ts");
+});
+
+test("the filters survive the way into an address and back", () => {
+  const q = { text: "a train & more", instrument: "g", all: true, mine: true };
+  assert.deepEqual(asked(address(q)), q);
+  assert.equal(address({ text: " ", instrument: "" }), "");
+  assert.deepEqual(asked("?instrument=toString&q=parker"), { text: "parker", instrument: "", all: false, mine: false });
 });

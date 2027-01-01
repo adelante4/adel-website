@@ -42,8 +42,6 @@
 .panel { flex: 0 1 300px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
 .panel h1 { margin: 0; font-size: 22px; }
 .panel p { margin: 0; }
-/* The way to the solos, for people who do not try the rings. */
-.panel .to-solos { font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .controls[hidden] { display: none; }
 
@@ -60,7 +58,7 @@
 @media (max-width: 640px), (max-height: 480px) {
   .stage .trk text { font-size: 32px; }
   .stage .center { font-size: 26px; }
-  .without-list, .panel .to-solos { display: none; }
+  .without-list { display: none; }
   .with-list { display: inline; }
   .list { display: block; margin: 0; padding: 0; list-style: none; border-bottom: 1.5px solid var(--ink); }
   .list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 64px; padding: 12px 0; border-top: 1.5px solid var(--ink); }

@@ -1,19 +1,19 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20261226b";
-import { buildPeaks, columns } from "./peaks.js?v=20261226b";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20261226b";
-import { createEngine } from "./engine.js?v=20261226b";
-import { createYouTube } from "./youtube.js?v=20261226b";
-import { createTimeline } from "./timeline.js?v=20261226b";
-import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20261226b";
-import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20261226b";
-import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20261226b";
-import { createNotesPlayer } from "./notesplayer.js?v=20261226b";
-import { createSoloView } from "./soloview.js?v=20261226b";
-import * as B from "./band.js?v=20261226b";
-import { isZip, chartFrom } from "./collection.js?v=20261226b";
-import { createCollections } from "./collectionview.js?v=20261226b";
-import * as store from "./store.js?v=20261226b";
+import * as C from "./core.js?v=20270101a";
+import { buildPeaks, columns } from "./peaks.js?v=20270101a";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101a";
+import { createEngine } from "./engine.js?v=20270101a";
+import { createYouTube } from "./youtube.js?v=20270101a";
+import { createTimeline } from "./timeline.js?v=20270101a";
+import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101a";
+import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101a";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101a";
+import { createNotesPlayer } from "./notesplayer.js?v=20270101a";
+import { createSoloView } from "./soloview.js?v=20270101a";
+import * as B from "./band.js?v=20270101a";
+import { isZip, chartFrom } from "./collection.js?v=20270101a";
+import { createCollections } from "./collectionview.js?v=20270101a";
+import * as store from "./store.js?v=20270101a";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -190,7 +190,7 @@ async function findNotes() {
   renderDraft();
   try {
     say("Loading the note finder (2 MB) ...");
-    finder ??= import("./notemodel.js?v=20261226b");
+    finder ??= import("./notemodel.js?v=20270101a");
     const model = await finder;
     await model.ready();
     const answer = same() && (await model.listen(heard(of.map((c) => c.subarray(Math.floor(a * rate), Math.ceil(b * rate))), rate, S.mode), (part) => { say(`Listening ... ${Math.round(part * 100)}%`); return same(); }));
@@ -222,7 +222,7 @@ async function addDraftNote() {
   const t = now(), rate = engine.rate, from = Math.max(0, t - 0.4), id = meta.id, of = channels;
   let midi = [...S.draft].reverse().find((n) => n.t <= t)?.midi ?? 60;
   try {
-    finder ??= import("./notemodel.js?v=20261226b");
+    finder ??= import("./notemodel.js?v=20270101a");
     const answer = await (await finder).listen(heard(of.map((c) => c.subarray(Math.floor(from * rate), Math.ceil((from + 1.6) * rate))), rate, S.mode));
     const key = keyAt(answer, t - from, S.playedOn);
     if (key.sure >= 0.3) midi = key.midi;
@@ -269,7 +269,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20261226b").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20270101a").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -455,7 +455,7 @@ async function openFile(file, id, grid) {
   pause(); status(`Reading ${file.name} ...`);
   // Guitar Pro 7 and packed MusicXML are zip files too, so the tab is asked first.
   const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer()), tab = tabKind(head, file.name);
-  if (!tab && isZip(head)) { status(); return collections.add(file); }
+  if (!tab && isZip(head)) { status(); $("collection").scrollIntoView({ block: "start" }); return collections.add(file); }
   const bytes = await file.arrayBuffer(), sid = id || store.fileId(file), saved = await store.get(sid);
   const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile), grid: grid ?? saved?.grid ?? null };
   if (tab || isMidi(new Uint8Array(bytes))) {
@@ -476,7 +476,7 @@ async function openFile(file, id, grid) {
 let reader = null;
 async function tabFile(bytes) {
   status("Loading the tab reader ...");
-  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20261226b"); await reader; }
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101a"); await reader; }
   catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
   return readTab(await reader, bytes);
 }
