@@ -66,4 +66,10 @@ export const trimOf = (list, id) => list.find((x) => x.id === id)?.trim ?? 1;
 /** How much louder or quieter each voice of a recorded kit plays, so a kit is balanced like the synth kit. */
 export const DRUM_LEVEL = {"rusty": {"kick": 1.284, "snare": 0.76, "ghost": 0.717, "rim": 0.813, "hat": 1.062, "ohat": 1.389, "foot": 0.77, "ride": 1.672, "brush": 1.083, "tom1": 0.923, "tom2": 0.781, "tom3": 0.743, "crash": 1.596}, "gogodze": {"kick": 2.834, "snare": 1.57, "ghost": 0.617, "rim": 0.795, "hat": 0.738, "ohat": 1.016, "foot": 0.612}, "gogoroom": {"kick": 1.499, "snare": 0.714, "ghost": 0.831, "rim": 1.035, "hat": 1.548, "ohat": 0.957, "foot": 0.732}, "gogoretro": {"kick": 1.115, "snare": 0.695, "ghost": 0.987, "rim": 1.258, "hat": 0.718, "ohat": 1.366, "foot": 1.06}, "swirly": {"kick": 0.893, "snare": 0.899, "ghost": 0.762, "rim": 0.937, "hat": 0.467, "ohat": 0.967, "foot": 0.61, "ride": 1.601, "brush": 1.08, "tom1": 1.654, "tom2": 1.433, "tom3": 1.376, "crash": 1.123}, "hands": {"kick": 1.568, "snare": 0.944, "ghost": 0.767, "rim": 1.707, "hat": 0.862, "ohat": 1.153, "foot": 0.376, "ride": 1.379}, "bebop": {"kick": 0.923, "snare": 0.559, "ghost": 0.802, "rim": 0.94, "hat": 1.198, "ohat": 1.226, "foot": 0.526, "ride": 4.007, "tom1": 1.072, "tom2": 0.99, "tom3": 0.9, "crash": 0.869}, "tr808": {"kick": 0.429, "snare": 0.761, "ghost": 1.209, "rim": 0.842, "hat": 1.294, "ohat": 1.474, "foot": 1.855, "ride": 0.849}, "tr909": {"kick": 0.806, "snare": 0.277, "ghost": 1.281, "rim": 0.941, "hat": 1.043, "ohat": 1.443, "foot": 1.793, "ride": 1.375}};
 export const drumLevel = (kit, voice) => DRUM_LEVEL[kit]?.[voice] ?? 1;
+/**
+ * How a small jazz band sits together: a full bass, the piano under it, and light cymbals. It goes by the kit, which stays
+ * when the drums are off, so the bass and the piano keep their level then. It works under the levels on the page.
+ */
+const BALANCE = { bebop: { chords: 0.714, bass: 1.429, groove: 0.386 } };
+export const balanceOf = (kit, part) => BALANCE[kit]?.[part] ?? 1;
 export const drumTrim = (kit, style) => DRUM_TRIM[kit]?.[style] ?? 1;

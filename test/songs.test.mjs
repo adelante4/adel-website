@@ -8,7 +8,7 @@ import { transposeChord } from "../assets/js/metronome/chords.js";
 import { editChart, isWritten } from "../assets/js/songs/changes.js";
 import { byBar, verdict } from "../assets/js/songs/check.js";
 import { toFile, fromFile } from "../assets/js/songs/backup.js";
-import { defaultState, encodeShare } from "../assets/js/metronome/share.js";
+import { defaultState, encodeShare, decodeShare } from "../assets/js/metronome/share.js";
 import { comingNotes, neckNotes } from "../assets/js/songs/neck.js";
 import { scalesFor } from "../assets/js/metronome/scales.js";
 import { symbol, keyAt, signs, widthOf } from "../assets/js/songs/symbols.js";
@@ -304,4 +304,13 @@ test("follow: a part of the song as a stretch of the solo", () => {
   const short = run(12, 10);
   assert.deepEqual(stretchOf(soloOn(short), short, [8, 15]), { a: 0, b: 8 }); // it begins in the middle of this part
   assert.equal(stretchOf(soloOn(run(0, 8)), run(0, 8), [16, 23]), null);
+});
+
+test("A setup kept with the upright piano gets the grand once, and a later choice of the upright stays", () => {
+  const kept = (kit, sound) => { const s = defaultState(); s.groove.kit = kit; s.groove.style = kit === "bebop" ? "jazz" : "boombap"; s.harmony.sound = sound; return { setup: encodeShare(s) }; };
+  const sound = (store, id) => decodeShare(store.songs[id].setup).harmony.sound;
+  const first = cleanStore({ songs: { a: kept("bebop", "upright"), b: kept("gogodze", "upright"), c: kept("bebop", "rhodes") } });
+  assert.deepEqual(["a", "b", "c"].map((id) => sound(first, id)), ["grand", "upright", "rhodes"]);
+  first.songs.a = kept("bebop", "upright");
+  assert.equal(sound(cleanStore(JSON.parse(JSON.stringify(first))), "a"), "upright");
 });

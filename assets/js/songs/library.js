@@ -1,13 +1,13 @@
 // The songs of the Songs page: one list from every source, the search, and the songs that a person adds. Pure code.
-import { TOP_100 } from "../metronome/top100.js?v=20270101p";
-import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101p";
-import { analyze } from "../metronome/analysis.js?v=20270101p";
-import { defaultState, normalizeHarmony, decodeShare } from "../metronome/share.js?v=20270101p";
-import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101p";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101p";
-import { SCALE_IDS } from "../metronome/scales.js?v=20270101p";
-import { clampBpm } from "../metronome/tempo.js?v=20270101p";
-import { transposeChord, parseChord, PRESETS } from "../metronome/chords.js?v=20270101p";
+import { TOP_100 } from "../metronome/top100.js?v=20270102a";
+import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270102a";
+import { analyze } from "../metronome/analysis.js?v=20270102a";
+import { defaultState, normalizeHarmony, decodeShare, encodeShare } from "../metronome/share.js?v=20270102a";
+import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270102a";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270102a";
+import { SCALE_IDS } from "../metronome/scales.js?v=20270102a";
+import { clampBpm } from "../metronome/tempo.js?v=20270102a";
+import { transposeChord, parseChord, PRESETS } from "../metronome/chords.js?v=20270102a";
 
 /** Letters and digits only, so "round midnight" finds "'Round Midnight". Letters of any script stay. */
 export const plain = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N} ]/gu, "").replace(/ +/g, " ").trim();
@@ -132,17 +132,27 @@ function cleanChoice(raw) {
   return out;
 }
 
+/** The jazz bands had the upright piano before store version 2. A setup kept since then gets the grand piano that they have now. */
+function withGrand(choice) {
+  const s = choice.setup && decodeShare(choice.setup);
+  if (!s || s.harmony.sound !== "upright" || s.groove.kit !== "bebop") return choice;
+  s.harmony.sound = "grand";
+  return { ...choice, setup: encodeShare(s) };
+}
+
 /** What the page remembers: the songs added, the ones opened last, the key and the choices of each song, and the mix of the band. */
 export function cleanStore(raw) {
   const r = object(raw);
   const on = object(r.on);
   const mix = object(r.mix);
+  const now = r.version === 2 ? (c) => c : withGrand;
   const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 12) : []);
   return {
+    version: 2,
     added: cleanAdded(r.added),
     recent: ids(r.recent),
     shift: Object.fromEntries(Object.entries(object(r.shift)).filter(([, n]) => Number.isInteger(n) && n > 0 && n < 12)),
-    songs: Object.fromEntries(Object.entries(object(r.songs)).map(([id, c]) => [id, cleanChoice(c)]).filter(([, c]) => Object.keys(c).length)),
+    songs: Object.fromEntries(Object.entries(object(r.songs)).map(([id, c]) => [id, now(cleanChoice(c))]).filter(([, c]) => Object.keys(c).length)),
     on: { chords: on.chords !== false, bass: on.bass !== false, drums: on.drums !== false },
     mix: { chords: level(mix.chords, 0.7), bass: level(mix.bass, 0.7), groove: level(mix.groove, 0.7) },
     view: VIEWS.includes(r.view) ? r.view : "arpeggio",

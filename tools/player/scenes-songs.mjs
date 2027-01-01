@@ -1,7 +1,7 @@
 // What a person does on the Songs page: finds a song, reads its chart, moves the key, adds songs from iReal Pro, and calls the band.
 import { sleep } from "./player.mjs";
 import { RATE } from "./guitar.mjs";
-import { bassNote, strikes, ringing, noteOf } from "./ear.mjs";
+import { level, bassNote, strikes, ringing, noteOf } from "./ear.mjs";
 import { findTicks } from "./person.mjs";
 import { zipFile } from "../../test/helpers/zip.mjs";
 import { trioSolo, trioFiles } from "../../test/helpers/trio.mjs";
@@ -290,6 +290,47 @@ export const songScenes = {
         checks.push(same(`The neck and its panel keep their place and size (${where})`, 1, new Set(seen.map((s) => s.size)).size));
         checks.push(none(`The string names and fret numbers do not fade (${where})`, seen.filter((s) => s.fades).map((s) => `${s.fades} on ${s.now}`)));
       }
+      return checks;
+    },
+  },
+  songbalance: {
+    says: "How the swing band sits together: a full bass, a piano under it, light drums. And songs kept from before get its piano.",
+    options: { guitar: "made", path: "/songs.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const open = (hash) => openSong(page, `${site.url}/songs.html${hash}`);
+      const piano = () => page.textContent("#cv-keys");
+      const dB = (v) => 20 * Math.log10(v + 1e-9);
+      await open("#top-autumn-leaves/band");
+      checks.push(same("The piano of a song that is opened for the first time", "Grand piano", await piano()));
+      await bpm(page, 160);
+      const loud = {};
+      for (const [part, off] of [["bass", ["chords", "drums"]], ["piano", ["bass", "drums"]], ["drums", ["chords", "bass"]], ["band", []]]) {
+        await quiet(page, off);
+        await sleep(1200);
+        const { x, at } = await hearSong(p, { bpm: 160, bars: 4 });
+        loud[part] = { level: dB(level(x, at(0), at(16) - at(0))), top: x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) };
+      }
+      const say = (a, b) => `${(loud[a].level - loud[b].level).toFixed(1)} dB`;
+      checks.push({ what: "Bass over piano", meant: "the bass leads, 1 to 9 dB", said: say("bass", "piano"), ok: loud.bass.level - loud.piano.level > 1 && loud.bass.level - loud.piano.level < 9 });
+      checks.push({ what: "Piano over drums", meant: "the drums are light, 4 to 16 dB under", said: say("piano", "drums"), ok: loud.piano.level - loud.drums.level > 4 && loud.piano.level - loud.drums.level < 16 });
+      const slider = (k, v) => page.locator(`#mix-${k}`).evaluate((e, value) => { e.value = value; e.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+      for (const k of ["chords", "bass", "groove"]) await slider(k, "1");
+      const full = await hearSong(p, { bpm: 160, bars: 4 });
+      const top = full.x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      checks.push({ what: "The band as it opens, and with every level at 100%", meant: "no clipping", said: `peaks ${loud.band.top.toFixed(2)} and ${top.toFixed(2)}`, ok: loud.band.top < 0.995 && top < 0.995 });
+
+      // A song kept by the page as it was before: the upright, and no version in the store.
+      await p.pick("keys", "keys-sound", "Upright");
+      await sleep(600);
+      const older = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("adelSongs")); delete s.version; localStorage.setItem("adelSongs", JSON.stringify(s)); return Object.values(s.songs).some((c) => c.setup); });
+      await open("#top-autumn-leaves/band");
+      checks.push(same("A song kept with the upright by the older page", "kept, Grand piano", `${older ? "kept" : "not kept"}, ${await piano()}`));
+      await p.pick("keys", "keys-sound", "Upright");
+      await sleep(600);
+      await open("#top-autumn-leaves/band");
+      checks.push(same("The upright, chosen now, after a reload", "Upright", await piano()));
       return checks;
     },
   },

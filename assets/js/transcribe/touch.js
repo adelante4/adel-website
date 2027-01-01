@@ -1,5 +1,5 @@
 // How a guitarist plays a row of notes: how long each one is held, how it ends, which ones are slurred and how loud each one is. Pure code.
-import { clamp, OPEN } from "./hands.js?v=20270101p";
+import { clamp, OPEN } from "./hands.js?v=20270102a";
 
 const JOINED = 0.09; // seconds: a smaller hole between two notes is a breath of the file, not a rest
 const TOGETHER = 0.02; // seconds: notes closer than this are one chord

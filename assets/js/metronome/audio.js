@@ -26,9 +26,9 @@ const SOUNDS = {
 };
 
 // Recorded hits (Versilian Community Sample Library, CC0). Each voice has three files.
-import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20270101p";
-import { createSampler } from "./sampler.js?v=20270101p";
-import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20270101p";
+import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20270102a";
+import { createSampler } from "./sampler.js?v=20270102a";
+import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20270102a";
 
 const SYNTH_KEYS = new Set(["rhodes", "organ", "pad", "juno", "drone", "glass", "supersaw"]);
 // Bass bus voicing; the makeup keeps the level where the per-sound trims were measured.
@@ -348,8 +348,8 @@ export function createAudio(options = {}) {
       if (kit && kit !== "synth") jobs.push(sampler.loadKit(kit));
       return Promise.all(jobs);
     },
-    chord(run, when, notes, seconds, gain, id = "rhodes") {
-      const out = via(run, "chords", trimOf(KEYS, id));
+    chord(run, when, notes, seconds, gain, id = "rhodes", level = 1) {
+      const out = via(run, "chords", trimOf(KEYS, id) * level);
       if (id === "organ") return organ(ctx, out, when, notes, seconds, gain);
       if (id === "pad") return pad(ctx, out, when, notes, seconds, gain);
       if (id === "juno") return juno(ctx, out, when, notes, seconds, gain);
@@ -371,15 +371,15 @@ export function createAudio(options = {}) {
      * a muted ("dead") note is a short thud on any sound; soft notes are darker than hard ones; and `art` bends
      * the pitch ("slide" up into the note, "fall" away at the end) on the recorded basses.
      */
-    bass(run, when, midi, seconds, gain, id = "round", art) {
-      const trim = trimOf(BASSES, id);
+    bass(run, when, midi, seconds, gain, id = "round", art, level = 1) {
+      const trim = trimOf(BASSES, id) * level;
       const voice = ctx.createGain();
       const tone = ctx.createBiquadFilter();
       tone.type = "lowpass";
       tone.frequency.value = Math.min(9000, 500 + 8000 * Math.pow(Math.min(1, gain), 1.6));
       tone.Q.value = 0.5;
       voice.connect(tone);
-      tone.connect(via(run, "bass", art === "dead" ? trimOf(BASSES, "round") : trim));
+      tone.connect(via(run, "bass", art === "dead" ? trimOf(BASSES, "round") * level : trim));
       const prev = run.lastBass;
       if (prev && prev.until > when) {
         prev.voice.gain.setValueAtTime(1, Math.max(prev.when, when - 0.004));
@@ -392,8 +392,8 @@ export function createAudio(options = {}) {
       if (sampler.note(id, voice, when, midi, seconds, gain * (id === "doublebass" ? 1.7 : 1.1), 1, opts)) return;
       bassSynth(ctx, voice, when, midi, seconds, gain, "round");
     },
-    drum(run, when, voice, gain, style, kit = "synth") {
-      const out = via(run, "groove", drumTrim(kit, style));
+    drum(run, when, voice, gain, style, kit = "synth", level = 1) {
+      const out = via(run, "groove", drumTrim(kit, style) * level);
       if (kit !== "synth" && sampler.drum(kit, out, when, voice, gain, drumLevel(kit, voice))) return;
       drum(ctx, out, noise, when, voice, gain, kit === "synth" ? style : "");
     },
@@ -401,9 +401,9 @@ export function createAudio(options = {}) {
     play(run, events) {
       for (const e of events) {
         if (e.part === "click") this.click(run, e.time, e.kind, e.gain, e.sound, e.bus === "count" ? run.countOut : run.out);
-        else if (e.part === "chords") this.chord(run, e.time, e.notes, e.seconds, e.gain, e.sound);
-        else if (e.part === "bass") this.bass(run, e.time, e.midi, e.seconds, e.gain, e.sound, e.art);
-        else if (e.part === "groove") this.drum(run, e.time, e.voice, e.gain, e.style, e.kit);
+        else if (e.part === "chords") this.chord(run, e.time, e.notes, e.seconds, e.gain, e.sound, e.level);
+        else if (e.part === "bass") this.bass(run, e.time, e.midi, e.seconds, e.gain, e.sound, e.art, e.level);
+        else if (e.part === "groove") this.drum(run, e.time, e.voice, e.gain, e.style, e.kit, e.level);
       }
     },
     /** Schedule one click at an audio-clock time. kind is "accent", "beat" or "sub". */
