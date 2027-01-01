@@ -1,9 +1,9 @@
 // The panel Solos of a song: the recordings a person has and the written solos on it, and the transcribe page inside the panel. Browser only.
 // The page inside has no Play of its own here. The buttons under the song play it, through `window.transcribe` of that page.
-import { el } from "./draw.js?v=20270101n";
-import { TUNES } from "../solos/data.js?v=20270101n";
-import { linked, describe, links } from "../solos/core.js?v=20270101n";
-import * as store from "../transcribe/store.js?v=20270101n";
+import { el } from "./draw.js?v=20270101o";
+import { TUNES } from "../solos/data.js?v=20270101o";
+import { linked, describe, links } from "../solos/core.js?v=20270101o";
+import * as store from "../transcribe/store.js?v=20270101o";
 
 const $ = (id) => document.getElementById(id);
 const count = (n) => `${n} written ${n === 1 ? "solo" : "solos"}`;

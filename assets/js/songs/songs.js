@@ -1,16 +1,16 @@
 // Wires the Songs page: the search, the lists, adding songs from iReal Pro, and the way to one song.
-import { allSongs, search, songFor, addSongs, cleanStore, withForm } from "./library.js?v=20270101n";
-import { keyAt } from "./symbols.js?v=20270101n";
-import { parseIReal } from "./ireal.js?v=20270101n";
-import { loadMine } from "../metronome/mine.js?v=20270101n";
-import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101n";
-import { createSongView } from "./songview.js?v=20270101n";
-import { toFile, fromFile } from "./backup.js?v=20270101n";
-import { desk } from "../metronome/metronome.js?v=20270101n";
-import { defaultState, decodeShare, encodeShare } from "../metronome/share.js?v=20270101n";
-import { TUNES } from "../solos/data.js?v=20270101n";
-import { find, linked, asked, instruments, INSTRUMENTS } from "../solos/core.js?v=20270101n";
-import * as recordings from "../transcribe/store.js?v=20270101n";
+import { allSongs, search, songFor, addSongs, cleanStore, withForm } from "./library.js?v=20270101o";
+import { keyAt } from "./symbols.js?v=20270101o";
+import { parseIReal } from "./ireal.js?v=20270101o";
+import { loadMine } from "../metronome/mine.js?v=20270101o";
+import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101o";
+import { createSongView } from "./songview.js?v=20270101o";
+import { toFile, fromFile } from "./backup.js?v=20270101o";
+import { desk } from "../metronome/metronome.js?v=20270101o";
+import { defaultState, decodeShare, encodeShare } from "../metronome/share.js?v=20270101o";
+import { TUNES } from "../solos/data.js?v=20270101o";
+import { find, linked, asked, instruments, INSTRUMENTS } from "../solos/core.js?v=20270101o";
+import * as recordings from "../transcribe/store.js?v=20270101o";
 
 const KEY = "adelSongs";
 const TAG = new URL(import.meta.url).searchParams.get("v") || "dev";
@@ -233,11 +233,7 @@ function route() {
   here = next;
   $("finder").hidden = Boolean(here);
   $("song").hidden = !here;
-  document.title = `${here ? here.name : "Songs"} | Adel Mostafavi`;
-  for (const a of document.querySelectorAll(".menu a")) {
-    if (a.getAttribute("href") === (here === CLICK ? "songs.html#metronome" : "songs.html")) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  }
+  document.title = `${here ? here.name : "Jam"} | Adel Mostafavi`;
   if (here) {
     if (!extra) {
       store.recent = [here.id, ...store.recent.filter((x) => x !== here.id)].slice(0, 12);

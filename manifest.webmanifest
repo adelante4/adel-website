@@ -1,7 +1,7 @@
 {
   "id": "/adel-website/metronome.html",
-  "name": "Songs | Adel Mostafavi",
-  "short_name": "Songs",
+  "name": "Jam | Adel Mostafavi",
+  "short_name": "Jam",
   "description": "Chord charts of jazz standards, a band to play with, and a practice metronome. Works offline.",
   "start_url": "songs.html",
   "scope": "./",

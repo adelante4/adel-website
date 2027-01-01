@@ -597,7 +597,15 @@ export const songScenes = {
 
       // The click alone.
       await page.goto("about:blank");
-      await page.goto(`${url}#metronome`);
+      await page.goto(url);
+      checks.push(same("The menu", "Jam Transcribe Notes About", (await page.locator(".menu a").allInnerTexts()).join(" ")));
+      const way = page.getByRole("link", { name: "Metronome", exact: true });
+      const phone = { width: 390, height: 664 }, was = page.viewportSize();
+      await page.setViewportSize(phone);
+      const spot = await way.boundingBox();
+      checks.push(same("The way to the metronome is on the first screen of a phone", true, spot.y > 0 && spot.y + spot.height < phone.height));
+      await page.setViewportSize(was);
+      await way.click();
       await page.fill("#bpm", "150");
       await page.press("#bpm", "Enter");
       await sleep(300);
@@ -608,7 +616,7 @@ export const songScenes = {
       const ticks = findTicks(p.room.heard(from), RATE, { gap: 0.1 });
       const gaps = ticks.slice(1).map((t, i) => (t - ticks[i]) / RATE);
       checks.push({ what: "The click at 150", meant: "a tick every 400 ms", said: `${ticks.length} ticks, ${Math.round(Math.min(...gaps) * 1000)} to ${Math.round(Math.max(...gaps) * 1000)} ms apart`, ok: ticks.length > 10 && gaps.every((g) => Math.abs(g - 0.4) < 0.003) });
-      checks.push(same("The menu says where this is", "Metronome", await page.innerText('.menu [aria-current="page"]')));
+      checks.push(same("The menu says where this is", "Jam", await page.innerText('.menu [aria-current="page"]')));
 
       // The solos: the file is asked for once, then it opens with its notes, and it is still there the next day.
       await sleep(500);
