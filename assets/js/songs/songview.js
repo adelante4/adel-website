@@ -1,22 +1,22 @@
 // One song on the Songs page: its chart stays, and everything else opens beside it. The engine is the metronome's (`desk`).
-import { keyAt, symbol, signs } from "./symbols.js?v=20270101j";
-import { bandSetup, withForm } from "./library.js?v=20270101j";
-import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101j";
-import { editChart, isWritten } from "./changes.js?v=20270101j";
-import { byBar, verdict } from "./check.js?v=20270101j";
-import { comingNotes, neckNotes } from "./neck.js?v=20270101j";
-import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270101j";
-import { createSolosPanel } from "./solosview.js?v=20270101j";
-import { desk } from "../metronome/metronome.js?v=20270101j";
-import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270101j";
-import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270101j";
-import { noteName, analyze } from "../metronome/analysis.js?v=20270101j";
-import { detectForm } from "../metronome/sections.js?v=20270101j";
-import { formPosition } from "../metronome/position.js?v=20270101j";
-import { formToText } from "../metronome/mine.js?v=20270101j";
-import { transposeChord } from "../metronome/chords.js?v=20270101j";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101j";
-import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270101j";
+import { keyAt, symbol, signs } from "./symbols.js?v=20270101m";
+import { bandSetup, withForm } from "./library.js?v=20270101m";
+import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101m";
+import { editChart, isWritten } from "./changes.js?v=20270101m";
+import { byBar, verdict } from "./check.js?v=20270101m";
+import { comingNotes, neckNotes } from "./neck.js?v=20270101m";
+import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270101m";
+import { createSolosPanel } from "./solosview.js?v=20270101m";
+import { desk } from "../metronome/metronome.js?v=20270101m";
+import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270101m";
+import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270101m";
+import { noteName, analyze } from "../metronome/analysis.js?v=20270101m";
+import { detectForm, locate } from "../metronome/sections.js?v=20270101m";
+import { formPosition } from "../metronome/position.js?v=20270101m";
+import { formToText } from "../metronome/mine.js?v=20270101m";
+import { transposeChord } from "../metronome/chords.js?v=20270101m";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101m";
+import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270101m";
 
 const $ = (id) => document.getElementById(id);
 export const PANELS = ["neck", "band", "practice", "check", "licks", "solos", "more"];
@@ -45,6 +45,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
   let whole = false; // the next start is from the first bar, all of it
   let taken = null; // the last solo that was checked: { bars, text }
   let drawn = "";
+  let form = null; // the sections of the chart: { name, sections }
 
   const playing = () => desk.playing;
   const plain = () => song?.kind === "metronome";
@@ -184,7 +185,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
   function showChart() {
     $("chart").hidden = plain() || (song.kind === "licks" && !lent());
     if ($("chart").hidden) return $("chart").replaceChildren();
-    const parts = new Map((detectForm(chart.form)?.sections ?? []).map((s) => [s.start, s]));
+    const parts = new Map((form?.sections ?? []).map((s) => [s.start, s]));
     const view = side === "neck" ? store().view : "";
     const heat = side === "check" && taken && !lent() ? taken.bars : new Map();
     let wide = 0; // the widest chord that shares its bar: the others that share one get its size, unless it is a long one
@@ -226,7 +227,27 @@ export function createSongView({ store, save, go, songOf, kept }) {
     $("chart").dataset.view = view;
     $("chart").style.setProperty("--wide", String(Math.min(2.2, wide)));
     $("chart").replaceChildren(...rows);
+    showStrip();
     mark();
+  }
+  /** The form over the chart, AABA: one button for each section, as wide as it is long. It goes there; the letter on the chart repeats it. */
+  function showStrip() {
+    const strip = $("form-strip");
+    strip.hidden = $("chart").hidden || !form || lent();
+    if (strip.hidden) return strip.replaceChildren();
+    return strip.replaceChildren(
+      el("span", "form-name", form.kind ?? form.name),
+      ...form.sections.map((s) => {
+        const b = el("button", "btn form-chip", s.label);
+        const end = s.start + s.bars;
+        b.type = "button";
+        b.style.flexGrow = s.bars;
+        b.dataset.bar = s.start;
+        b.setAttribute("aria-label", `Go to ${s.label}, bars ${s.start + 1} to ${end}`);
+        b.append(el("small", "", `${s.start + 1}–${end}`));
+        return b;
+      }),
+    );
   }
   const editing = () => side === "more" && $("more-edit").open && !lent();
   /** The place of a step in the bars of the band, which hold one or two chords. */
@@ -244,11 +265,13 @@ export function createSongView({ store, save, go, songOf, kept }) {
       const p = edit && placeOf(i);
       c.classList.toggle("edit", Boolean(p && p.bar === edit.bar && p.k === edit.k));
     }
+    const at = steps[sel] && locate(form, steps[sel].bar);
+    [...$("form-strip").querySelectorAll(".form-chip")].forEach((b, i) => b.setAttribute("aria-pressed", String(at?.index === i)));
     if (playing()) keepInSight();
   }
   /** Brings the marked bar, and while the band plays the bar after it, into the part of the screen that is free: above the buttons, and on a phone above the open panel. */
-  function keepInSight() {
-    const marked = $("chart").querySelector(".on, .edit")?.closest(".bar");
+  function keepInSight(at) {
+    const marked = $("chart").children[at] ?? $("chart").querySelector(".on, .edit")?.closest(".bar");
     if (!marked) return;
     const bar = marked.getBoundingClientRect();
     const end = playing() && marked.nextElementSibling ? marked.nextElementSibling.getBoundingClientRect().bottom : bar.bottom;
@@ -324,7 +347,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     document.body.classList.toggle("tells", Boolean(r.gap || r.ladder));
   }
   function showParts() {
-    const list = chart ? detectForm(chart.form)?.sections ?? [] : [];
+    const list = form?.sections ?? [];
     $("part").parentNode.hidden = !list.length || lent();
     $("part").replaceChildren(new Option("Whole song", ""), ...list.map((s) => new Option(`${s.label}, bars ${s.start + 1}–${s.start + s.bars}`, `${s.start},${s.start + s.bars - 1}`)));
     $("part").value = part ? part.join() : "";
@@ -377,6 +400,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     key = keyAt(chart.key, shift());
     steps = plain() ? [] : stepsOf({ ...chart, beats }, shift());
     shapes = plain() ? [] : voiceForm(steps.map((s) => s.chord));
+    form = plain() ? null : detectForm(chart.form);
     sel = Math.max(0, Math.min(sel, steps.length - 1));
     document.body.dataset.view = song.kind ?? "song";
     document.body.classList.toggle("lent", other);
@@ -391,8 +415,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     $("plain").hidden = !plain();
     place();
     $("chart-back").hidden = !mine().chart;
-    const form = detectForm(chart.form ?? []);
-    const under = plain() ? [] : [form?.kind ?? (form ? `Form ${form.name}` : ""), beats !== 4 || desk.state.pattern.den !== 4 ? `${beats}/${desk.state.pattern.den}` : "", song.cut && !other ? "The first 64 bars. The chart is longer." : "", mine().chart && !other ? "With your changes" : ""];
+    const under = plain() ? [] : [beats !== 4 || desk.state.pattern.den !== 4 ? `${beats}/${desk.state.pattern.den}` : "", song.cut && !other ? "The first 64 bars. The chart is longer." : "", mine().chart && !other ? "With your changes" : ""];
     $("under").replaceChildren(...(song.kind === "licks" ? [] : under.filter(Boolean).map((t) => el("span", "", t))));
     showDock();
     showParts();
@@ -514,6 +537,23 @@ export function createSongView({ store, save, go, songOf, kept }) {
     showNeck();
     if (side === "neck") keepInSight();
   });
+  $("form-strip").addEventListener("click", (e) => {
+    const b = e.target.closest(".form-chip");
+    if (!b) return;
+    const bar = Number(b.dataset.bar);
+    const out = part && (bar < part[0] || bar > part[1]);
+    if (out) {
+      part = null; // it goes there, so the part that was repeated is over
+      showParts();
+    }
+    if (playing()) jumpTo(stepAt(steps, bar));
+    else sel = stepAt(steps, bar);
+    if (out) showChart();
+    mark();
+    showNeck();
+    showDock();
+    keepInSight(bar);
+  });
   $("more-edit").addEventListener("toggle", () => {
     mark();
     if (editing()) keepInSight();
@@ -583,8 +623,11 @@ export function createSongView({ store, save, go, songOf, kept }) {
     const root = document.documentElement.style;
     const calls = ["call", "form-tap"].reduce((n, id) => n + $(id).offsetHeight, 0);
     root.setProperty("--dock", `${$("dock").offsetHeight + calls}px`);
-    root.setProperty("--side", `${$("side").offsetHeight}px`);
+    const side = `${$("side").offsetHeight}px`;
+    const grown = root.getPropertyValue("--side") !== side;
+    root.setProperty("--side", side);
     fitSide();
+    if (grown && $("side").offsetHeight && steps.length) keepInSight(); // now the page is long enough to scroll that far
   });
   /** The panel beside the chart ends above the buttons, wherever the page is scrolled to. It grows as the title scrolls away, but not past the chart: that would make the page longer under the hand that scrolls. */
   function fitSide() {

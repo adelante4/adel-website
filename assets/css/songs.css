@@ -60,6 +60,12 @@ button.ch { cursor: pointer; }
 .ch.on, button.ch.on:hover { background: var(--ink); color: var(--bg); }
 .ch.on:focus-visible { outline-color: var(--bg); }
 .fnum { display: table; white-space: normal; margin: 2px auto 0; font-size: 12px; font-weight: 400; line-height: 14px; letter-spacing: 0; }
+/* The form over the chart: a button for each section, as wide as the section is long. */
+.form-strip { display: flex; align-items: stretch; margin: 0 0 10px; }
+.form-name { flex: none; align-self: center; margin-right: 12px; font-size: 13px; font-weight: 700; }
+.songs .form-chip { flex: 1 1 0; min-width: max-content; min-height: 44px; padding: 4px 6px; gap: 6px; font-weight: 700; white-space: nowrap; }
+.form-chip + .form-chip { margin-left: -1.5px; }
+.form-chip small { font-size: 11px; font-weight: 400; }
 .under { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 12px 0 0; font-size: 13px; }
 .under a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
 .under span { display: inline-flex; align-items: center; min-height: 44px; color: #5a5a55; }
@@ -218,7 +224,7 @@ body:has(#pane-solos:not([hidden]) #solo-work:not([hidden])) .dock .go:not([aria
 #band-status:empty { display: none; }
 #notice { min-height: 0; }
 .call { bottom: 0; }
-.form-game #chart, .form-game .under, .form-game .side, .form-game #opens { display: none !important; }
+.form-game #chart, .form-game #form-strip, .form-game .under, .form-game .side, .form-game #opens, .form-game #status { display: none !important; }
 .form-game .songs-page { padding-bottom: 300px; }
 #opens .btn { position: relative; }
 #opens sup { font-size: 10px; line-height: 0; margin-left: 2px; }
@@ -228,15 +234,20 @@ body:has(#pane-solos:not([hidden]) #solo-work:not([hidden])) .dock .go:not([aria
 .list i { flex: 1; font-style: normal; font-size: 12px; color: #5a5a55; }
 
 @media (max-width: 640px) {
-  .songs-page { padding-top: 96px; padding-left: 0; padding-right: 0; }
+  .songs-page { padding-top: 93px; padding-left: 0; padding-right: 0; }
   .songs { padding: 0 12px; }
   #search { min-height: 52px; font-size: 17px; }
   .songs h1 { font-size: 22px; }
-  .songtop { flex-wrap: nowrap; margin: 0 0 6px; }
+  .back { line-height: 18px; }
+  .songtop { flex-wrap: nowrap; margin: 0 0 2px; }
   .songtop h1 { font-size: 18px; }
   .key { flex: none; }
   .key .btn { width: 40px; }
   .key #key { width: 50px; }
+  .form-strip { margin-bottom: 4px; }
+  .songs .form-chip { min-height: 40px; }
+  .form-name { margin-right: 8px; font-size: 12px; }
+  .form-chip small { display: none; }
   .ch { padding: 3px 1px; }
   .fnum { font-size: 10px; line-height: 11px; }
   .fnum b { display: block; }
@@ -266,7 +277,7 @@ body:has(#pane-solos:not([hidden]) #solo-work:not([hidden])) .dock .go:not([aria
   .dock .tempo .go { min-width: 60px; padding: 4px; }
   .dock .tempo .sq { width: 36px; }
   .chart { --in: 2px; }
-  .bar { min-height: 46px; }
+  .bar { min-height: 44px; }
   .bar .sec { left: 3px; top: 1px; font-size: 11px; line-height: 12px; }
   .bar .ch { padding-block: 11px 2px; }
   .bar.many .ch { padding-block: 2px; }

@@ -15,5 +15,7 @@ test("every saved app file exists and the manifest points at real icons", () => 
   for (const f of m.shell) assert.ok(existsSync(f), f);
   const web = JSON.parse(readFileSync("manifest.webmanifest", "utf8"));
   for (const i of web.icons) assert.ok(existsSync(i.src), i.src);
-  assert.equal(web.start_url, "metronome.html");
+  assert.equal(web.start_url, "songs.html");
+  // The id is the start page of before, so an app that is installed already is updated and not a second one.
+  assert.equal(web.id, "/adel-website/metronome.html");
 });

@@ -1,15 +1,15 @@
 // Export: the band as loop-ready WAV stems (for an Akai MPC, Ableton or any sampler), as a MIDI file, and the
 // drum kit as one-shots for pads. Renders with the same audio engine as playback, into memory.
-import { createAudio } from "./audio.js?v=20270101j";
-import { createTransport, routeEvents } from "./transport.js?v=20270101j";
-import { compileTimeline, timeAtBeat } from "./timeline.js?v=20270101j";
-import { encodeWav, foldTail, peakOf } from "./wav.js?v=20270101j";
-import { makeZip } from "./zip.js?v=20270101j";
-import { buildMidi } from "./midi.js?v=20270101j";
-import { DRUM_VOICES } from "./groove.js?v=20270101j";
-import { drumLevel, drumTrim } from "./instruments.js?v=20270101j";
-import { trimTail, masterProject } from "./mpcdsp.js?v=20270101j";
-import { projectName, decodeSkeleton, decodeXpj, buildPayload, encodeXpj, wavFrames } from "./mpc.js?v=20270101j";
+import { createAudio } from "./audio.js?v=20270101m";
+import { createTransport, routeEvents } from "./transport.js?v=20270101m";
+import { compileTimeline, timeAtBeat } from "./timeline.js?v=20270101m";
+import { encodeWav, foldTail, peakOf } from "./wav.js?v=20270101m";
+import { makeZip } from "./zip.js?v=20270101m";
+import { buildMidi } from "./midi.js?v=20270101m";
+import { DRUM_VOICES } from "./groove.js?v=20270101m";
+import { drumLevel, drumTrim } from "./instruments.js?v=20270101m";
+import { trimTail, masterProject } from "./mpcdsp.js?v=20270101m";
+import { projectName, decodeSkeleton, decodeXpj, buildPayload, encodeXpj, wavFrames } from "./mpc.js?v=20270101m";
 
 const RATE = 44100;
 const SKELETON_URL = new URL("../../mpc/skeleton.json.gz", import.meta.url);

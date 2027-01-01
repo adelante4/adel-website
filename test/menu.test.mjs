@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
-const pages = readdirSync(".").filter((f) => f.endsWith(".html"));
+// metronome.html only sends old links on to songs.html.
+const pages = readdirSync(".").filter((f) => f.endsWith(".html") && f !== "metronome.html");
 const menu = (f) => [...(readFileSync(f, "utf8").match(/<nav class="menu"[^]*?<\/nav>/)?.[0] ?? "").matchAll(/<a href="([^"]+)"( aria-current="\w+")?>([^<]+)</g)];
 
 test("every page has the same menu", () => {
@@ -16,7 +17,7 @@ test("every page has the same menu", () => {
 test("the menu marks the page you are on, and Notes on a post and on Solos", () => {
   for (const f of pages) {
     const here = menu(f).filter((m) => m[2]).map((m) => m[1]);
-    const want = ["post.html", "solos.html"].includes(f) ? "notes.html" : f === "metronome.html" ? "songs.html#metronome" : f;
+    const want = ["post.html", "solos.html"].includes(f) ? "notes.html" : f;
     assert.deepEqual(here, menu(f).some((m) => m[1] === want) ? [want] : [], f);
   }
 });

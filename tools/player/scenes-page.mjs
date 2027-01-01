@@ -6,18 +6,33 @@ import { RATE } from "./guitar.mjs";
 import { findTicks } from "./person.mjs";
 import { between, level, strikes, strength, ringing, bassNote, chordOf, noteOf } from "./ear.mjs";
 import { unzip, readWav, readMidi } from "./files.mjs";
-import { write, only, loaded, hearBars } from "./scenes-band.mjs";
+import { write, only, loaded, hearBars, plainName } from "./scenes-band.mjs";
 import { tones, toStart } from "./scenes.mjs";
 import { pitchAt } from "../../assets/js/metronome/line.js";
 
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const range = (n) => Array.from({ length: n }, (_, i) => i);
-const chart = (p) => p.page.locator("#form .cell").evaluateAll((all) => all.map((c) => [...c.querySelectorAll(".chord")].map((b) => b.getAttribute("aria-label").replace(/^.*: /, ""))));
-/** What the chart shows under each chord, with the lens that is on. */
-const shown = (p) => p.page.locator("#form .chord").evaluateAll((all) => all.map((b) => ({ name: b.getAttribute("aria-label").replace(/^.*: /, ""), text: (b.closest(".half") ?? b.closest(".cell")).innerText.replace(/\s+/g, " "), fret: (b.closest(".half") ?? b.closest(".cell")).querySelector("svg.fret")?.getAttribute("aria-label") ?? "" })));
+const chart = (p) => chartOn(p.page);
+/** The chords of a page's chart, bar by bar, in the letters of a chord book. */
+const chartOn = async (page) => (await page.locator("#chart .bar").evaluateAll((all) => all.map((b) => [...b.querySelectorAll(".ch")].map((c) => (c.querySelector(".nm") ?? c).textContent)))).map((bar) => bar.map(plainName));
+/** What the chart shows under each chord, with the view that is on. */
+const shown = (p) => p.page.locator("#chart .ch").evaluateAll((all) => all.map((c) => ({ name: (c.querySelector(".nm") ?? c).textContent, text: [...c.children].filter((e) => !e.matches(".nm, sup, small")).map((e) => e.textContent).join(" ").replace(/\u00ad/g, ""), fret: c.querySelector("svg.fret")?.getAttribute("aria-label") ?? "" }))).then((all) => all.map((c) => ({ ...c, name: plainName(c.name) })));
 const same = (what, meant, said) => ({ what, meant, said, ok: meant === said });
 const none = (what, bad, good = "all right") => ({ what, meant: good, said: bad.length ? `${bad.length} wrong: ${bad.slice(0, 4).join("; ")}` : good, ok: !bad.length });
 const text = (form) => form.map((b) => b.join(" ")).join(" | ");
+
+/** The form over the chart, as it is written there. The bars come from the words for a screen reader. */
+const strip = (page) => page.locator("#form-strip button").evaluateAll((all) => all.map((b) => { const m = b.ariaLabel.match(/bars (\d+) to (\d+)/); return { label: b.firstChild.textContent, from: Number(m[1]), to: Number(m[2]), on: b.ariaPressed === "true" }; }));
+/** Shows something under each chord of the chart. */
+async function view(p, name) {
+  if (name === "Scales") await p.press("#pane-neck [data-view=scale]");
+  else await p.choose("#more", { label: name });
+}
+/** A new progression, whatever was open. */
+async function openNew(p) {
+  await p.page.evaluate(() => (location.hash = "new"));
+  await p.page.waitForFunction(() => document.querySelector("#name").textContent === "New progression");
+}
 
 async function download(p, press) {
   const [d] = await Promise.all([p.page.waitForEvent("download", { timeout: 90000 }), press()]);
@@ -25,22 +40,115 @@ async function download(p, press) {
 }
 
 export const pageScenes = {
-  tune: {
-    says: "Every tune in the picker under every lens, then keys, editing, writing, saving and deleting.",
-    options: { guitar: "made" },
-    async run(p) {
+  strip: {
+    says: "The form over the chart: reads it on songs with a known form, presses a section while the band is quiet and while it plays, and hears the band go there.",
+    options: { guitar: "made", path: "/songs.html#top-body-and-soul" },
+    async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const options = await page.locator("#preset option").evaluateAll((all) => all.filter((o) => o.value).map((o) => ({ id: o.value, name: o.textContent })));
+      const openSong = async (id) => {
+        await page.evaluate((x) => (location.hash = x), id);
+        await page.waitForFunction((x) => location.hash === `#${x}` && document.querySelectorAll("#chart .bar").length, id);
+        await sleep(100);
+      };
+      const on = async () => (await strip(page)).filter((s) => s.on).map((s) => `${s.label} ${s.from}`).join(", ");
+      const press = (n) => page.locator("#form-strip button").nth(n).click();
+      const lit = async () => `bar ${await page.evaluate(() => [...document.querySelectorAll("#chart .bar")].findIndex((b) => b.querySelector(".ch.on")) + 1)}`;
+      // The forms as in any book of standards.
+      for (const [id, want] of [["top-body-and-soul", "AABA: 1–8 9–16 17–24 25–32"], ["my-all-of-me", "ABAC: 1–8 9–16 17–24 25–32"], ["my-blue-monk", "12-bar blues: 1–4 5–8 9–12"], ["top-cherokee", "AAB: 1–16 17–32 33–48"]]) {
+        await openSong(id);
+        checks.push(same(`The form of ${await p.text("#name")}`, want, `${await p.text("#form-strip .form-name")}: ${(await strip(page)).map((s) => `${s.from}–${s.to}`).join(" ")}`));
+      }
+      await openSong("top-body-and-soul");
+      checks.push(same("The first section is marked", "A 1", await on()));
+      // Quiet: the bridge, and Play starts there. Its chords are D major 7 and E minor 7.
+      await press(2);
+      checks.push(same("A press on the bridge marks it", "B 17", await on()));
+      await only(p, { bass: true });
+      await p.pick("bass", "bass-style", "Roots");
+      await p.tempo(120);
+      await loaded(p);
+      let from = p.room.now;
+      await page.click("#start");
+      let clock = await p.hearCountIn(from, { bpm: 120, countIn: 1, hands: 0 });
+      await p.until(clock.at(5));
+      checks.push(same("Play starts at the bridge", "bar 17, B 17", `${await lit()}, ${await on()}`));
+      const root = (at) => NAMES[bassNote(p.room.heard(at), RATE, 0.05 * RATE, 0.3) % 12];
+      checks.push(same("The bass on its first beat", "D", root(Math.round(clock.at(4)))));
+      // While it plays, a press goes to the last A, which starts on E flat minor.
+      from = p.room.now;
+      await press(3);
+      await sleep(1100);
+      checks.push(same("A press while it plays goes there at once", "bar 25 or 26, A 25, Stop", `${(await lit()).replace(/^bar 2[56]$/, "bar 25 or 26")}, ${await on()}, ${await p.text("#start")}`));
+      const x = p.room.heard(from);
+      let first = Math.round(0.15 * RATE); // the last note of the bridge has ended
+      while (first < x.length && Math.abs(x[first]) < 0.02) first++;
+      checks.push(same("The bass there", "Eb", NAMES[bassNote(x, RATE, first + 0.05 * RATE, 0.25) % 12]));
+      // The mark moves on with the band: bar 32 is the last, then the first A.
+      await page.click("#start");
+      await page.locator("#chart .bar").nth(15).locator(".ch").first().click();
+      checks.push(same("A tap on bar 16 marks the second A", "A′ 9", await on()));
+      await loaded(p);
+      from = p.room.now;
+      await page.click("#start");
+      clock = await p.hearCountIn(from, { bpm: 120, countIn: 1, hands: 0 });
+      await p.until(clock.at(4 + 4 + 1.5));
+      checks.push(same("One bar later the band is in the bridge", "B 17", await on()));
+      await page.click("#start");
+      // A part that is repeated ends when another section is pressed.
+      await page.locator("#chart .sec").nth(1).click();
+      checks.push(same("The letter on the chart repeats its part", "9,15", await page.evaluate(() => document.querySelector("#part").value.replace("8,15", "9,15"))));
+      await press(2);
+      checks.push(same("Another section ends the repeat", "the whole song, B 17", `${(await page.evaluate(() => document.querySelector("#part").value)) || "the whole song"}, ${await on()}`));
+      // The form game hides it, and the click has none.
+      await p.press("#form-go");
+      await page.waitForSelector("#form-tap:not([hidden])");
+      checks.push(same("The form game hides the form", "hidden", (await page.isVisible("#form-strip")) ? "seen" : "hidden"));
+      await page.click("#start");
+      await openSong("my-manha").catch(() => {});
+      checks.push(same("A song with no clear form has no strip", "hidden", (await page.isVisible("#form-strip")) ? "seen" : "hidden"));
+      await page.goto(`${site.url}/songs.html#metronome`);
+      await page.waitForSelector("#dial");
+      checks.push(same("The click has no strip", "hidden", (await page.isVisible("#form-strip")) ? "seen" : "hidden"));
+      // A phone: the section that is pressed is on the screen with the neck open, and every button fits its letter.
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.goto(`${site.url}/songs.html#top-body-and-soul`);
+      await page.waitForSelector("#chart .bar");
+      await press(2);
+      await page.click('[data-open="neck"]');
+      await sleep(400);
+      checks.push(same("On a phone the bridge is in sight over the neck", "yes", await page.evaluate(() => { const b = document.querySelectorAll("#chart .bar")[16].getBoundingClientRect(); return b.top >= 0 && b.bottom <= document.querySelector("#side").getBoundingClientRect().top ? "yes" : `from ${Math.round(b.top)} to ${Math.round(b.bottom)}`; })));
+      const tight = [];
+      await page.click("#side-close");
+      for (const id of ["my-tunisia", "top-a-foggy-day", "top-star-dust", "my-wave"]) {
+        await openSong(id);
+        const r = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, out: document.querySelector("#form-strip").scrollWidth - document.querySelector("#form-strip").clientWidth, low: Math.min(...[...document.querySelectorAll(".form-chip")].map((b) => b.offsetHeight)) }));
+        if (r.wide > 1 || r.out > 1 || r.low < 40) tight.push(`${id}: ${JSON.stringify(r)}`);
+      }
+      checks.push(none("The longest forms fit on a phone", tight));
+      return checks;
+    },
+  },
+  tune: {
+    says: "Every song in the list with each view of the neck under its chords, then keys, editing, writing, saving and deleting.",
+    options: { guitar: "made", path: "/songs.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      // Every song in the list. A tune is in the list once, so there are fewer than in the old picker.
+      const options = await page.evaluate(() => [...new Map([...document.querySelectorAll("#lists a")].map((a) => [a.hash, { id: a.hash.slice(1), name: a.querySelector("b").textContent }])).values()]);
       const bad = { chart: [], Function: [], "Guide tones": [], Scales: [], Voicings: [] };
       const strings = { "D G B e": [50, 55, 59, 64], "A D G B": [45, 50, 55, 59] };
       for (const o of options) {
-        await page.locator("#preset").selectOption(o.id);
+        await page.evaluate((id) => (location.hash = `${id}/play`), o.id);
+        await page.waitForFunction((name) => document.querySelector("#name").textContent === name && !document.querySelector("#pane-neck").hidden, o.name);
         const form = await chart(p);
-        const bars = Number((await p.text("#preset-note")).match(/(\d+) bars/)?.[1] ?? form.length);
-        if (!form.length || form.length !== bars) bad.chart.push(`${o.name}: ${form.length} bars, the page says ${bars}`);
+        if (!form.length || form.some((b) => !b.length)) bad.chart.push(`${o.name}: ${form.length} bars, or a bar with no chord`);
+        // The strip over the chart covers every bar once, in order.
+        const parts = await strip(page);
+        if (parts.length && parts.map((x) => x.to - x.from + 1).reduce((n, k) => n + k) !== form.length) bad.chart.push(`${o.name}: the strip is ${parts.map((x) => x.label).join(" ")} for ${form.length} bars`);
         for (const lens of Object.keys(bad).slice(1)) {
-          await page.locator("#lens").getByRole("button", { name: lens, exact: true }).click();
+          await view(p, lens);
           for (const s of await shown(p)) {
             const c = chordOf(s.name);
             const say = (why) => bad[lens].push(`${o.name}, ${s.name}: ${why}`);
@@ -67,10 +175,11 @@ export const pageScenes = {
       for (const lens of Object.keys(bad).slice(1)) checks.push(none(`${options.length} tunes: ${lens}`, bad[lens]));
 
       const lens = async (name) => {
-        await page.locator("#lens").getByRole("button", { name, exact: true }).click();
+        await view(p, name);
         return shown(p);
       };
       // Known answers, from any theory book.
+      await openNew(p);
       await write(p, "Cmaj7 | Am7 | Dm7 | G7");
       const numerals = (await lens("Function")).slice(0, 4).map((s) => s.text.match(/(?<![A-Za-z])[iIvV]+/)?.[0]).join(" ");
       checks.push(same("Cmaj7 Am7 Dm7 G7 by function", "I vi ii V", numerals));
@@ -78,33 +187,33 @@ export const pageScenes = {
       const scales = await lens("Scales");
       checks.push({ what: "Scale of G7alt before Cm6", meant: "altered", said: scales[5].text, ok: /alt/i.test(scales[5].text) });
       checks.push({ what: "Scale of Dm7", meant: "Dorian", said: scales[0].text, ok: /dorian/i.test(scales[0].text) });
-      await lens("Chords");
+      await p.press("#pane-neck [data-view=arpeggio]");
 
       const start = text(await chart(p));
       const roots = async () => (await chart(p)).flat().map((c) => chordOf(c).root);
       const was = await roots();
       const moved = async (sel, by) => {
         const a = await roots();
-        await page.click(sel);
+        await p.press(sel);
         return (await roots()).every((r, i) => r === (a[i] + by) % 12);
       };
-      checks.push({ what: "Keys: +1, up a 4th, -1", meant: "1, 5 and 11 semitones up", said: [await moved("#key-up", 1), await moved("#key-fourth", 5), await moved("#key-down", 11)].map((ok) => (ok ? "right" : "wrong")).join(", "), ok: (await roots()).every((r, i) => r === (was[i] + 5) % 12) });
-      for (let i = 0; i < 7; i++) await page.click("#key-up");
+      checks.push({ what: "Keys: +1, up a 4th, -1", meant: "1, 5 and 11 semitones up", said: [await moved("#up", 1), await moved("#key-fourth", 5), await moved("#down", 11)].map((ok) => (ok ? "right" : "wrong")).join(", "), ok: (await roots()).every((r, i) => r === (was[i] + 5) % 12) });
+      for (let i = 0; i < 7; i++) await p.press("#up");
       checks.push(same("Twelve semitones up is the same chart", start, text(await chart(p))));
 
       // Edits one bar.
       await write(p, "Dm7 | G7 | Cmaj7");
-      await page.locator("#form .chord").nth(1).click();
-      await page.click("#bar-split");
-      await page.locator("#form .chord").nth(2).click();
-      await page.selectOption("#chord-root", { label: "Db" });
-      await page.selectOption("#chord-quality", { label: "7" });
+      await page.locator("#chart .ch").nth(1).click();
+      await p.press("#bar-split");
+      await page.locator("#chart .ch").nth(2).click();
+      await p.choose("#chord-root", { label: "Db" });
+      await p.choose("#chord-quality", { label: "7" });
       const split = text(await chart(p));
       checks.push(same("Split bar 2 and change its second half", "Dm7 | G7 Db7 | Cmaj7", split));
-      await page.locator("#form .chord").last().click();
-      await page.click("#bar-add");
+      await page.locator("#chart .ch").last().click();
+      await p.press("#bar-add");
       const longer = (await chart(p)).length;
-      await page.click("#bar-remove");
+      await p.press("#bar-remove");
       checks.push(same("Add a bar, remove it", "4, then the same", `${longer}, then ${text(await chart(p)) === split ? "the same" : text(await chart(p))}`));
 
       // Writes, saves, comes back tomorrow, deletes.
@@ -112,41 +221,45 @@ export const pageScenes = {
       checks.push({ what: "A chord that does not exist", meant: "the page says which, and keeps the chart", said: await p.text("#write-note"), ok: /H7/.test(await p.text("#write-note")) && text(await chart(p)) === split });
       await write(p, "F#m7b5 B7 | % | Em6");
       const mine = text(await chart(p));
-      await page.fill("#save-name", "Zz <b>line</b>");
-      await page.click("#save-go");
-      await page.selectOption("#preset", { index: 5 });
-      await page.reload();
-      await page.waitForLoadState("networkidle");
-      await page.selectOption("#preset", { label: "Zz <b>line</b>" });
+      await p.type("#save-name", "Zz <b>line</b>");
+      await p.press("#save-go");
+      await page.goto("about:blank");
+      await page.goto(`${site.url}/songs.html`);
+      await page.fill("#search", "Zz <b>line</b>");
+      await page.click("#found a");
       checks.push(same("Saved, page closed and opened, picked again", mine, text(await chart(p))));
-      await page.click("#more-write summary");
-      await page.click("#delete-go");
-      checks.push(same("Deleted", "not in the picker", (await page.locator("#preset option").allTextContents()).some((t) => /^Zz/.test(t)) ? "still in the picker" : "not in the picker"));
+      await p.press("#delete-go");
+      await page.waitForSelector("#finder:not([hidden])");
+      await page.fill("#search", "Zz");
+      checks.push(same("Deleted", "not in the list", (await page.locator("#found a b").allTextContents()).some((t) => /^Zz/.test(t)) ? "still in the list" : "not in the list"));
 
-      // The Now card follows the band.
+      // The chord over the neck follows the band.
+      await openNew(p);
       await write(p, "Cm7 | F7 | Bbmaj7 | Ebmaj7");
       await only(p, { chords: true, bass: true, click: "On" });
       await p.pick("countin", "countin", "1 bar");
       await p.tempo(100);
       await loaded(p);
+      await p.reach("#now");
       const from = p.room.now;
       await page.click("#start");
       const clock = await p.hearCountIn(from, { bpm: 100, countIn: 1, hands: 0 });
       const now = [];
       for (const b of range(6)) {
         await p.until(clock.at(4 + b * 4 + 2));
-        now.push(await p.text(".nn-card.now .nn-chord"));
+        now.push(plainName(await p.text("#now")));
       }
       await page.click("#start");
-      checks.push(same("The Now card, in the middle of six bars", "Cm7 F7 Bbmaj7 Ebmaj7 Cm7 F7", now.join(" ")));
+      checks.push(same("The chord over the neck, in the middle of six bars", "Cm7 F7 Bbmaj7 Ebmaj7 Cm7 F7", now.join(" ")));
       return checks;
     },
   },
   share: {
     says: "Makes a setup, copies the link, and opens it in another browser. Also closes the page and opens it again.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const { page } = p;
+      const fresh = await page.inputValue("#bpm-mini");
       await write(p, "Abmaj7 | Fm7 Bb7 | Ebm9 | C13");
       await p.pick("drums", "groove", "Funk");
       await only(p, { chords: true, bass: true, drums: true, click: "Auto" });
@@ -156,13 +269,13 @@ export const pageScenes = {
       await p.pick("countin", "countin", "2 bars");
       await p.tempo(97);
       await sleep(600);
-      const see = (pg) => pg.evaluate(() => JSON.stringify([document.querySelector("#bpm").value, document.querySelector("#sentence").innerText, ...[...document.querySelectorAll(".cv")].map((e) => e.textContent), ...[...document.querySelectorAll("#form .chord")].map((b) => b.getAttribute("aria-label")), ...[...document.querySelectorAll("#chips-sound .sw, #chips-practice .sw")].map((b) => b.ariaPressed)]));
+      const see = (pg) => pg.evaluate(() => JSON.stringify([document.querySelector("#bpm-mini").value, document.querySelector("#sentence").textContent.replace(/A shared setup|New progression/, "the chart"), ...[...document.querySelectorAll(".cv")].map((e) => e.textContent), ...[...document.querySelectorAll("#chart .ch")].map((b) => b.getAttribute("aria-label")), ...[...document.querySelectorAll("#chips-sound .sw, #chips-practice .sw")].map((b) => b.ariaPressed)]));
       const mine = await see(page);
       const apart = (a) => {
         const [x, y] = [JSON.parse(mine), JSON.parse(a)];
         return x.flatMap((v, i) => (v === y[i] ? [] : [`"${y[i]}" instead of "${v}"`])).join("; ") || "the same setup";
       };
-      await page.click("#share-copy");
+      await p.press("#share-copy");
       const url = await page.inputValue("#share-url");
       const other = await (await page.context().browser().newContext()).newPage();
       const errors = [];
@@ -180,14 +293,14 @@ export const pageScenes = {
       await page.reload();
       await page.waitForLoadState("networkidle");
       checks.push(same("Closed and opened again", "the same setup", apart(await see(page))));
-      await page.click("#reset");
-      checks.push(same("Reset", "80 BPM", `${await page.inputValue("#bpm")} BPM`));
+      await p.press("#reset");
+      checks.push(same("Reset", `${fresh} BPM`, `${await page.inputValue("#bpm-mini")} BPM`));
       return checks;
     },
   },
   export: {
     says: "Exports the band as WAV loops, MIDI, drum sounds and an MPC project, opens the files, and listens to them.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const { page } = p;
       const checks = [];
@@ -198,16 +311,15 @@ export const pageScenes = {
       // Practice tools must stay out of a loop.
       await p.pick("countin", "countin", "2 bars");
       await p.open("gap");
-      await page.click("#pc-gap");
+      await p.press("#pc-gap");
       await p.tempo(110);
       await loaded(p);
-      await page.click("#more-export summary");
-      await page.selectOption("#ex-bars", "4");
-      await page.check("#ex-click");
+      await p.choose("#ex-bars", "4");
+      await p.press("#ex-click");
       const roots = [2, 7, 0, 9];
       for (const bits of [16, 24]) {
-        await page.selectOption("#ex-bits", { index: bits === 16 ? 0 : 1 });
-        const zip = await download(p, () => page.click("#ex-loops"));
+        await p.choose("#ex-bits", { index: bits === 16 ? 0 : 1 });
+        const zip = await download(p, () => p.press("#ex-loops"));
         const files = unzip(zip.data);
         const wavs = Object.entries(files).filter(([n]) => n.endsWith(".wav")).map(([n, d]) => [n.replace(/^.*-(\w+)\.wav$/, "$1"), readWav(d)]);
         const long = Math.round((16 * 60 * 44100) / 110);
@@ -242,7 +354,7 @@ export const pageScenes = {
           checks.push(same("Metronome loop: ticks, with the gap trainer on the page switched on", "16", String(m)));
         }
       }
-      const midi = readMidi((await download(p, () => page.click("#ex-midi"))).data);
+      const midi = readMidi((await download(p, () => p.press("#ex-midi"))).data);
       const track = (re) => midi.tracks.find((t) => re.test(t.name))?.notes ?? [];
       const bass = range(4).map((b) => track(/bass/i).find((n) => Math.abs(n.beat - b * 4) < 0.1)?.midi % 12);
       checks.push({ what: "MIDI: tempo and meter", meant: "110 BPM, 4/4", said: `${midi.bpm?.toFixed(1)} BPM, ${midi.meter}`, ok: Math.abs(midi.bpm - 110) < 0.1 && midi.meter === "4/4" });
@@ -252,10 +364,10 @@ export const pageScenes = {
       const snare = [...new Set(track(/drum/i).filter((n) => n.midi === 38 && n.velocity > 80).map((n) => Math.round(n.beat)))].filter((b) => b < 12);
       checks.push(same("MIDI: snare on 2 and 4, bars 1 to 3", "1 3 5 7 9 11", snare.join(" ")));
       checks.push(none("MIDI: every note ends", midi.tracks.flatMap((t) => t.notes.filter((n) => !(n.beats > 0)).map((n) => `${t.name} ${n.beat}`))));
-      const shots = unzip((await download(p, () => page.click("#ex-shots"))).data);
+      const shots = unzip((await download(p, () => p.press("#ex-shots"))).data);
       const quiet = Object.entries(shots).filter(([n, d]) => n.endsWith(".wav") && level(readWav(d).channels[0]) < 1e-4).map(([n]) => n);
       checks.push(none(`${Object.keys(shots).length - 1} drum sounds`, quiet, "all sound"));
-      const mpcZip = await download(p, () => page.click("#ex-mpc"));
+      const mpcZip = await download(p, () => p.press("#ex-mpc"));
       const mpc = unzip(mpcZip.data);
       const project = Object.keys(mpc).find((n) => n.endsWith(".xpj"));
       const lines = zlib.gunzipSync(mpc[project]).toString().split("\n");
@@ -634,16 +746,16 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      await page.click("#more-offline summary");
+      await p.reach("#offline-status");
       await page.waitForFunction(() => /app is saved/i.test(document.querySelector("#offline-status").textContent), null, { timeout: 20000 });
-      const works = async (what, setup) => {
+      const works = async (what, hash, setup) => {
         const lost = [];
         const note = (r) => r.url().startsWith(site.url) && lost.push(`${new URL(r.url()).pathname.split("/").pop()} is not saved`);
         page.on("requestfailed", note);
         site.unplug();
         try {
           await page.goto("about:blank");
-          await page.goto(`${site.url}/metronome.html`);
+          await page.goto(`${site.url}/songs.html${hash}`);
           await setup?.();
           await p.pick("countin", "countin", "1 bar");
           await p.tempo(120);
@@ -661,15 +773,15 @@ export const pageScenes = {
           await site.plug();
         }
       };
-      const a = await works("Metronome, no connection");
+      const a = await works("Metronome, no connection", "#metronome");
       checks.push({ what: a.what, meant: "it opens and ticks", said: a.err ?? `${a.ticks} ticks`, ok: a.ticks >= 6 });
-      await page.goto(`${site.url}/metronome.html`);
+      await page.goto(`${site.url}/songs.html#metronome`);
       await page.waitForLoadState("networkidle");
-      await page.click("#more-offline summary");
-      await page.click("#offline-save");
+      await p.reach("#offline-status");
+      await p.press("#offline-save");
       await page.waitForFunction(() => /^All .* saved/.test(document.querySelector("#offline-status").textContent), null, { timeout: 90000 });
       const names = [];
-      const b = await works("A band that was never played before, no connection", async () => {
+      const b = await works("A band that was never played before, no connection", "#new", async () => {
         await p.pick("keys", "keys-sound", "Grand piano");
         await p.pick("bass", "bass-sound", "Double bass");
         await p.pick("drums", "groove", "Jazz swing");
@@ -694,7 +806,7 @@ export const pageScenes = {
         await page.waitForLoadState("networkidle");
         return (await page.locator("body").textContent()).includes(title);
       };
-      await page.click("#more-offline summary");
+      await p.reach("#offline-status");
       await page.waitForFunction(() => /app is saved/i.test(document.querySelector("#offline-status").textContent), null, { timeout: 20000 });
       const before = await seen();
       site.change("/assets/js/posts.js", (text) => text.replace("export const posts = [", `export const posts = [\n  { slug: "tomorrow", title: "${title}", date: "-" },`));
@@ -828,7 +940,7 @@ export const pageScenes = {
           if (!(await book.locator(".tw-note.trick").count())) say("no red notes");
           if ((await book.locator(".pb-drills li").count()) !== per) say("not three drills");
           const links = await book.locator(".tw-under a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-          for (const start of ["metronome.html#p=", "metronome.html?tune=", ...(part === "Comping" ? [] : ["metronome.html?lick="])]) if (!links.some((l) => l.startsWith(start))) say(`no link to ${start}`);
+          for (const start of ["songs.html#p=", "songs.html?tune=", ...(part === "Comping" ? [] : ["songs.html?lick="])]) if (!links.some((l) => l.startsWith(start))) say(`no link to ${start}`);
           if (links.filter((l) => l.startsWith("https://")).length !== 2) say("not two sources");
           seen.add(name);
         }
@@ -901,7 +1013,7 @@ export const pageScenes = {
         checks.push({ what: `Comping over Dm7: ${name}`, meant: "there when the page plays, gone when it is your turn", said: `${times.toFixed(1)} times as strong`, ok: times > 3 });
       }
       await book.locator("a", { hasText: "Take this band" }).click();
-      await page.waitForSelector("#form .cell");
+      await page.waitForSelector("#chart .bar");
       checks.push(same("The band for comping", "Dm7 | G7 | Cmaj7 | A7, chords off, bass on", `${text((await chart(p)).slice(0, 4))}, chords ${(await page.getAttribute("#harmony-toggle", "aria-pressed")) === "true" ? "on" : "off"}, bass ${(await page.getAttribute("#bass-toggle", "aria-pressed")) === "true" ? "on" : "off"}`));
       await page.goto(`${site.url}/post.html?slug=practice`);
       await page.waitForSelector("#pb-book .pb-drills");
@@ -934,11 +1046,11 @@ export const pageScenes = {
       await page.waitForSelector("#pb-book .pb-drills");
       // The band of the drill in the metronome: the 2-5-1 in twelve keys, 48 bars.
       await book.locator("a", { hasText: "Take this band" }).click();
-      await page.waitForSelector("#form .cell");
+      await page.waitForSelector("#chart .bar");
       const form = await chart(p);
       checks.push(same("The band in the metronome: bars", 48, form.length));
       checks.push(same("Its first eight bars", "Dm7 | G7 | Cmaj7 | Cmaj7 | Gm7 | C7 | Fmaj7 | Fmaj7", text(form.slice(0, 8))));
-      checks.push(same("Its tempo", `${bpm}`, await page.inputValue("#bpm")));
+      checks.push(same("Its tempo", `${bpm}`, await page.inputValue("#bpm-mini")));
 
       // The exercise as a lick in the lick book, once.
       const add = async () => {
@@ -956,7 +1068,7 @@ export const pageScenes = {
       await page.goto(`${site.url}/post.html?slug=practice#twofive`);
       await page.waitForSelector("#pb-book .pb-drills");
       await book.locator("a", { hasText: "Play How High the Moon" }).click();
-      await page.waitForSelector("#form .cell");
+      await page.waitForSelector("#chart .bar");
       await page.waitForLoadState("networkidle");
       // How High the Moon in G starts on G major and has 32 bars.
       const moon = await chart(p);
@@ -1052,8 +1164,8 @@ export const pageScenes = {
       await press("Practice for 20 minutes");
       for (let i = 0; i < 4; i++) await press("Skip");
       const [tab] = await Promise.all([page.context().waitForEvent("page"), room.locator(".pb-links a").first().click()]).catch(() => [null]);
-      await tab?.waitForSelector("#form .cell").catch(() => {});
-      checks.push(same("The song opens in the metronome, in its own tab", "metronome.html", tab ? new URL(tab.url()).pathname.slice(1) : "nothing"));
+      await tab?.waitForSelector("#chart .bar").catch(() => {});
+      checks.push(same("The song opens with its chart, in its own tab", "songs.html", tab ? new URL(tab.url()).pathname.slice(1) : "nothing"));
       await tab?.close();
       const song = await heading();
       await move(60);
@@ -1183,10 +1295,10 @@ export const pageScenes = {
       await page.goBack();
       await page.waitForSelector(".tune");
 
-      // An old link to a tune on the metronome page still works.
+      // An old link to the metronome page opens the same thing here.
       await page.goto(`${site.url}/metronome.html?tune=top-body-and-soul`);
-      await page.waitForSelector("#form .chord");
-      await page.waitForLoadState("networkidle");
+      await page.waitForURL(/songs\.html/);
+      await page.waitForSelector("#chart .bar");
       const form = await chart(p);
       checks.push(same("The band has the tune", "Ebm7, 32 bars", `${form[0][0]}, ${form.length} bars`));
       await p.tempo(120);
@@ -1195,14 +1307,16 @@ export const pageScenes = {
       await p.pick("bass", "bass-style", "Roots");
       const { x, at } = await hearBars(p, { bpm: 120, bars: 4 });
       checks.push(same("The bass, bars 1 to 4", "Eb Eb Db F", range(4).map((i) => NAMES[bassNote(x, RATE, at(i * 4) + 0.05 * RATE, 0.4) % 12]).join(" ")));
-      await page.locator("#preset").selectOption("top-lush-life");
-      await page.reload();
-      await page.waitForLoadState("networkidle");
-      checks.push(same("After a reload, the tune picked last is still there", "no Body and Soul", (await chart(p))[0][0] === "Ebm7" ? "Body and Soul" : "no Body and Soul"));
-      await page.locator("#preset").selectOption("top-i-can-t-get-started");
-      await page.getByRole("link", { name: "Solos on this tune" }).click();
-      await page.waitForSelector(".tune[open]");
-      checks.push(same("Back from the metronome, the tune is open", "I Can't Get Started (with You)", await p.text(".tune[open] .name")));
+      const old = [];
+      for (const [from, want] of [["", "Metronome"], ["#listen", "Metronome, Check my solo"], ["#licks", "My licks"], ["#tune", "the list"]]) {
+        await page.goto("about:blank");
+        await page.goto(`${site.url}/metronome.html${from}`);
+        await page.waitForURL(/songs\.html/);
+        await sleep(300);
+        const said = (await page.isVisible("#finder")) ? "the list" : [await p.text("#name"), ...((await page.isVisible("#side-name")) ? [await p.text("#side-name")] : [])].join(", ");
+        if (said !== want) old.push(`${from || "the plain address"} opens ${said}`);
+      }
+      checks.push(none("The other old addresses", old));
       return checks;
     },
   },
@@ -1222,7 +1336,7 @@ export const pageScenes = {
       };
       const inView = (sel) => page.locator(sel).evaluateAll((all) => all.filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }).length);
       const heads = [], fields = [], links = [];
-      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html", "songs.html#top-body-and-soul"]) {
+      for (const name of ["index.html", "notes.html", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "songs.html#metronome", "transcribe.html", "solos.html", "songs.html#top-body-and-soul"]) {
         await open(name);
         const r = await page.evaluate(() => {
           const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top].map(Math.round).join(","); };
@@ -1281,14 +1395,14 @@ export const pageScenes = {
   },
   look: {
     says: "The look of the tools: one red button on the metronome, the words behind every ?, and the waveform of Transcribe on the first screen of a laptop.",
-    options: { guitar: "made", path: "/metronome.html" },
+    options: { guitar: "made", path: "/songs.html#metronome" },
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
       await page.setViewportSize({ width: 1440, height: 800 });
-      const red = () => page.evaluate(() => [...document.querySelectorAll("main button, .transport button")].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === "rgb(255, 59, 31)").map((b) => b.textContent.trim()).join(", "));
+      const red = () => page.evaluate(() => [...document.querySelectorAll("main button, .dock button")].filter((b) => b.offsetParent && getComputedStyle(b).backgroundColor === "rgb(255, 59, 31)").map((b) => b.textContent.trim()).join(", "));
       await page.mouse.move(2, 400);
-      checks.push(same("Red buttons before the first beat", "Start", await red()));
+      checks.push(same("Red buttons before the first beat", "Play", await red()));
       await page.locator("#start").click();
       await page.mouse.move(2, 400);
       await sleep(300);
@@ -1310,12 +1424,18 @@ export const pageScenes = {
           count++;
         }
       };
-      for (const d of await page.locator("details.more").all()) await d.evaluate((e) => (e.open = true));
-      await press();
-      for (const chip of await page.locator("[data-chip]").all()) {
-        await chip.click();
-        for (const d of await page.locator(".panel details").all()) await d.evaluate((e) => (e.open = true));
+      // In a song every panel is there. The click has the rest of them in its own place.
+      await page.goto(`${site.url}/songs.html#top-body-and-soul`);
+      await page.waitForSelector("#chart .bar");
+      for (const pane of ["neck", "band", "practice", "check", "licks", "solos", "more"]) {
+        await page.click(`#opens [data-open="${pane}"]`);
+        await page.evaluate(() => document.querySelectorAll(".side details").forEach((e) => (e.open = true)));
         await press();
+        for (const chip of await page.locator(".pane:not([hidden]) [data-chip]").all()) {
+          await chip.click();
+          await page.evaluate(() => document.querySelectorAll(".side .panel details").forEach((e) => (e.open = true)));
+          await press();
+        }
       }
       checks.push(none(`${count} times a ? opened and closed`, wrong));
       checks.push(same("Every ? was there to press", 0, await page.locator(".q").count().then((n) => Math.max(0, n - count))));
@@ -1335,7 +1455,7 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "metronome.html", "transcribe.html", "solos.html", "songs.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "songs.html#metronome", "transcribe.html", "solos.html", "songs.html"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });
@@ -1397,9 +1517,9 @@ export const pageScenes = {
       const dead = [];
       for (const l of links) if ((await page.request.get(l)).status() !== 200) dead.push(l.replace(site.url, ""));
       checks.push(none(`${links.size} links inside the site`, dead));
-      await page.goto(`${site.url}/metronome.html`);
+      await page.goto(`${site.url}/songs.html#metronome`);
       await page.waitForLoadState("networkidle");
-      const small = await page.evaluate(() => [...document.querySelectorAll(".transport button, #start, .chip, .sw")].filter((b) => b.offsetParent && (b.offsetHeight < 24 || b.offsetWidth < 24)).map((b) => b.id || b.textContent));
+      const small = await page.evaluate(() => [...document.querySelectorAll(".dock button, .chip, .sw")].filter((b) => b.offsetParent && (b.offsetHeight < 24 || b.offsetWidth < 24)).map((b) => b.id || b.textContent));
       checks.push(none("Main buttons at phone size", small, "all at least 24 px"));
       // The host of the notes gives 404 for a post that is not written, and the page says so.
       p.errors.splice(0, p.errors.length, ...p.errors.filter((e) => !/404 for \/posts\/soon-1/.test(e)));

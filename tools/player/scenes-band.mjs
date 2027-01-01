@@ -11,16 +11,18 @@ const list = (a) => a.join(" ") || "nothing";
 
 /** Opens the write box, types the chords, and uses them. */
 export async function write(p, chords) {
-  if (!(await p.page.locator("#write-text").isVisible())) await p.page.click("#more-write summary");
-  await p.page.fill("#write-text", chords);
-  await p.page.click("#write-apply");
+  await p.type("#write-text", chords);
+  await p.press("#write-apply");
 }
 
-/** Switches parts on and off, as with the four buttons on the page. */
+/** A chord as the chart writes it, "E♭–7", in the letters of a chord book: "Ebm7". */
+export const plainName = (s) => s.replace(/♭/g, "b").replace(/♯/g, "#").replace("Δ7", "maj7").replace("ø7", "m7b5").replace("°7", "dim7").replace("–", "m").replace("7sus", "sus4");
+
+/** Switches parts on and off in the panel Band. */
 export async function only(p, { chords = false, bass = false, drums = false, click = "Off" } = {}) {
   for (const [id, on] of [["harmony", chords], ["bass", bass], ["drums", drums]]) {
     const b = p.page.locator(`#${id}-toggle`);
-    if (((await b.getAttribute("aria-pressed")) === "true") !== on) await b.click();
+    if (((await b.getAttribute("aria-pressed")) === "true") !== on) await p.press(`#${id}-toggle`);
   }
   await p.pick("click", "click-mode", click);
 }
@@ -55,7 +57,7 @@ const folded = (row, steps) => range(steps).map((s) => row.filter((_, i) => i % 
 export const bandScenes = {
   click: {
     says: "Every way the metronome can tick: meters, 2 and 4, upbeats, triplets, swing, and tapping the tempo.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p, { seed }) {
       const checks = [];
       const rows = async (bpm, beats, steps, bars = 4, ticks = 1) => {
@@ -63,6 +65,7 @@ export const bandScenes = {
         return strikes(x, RATE, range(bars * beats * steps).map((i) => at(i / steps)));
       };
       await p.pick("countin", "countin", "2 bars");
+      await only(p, { click: "On" });
       await p.tempo(180);
       for (const m of ["2/4", "3/4", "4/4", "5/4", "6/8", "7/8"]) {
         await p.pick("click", "meter", m);
@@ -109,15 +112,14 @@ export const bandScenes = {
       await slider(p, "swing", 0.5);
       await p.pick("click", "subdiv", "Quarters");
       await p.open("click");
-      await p.page.click("#looseness summary");
       await slider(p, "density", 0.5);
       const some = struck(await rows(120, 4, 1, 8), 0.05).length;
       checks.push({ what: "Chance at half", meant: "about half of 32 ticks", said: `${some}`, ok: some >= 8 && some <= 24 });
-      await p.page.click("#freeze");
+      await p.press("#freeze");
       const frozen = struck(await rows(120, 4, 1, 6), 0.05);
       const each = range(6).map((b) => frozen.filter((i) => i >> 2 === b).map((i) => i % 4).join());
       checks.push({ what: "Freeze the dice", meant: "the same beats in every bar", said: new Set(each).size === 1 ? "the same beats in every bar" : each.join(" / "), ok: new Set(each).size === 1 });
-      await p.page.click("#freeze");
+      await p.press("#freeze");
       await slider(p, "density", 1);
       const spread = async (v) => {
         await slider(p, "humanize", v);
@@ -129,7 +131,7 @@ export const bandScenes = {
       checks.push({ what: "Human feel", meant: "ticks off the grid only when it is on", said: `within ${strict.toFixed(0)} ms, then ${loose.toFixed(0)} ms`, ok: strict <= 4 && loose > 6 });
       await slider(p, "humanize", 0);
       // Taps the tempo with a human hand.
-      for (const [bpm, how] of [[92, () => p.page.click("#tap")], [168, () => p.page.keyboard.press("t")]]) {
+      for (const [bpm, how] of [[92, () => p.press("#tap")], [168, () => p.page.keyboard.press("t")]]) {
         await sleep(3000);
         await p.page.evaluate(() => document.activeElement?.blur());
         const errs = humanErrors(range(8), seed + bpm, { sd: 12 });
@@ -138,7 +140,7 @@ export const bandScenes = {
           await sleep(Math.max(0, zero + (i * 60000) / bpm + errs[i] - performance.now()));
           await how();
         }
-        const said = Number(await p.page.inputValue("#bpm"));
+        const said = Number(await p.page.inputValue("#bpm-mini"));
         checks.push({ what: bpm === 92 ? "Taps on the button" : "Taps with the T key", meant: `${bpm} BPM`, said: `${said} BPM`, ok: Math.abs(said - bpm) <= bpm * 0.03 });
       }
       await p.page.evaluate(() => document.activeElement?.blur());
@@ -157,12 +159,13 @@ export const bandScenes = {
   },
   trainers: {
     says: "Gap trainer and trade fours: which bars sound and which are silent.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       const bpm = 200;
       await p.tempo(bpm);
       await p.pick("countin", "countin", "1 bar");
+      await only(p, { click: "On" });
       const bars = async (n, lo, hi) => {
         const { x, at } = await hearBars(p, { bpm, bars: n });
         const y = between(x, RATE, lo, hi);
@@ -172,16 +175,16 @@ export const bandScenes = {
       };
       const check = (what, meant, said) => checks.push({ what, meant, said, ok: meant === said });
       await p.open("gap");
-      if ((await p.page.getAttribute("#pc-gap", "aria-pressed")) !== "true") await p.page.click("#pc-gap");
-      await p.page.selectOption("#gap-audible", "2");
-      await p.page.selectOption("#gap-silent", "2");
+      if ((await p.page.getAttribute("#pc-gap", "aria-pressed")) !== "true") await p.press("#pc-gap");
+      await p.choose("#gap-audible", "2");
+      await p.choose("#gap-silent", "2");
       check("Gap 2 and 2, metronome alone", "xx--xx--", await bars(8));
-      await p.page.selectOption("#gap-audible", "3");
-      await p.page.selectOption("#gap-silent", "1");
+      await p.choose("#gap-audible", "3");
+      await p.choose("#gap-silent", "1");
       await p.pick("drums", "groove", "Bossa");
       await only(p, { chords: true, bass: true, drums: true, click: "On" });
       check("Gap 3 and 1, whole band", "xxx-xxx-", await bars(8, 60, 9000));
-      await p.page.click("#pc-gap");
+      await p.press("#pc-gap");
       await only(p, { drums: true, click: "Off" });
       await p.pick("trade", "trade", "Every 4 bars");
       check("Trade fours, drums alone", "xxxx----xxxx", await bars(12));
@@ -196,10 +199,11 @@ export const bandScenes = {
   },
   meters: {
     says: "Odd meters: the length of the bar, and where kick and snare mark the groups.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
+      await p.pick("drums", "kit", "Synth kit"); // every stroke of it is short and clear
       const starts = (groups) => groups.reduce((a, g) => [...a, a.at(-1) + g], [0]).slice(0, -1);
       for (const [name, groups, bpm] of [["5/8 (3+2)", [3, 2], 220], ["7/8 (2+2+3)", [2, 2, 3], 220], ["7/8 (3+2+2)", [3, 2, 2], 220], ["9/8 (2+2+2+3)", [2, 2, 2, 3], 220], ["11/8 (3+3+3+2)", [3, 3, 3, 2], 220]]) {
         await p.pick("drums", "groove", name);
@@ -227,10 +231,11 @@ export const bandScenes = {
   },
   taals: {
     says: "The taals: open bass strokes where the theka has them.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
+      await p.pick("drums", "kit", "Synth kit"); // every stroke of it is short and clear
       // The thekas as in en.wikipedia.org/wiki/Teental and sites.math.washington.edu/~gangolli/Music428Thekas.html.
       const thekas = {
         "Teental (16)": "Dha Dhin Dhin Dha Dha Dhin Dhin Dha Dha Tin Tin Ta Ta Dhin Dhin Dha",
@@ -258,10 +263,11 @@ export const bandScenes = {
   },
   drums: {
     says: "The drum styles: the hits that give each one its name, the swing of the ride, fills and intensity.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
+      await p.pick("drums", "kit", "Synth kit"); // every stroke of it is short and clear
       await p.tempo(120);
       const steps = async (groove, bars, lo, hi, per = 4) => {
         await p.pick("drums", "groove", groove);
@@ -295,7 +301,7 @@ export const bandScenes = {
       const busy = (v) => (v[3] + v[7]) / 2 / ((v[0] + v[1] + v[2] + v[4] + v[5] + v[6]) / 6);
       const on = busy(await lastBeat());
       await p.pick("drums", "groove", "Boom-bap");
-      await p.page.click("#fills-toggle");
+      await p.press("#fills-toggle");
       const off = busy(await lastBeat());
       checks.push({ what: "Fills in bars 4 and 8", meant: "busier with fills on", said: `${on.toFixed(2)} times the other bars with fills, ${off.toFixed(2)} without`, ok: on > 1.25 && off < 1.25 });
       const amount = async (v) => {
@@ -310,7 +316,7 @@ export const bandScenes = {
   },
   chords: {
     says: "The chords alone: does each bar sound the chord that is written, in many keys, and split bars too?",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
@@ -349,7 +355,7 @@ export const bandScenes = {
   },
   comping: {
     says: "Every comping rhythm: something plays in each bar, and it is the chord.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
@@ -378,7 +384,7 @@ export const bandScenes = {
   },
   bass: {
     says: "The bass alone: the root of each chord, walking lines by step, and every bass style.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
@@ -416,7 +422,7 @@ export const bandScenes = {
   },
   sounds: {
     says: "Every instrument on the page: it sounds, in tune, and about as loud as the others.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const checks = [];
       await p.pick("countin", "countin", "1 bar");
@@ -464,18 +470,18 @@ export const bandScenes = {
     },
   },
   styles: {
-    says: "Each entry of Start from a style: the tempo it sets is the tempo you hear, and all three parts play.",
-    options: { guitar: "made" },
+    says: "Each entry of Style: the tempo it sets is the tempo you hear, and all three parts play.",
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p) {
       const bad = [];
-      const names = (await p.page.locator("#band-style option").allTextContents()).slice(1);
+      const names = (await p.page.locator("#style option").allTextContents()).slice(1);
       await p.pick("countin", "countin", "1 bar");
       for (const n of names) {
-        await p.page.selectOption("#band-style", { label: n });
+        await p.choose("#style", { label: n });
         // Vinyl dust crackles, and a crackle hides a tick from the player's ear.
         await p.open("drums");
-        if ((await p.page.getAttribute("#dust-toggle", "aria-pressed")) === "true") await p.page.click("#dust-toggle");
-        const bpm = Number(await p.page.inputValue("#bpm"));
+        if ((await p.page.getAttribute("#dust-toggle", "aria-pressed")) === "true") await p.press("#dust-toggle");
+        const bpm = Number(await p.page.inputValue("#bpm-mini"));
         const on = await p.page.locator("#harmony-toggle, #bass-toggle, #drums-toggle").evaluateAll((all) => all.filter((b) => b.ariaPressed === "true").length);
         const beats = Number((await p.text("#sentence")).match(/(\d+)\/\d/)?.[1] ?? ({ "Teental (tabla)": 16, "Rupak (7)": 7, "7/8 groove": 7, "5/4 jazz": 5, "Jazz waltz": 3 }[n] ?? 4));
         try {
@@ -484,7 +490,7 @@ export const bandScenes = {
           if (on !== 3) bad.push(`${n}: ${on} of 3 parts are on`);
         } catch (err) {
           bad.push(`${n}: ${err.message.slice(0, 90)}`);
-          if ((await p.text("#start")) !== "Start") await p.page.click("#start");
+          if ((await p.text("#start")) !== "Play") await p.page.click("#start");
           await sleep(500);
         }
       }

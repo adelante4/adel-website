@@ -1,21 +1,6 @@
-/* Metronome page. Uses the shared tokens from site.css. */
-.metro-page {
-  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center;
-  gap: 32px; padding: 56px 32px 64px 80px;
-}
+/* The controls of the Songs page: sounds, practice tools, listening, licks. Uses the shared tokens from site.css. The layout of the page is in songs.css. */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* ---- Tempo column ---- */
-.status { margin: 0; width: 100%; text-align: center; min-height: 1.6em; font-size: 13px; }
-.transport { display: flex; gap: 8px; width: 100%; align-items: stretch; }
-.transport .btn { flex: 1 1 0; font-weight: 700; }
-.transport .go { flex: 2 1 0; }
-/* The one red button: Start. While the band plays it is black, as any button that is on. */
-.transport .go[aria-pressed="false"] { background: var(--accent); }
 .bpm-mini { display: none; }
-.slider-chip { width: 100%; display: block; padding: 10px 16px; }
-.hint { margin: 0; width: 100%; font-size: 12px; opacity: 0.7; }
-/* What is switched on, right under the dial. */
-/* ---- Stage: rooms ---- */
 .field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .label { font-size: 13px; font-weight: 700; }
 .label b { margin-left: 8px; color: var(--accent); }
@@ -54,23 +39,7 @@ select {
 .beats .bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .col.on .bar { outline: 3px solid var(--accent); outline-offset: 2px; }
 .col.on .n { color: var(--accent); font-weight: 700; }
-/* ---- Chord form ---- */
-.form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-.cell { flex: 1 1 88px; max-width: 150px; display: flex; flex-direction: column; gap: 4px; }
-.cell .no { font-size: 11px; opacity: 0.7; }
-.cell .pair { display: flex; }
-.chord {
-  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 4px; margin-right: -1.5px;
-  border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink);
-  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
-}
-@media (hover: hover) { .chord:hover { background: var(--accent); } }
-.chord[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.chord.on { outline: 3px solid var(--accent); outline-offset: 2px; position: relative; z-index: 1; }
-.form + .inline { margin-top: 4px; }
 .field label.label + input[type="range"] { margin-bottom: 8px; }
-/* ---- Band layers ---- */
-/* ---- Pedals ---- */
 #freeze[hidden] { display: none; }
 /* ---- Share ---- */
 .share-url {
@@ -79,100 +48,22 @@ select {
 }
 .share-url[hidden] { display: none; }
 #notice { min-height: 1.6em; text-align: center; width: 100%; }
-@media (prefers-reduced-motion: reduce) {
-}
 @media (max-width: 640px) {
-  .metro-page { padding: 72px 16px 110px 56px; gap: 20px; }
   .beats .bar { height: 96px; }
-  .hint { display: none; }
-  .transport {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; width: auto; gap: 6px;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1.5px solid var(--ink);
-  }
-  .transport .bpm-mini { display: flex; align-items: center; justify-content: center; flex: 1 1 0; font-weight: 700; font-size: 18px; order: 2; }
-  .transport .go { order: 1; }
-  .transport #tap { order: 3; }
-  .transport #bpm-down { order: 4; flex: 0 0 44px; }
-  .transport #bpm-up { order: 5; flex: 0 0 44px; }
-  .transport .btn { min-height: 48px; }
 }
-/* Calm ground: no busy moiré on this page. One faint ring field sits behind the dial and fades out. */
-.moire { display: none; }
 body { background: var(--bg); }
-.metro-page::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: repeating-radial-gradient(circle at 25% 32%, rgba(17, 17, 17, 0.09) 0 1px, transparent 1px 14px);
-  -webkit-mask-image: radial-gradient(circle at 25% 32%, #000 0, transparent 46vmax);
-  mask-image: radial-gradient(circle at 25% 32%, #000 0, transparent 46vmax);
-}
-.metro-page { isolation: isolate; }
 /* Type: plain, high contrast */
 .note { font-size: 13px; line-height: 1.55; color: #3a3a37; }
-.hint { font-size: 12px; opacity: 1; color: #55554f; }
-.status { font-size: 14px; font-weight: 700; }
 .label { font-size: 14px; }
 /* Tempo slider: hairline track, round red thumb */
-.slider-chip { background: none; padding: 0; }
 input[type="range"] { -webkit-appearance: none; appearance: none; background: none; height: 28px; }
 input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
 input[type="range"]::-moz-range-track { height: 2px; background: var(--ink); }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); }
 input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); }
-/* The room is a sheet: solid, with a heavy top edge */
 .field + .field { padding-top: 0; }
-.status { text-align: left; padding: 0; }
-.hint { padding: 0; }
-@media (max-width: 640px) {
-}
-/* Lead-sheet layout: four bars to a line */
-.form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 0; }
-.cell { flex: none; max-width: none; min-width: 0; padding: 0 0 0 0; border-left: 2px solid var(--ink); }
-.cell:nth-child(4n) { border-right: 2px solid var(--ink); }
-.cell .no { padding-left: 6px; }
-.chord { border-width: 0 0 1.5px 0; margin-right: 0; font-size: clamp(11px, 3.2vw, 15px); padding: 8px 2px; min-height: 44px; overflow: hidden; text-overflow: ellipsis; }
-.cell .pair .chord + .chord { border-left: 1.5px solid var(--ink); }
-.chord.on { outline-offset: -3px; }
-/* ---- Tune room ---- */
-.lens-field .segs { width: 100%; }
-/* Now / next: big enough to read from a music stand. */
-.now-next { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
-.nn-card { border: 1.5px solid var(--ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--bg); }
-.nn-card.now { background: var(--ink); color: var(--bg); }
-.nn-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
-.nn-role { font-weight: 700; }
-.nn-card.now .nn-role { color: var(--accent); }
-.nn-chord { font-size: clamp(30px, 6vw, 48px); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.nn-card.next .nn-chord { font-size: clamp(22px, 4.2vw, 32px); }
-.nn-fn { font-size: 12px; opacity: 0.85; }
-.nn-fn b { font-size: 15px; }
-.nn-gt { display: flex; gap: 14px; }
-.nn-hint { font-size: 12px; font-weight: 700; color: var(--accent); }
-.nn-card.next .nn-hint { color: var(--ink); background: var(--accent); align-self: flex-start; padding: 1px 6px; }
-.nn-fret { max-width: 150px; }
-.nn-card.next .nn-fret { max-width: 110px; }
-.nn-beats { display: flex; gap: 6px; margin-top: 2px; }
-.nn-beats i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; }
-.nn-beats i.on { background: var(--accent); border-color: var(--accent); }
-/* Chart cells under each lens */
-.half { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; position: relative; }
-.pair { align-items: stretch; }
-.half .chord { margin-right: 0; width: 100%; border-width: 0 0 1.5px 0; }
-.pair .half + .half { border-left: 1.5px solid var(--ink); }
-.cell .no b.kt { color: var(--accent); font-weight: 700; }
-.half .num { padding: 5px 2px 2px; font-size: 13px; font-weight: 700; text-align: center; }
-.half[data-cad]::after { content: ""; display: block; height: 5px; margin-top: 3px; background: var(--accent); }
-.half[data-cad="start"]::after { margin-left: 3px; }
-.half[data-cad="end"]::after { margin-right: 3px; }
-.gts { display: flex; flex-direction: column; gap: 1px; padding: 4px 4px 2px; align-items: center; }
-.gt { font-size: 12px; font-weight: 700; display: inline-flex; gap: 3px; align-items: baseline; padding: 0 4px; }
-.gt i { font-style: normal; font-size: 9px; opacity: 0.6; font-weight: 400; }
-.gt.tie { background: var(--accent); }
-.gt.big { font-size: 20px; }
-.gt.big i { font-size: 12px; }
-.nn-card.now .gt.tie { color: var(--ink); }
 .fretbox { display: flex; justify-content: center; padding: 6px 0 4px; }
 .fret { width: 100%; max-width: 62px; height: auto; display: block; }
-.fret.big { max-width: none; }
 .fret .nut { stroke: currentColor; stroke-width: 1; }
 .fret .nut.on { stroke-width: 3; }
 .fret .fl, .fret .st { stroke: currentColor; stroke-width: 0.7; opacity: 0.55; }
@@ -180,12 +71,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .fret .dot.n { fill: currentColor; }
 .fret .dot.gt { fill: var(--accent); stroke: var(--accent); }
 .fret .dot.root { fill: none; }
-.fret .dl { font-size: 6.4px; font-weight: 700; fill: var(--bg); }
-.fret .dl.gt { fill: var(--ink); }
-.fret .dl.root { fill: currentColor; }
-.nn-card.now .fret .dl.n { fill: var(--ink); }
 .fret .fn { font-size: 8px; fill: currentColor; }
-.fret .sn { font-size: 6.5px; fill: currentColor; opacity: 0.7; }
 /* What the tune shares */
 .dna { border-top: 1.5px solid var(--ink); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
 .dna-body { display: flex; flex-direction: column; gap: 12px; }
@@ -198,39 +84,18 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .dna-who { font-size: 12px; }
 .dna-tune { border: 0; padding: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; color: var(--ink); }
 @media (hover: hover) { .dna-tune:hover { color: var(--accent); } }
-@media (max-width: 640px) {
-  .now-next { grid-template-columns: 1fr; }
-  .nn-card.next .nn-chord { font-size: 26px; }
-}
-.form[data-lens="function"] .half::after { content: ""; display: block; height: 5px; margin-top: 3px; background: transparent; }
-.form[data-lens="function"] .half[data-cad]::after { background: var(--accent); }
-.half[data-cad]::after { content: none; }
-.form[data-lens="function"] .half[data-cad]::after { content: ""; }
 .fret { max-width: 70px; }
 /* The click is the metronome: its own control, under the tempo, whatever the band does. */
 .click-mode { width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .click-mode .segs { width: 100%; }
 .click-mode .seg { flex: 1 1 0; }
-/* A small lit dot on a room means something in it is switched on. */
 #write-text, #save-name { width: 100%; font: inherit; font-size: 14px; padding: 10px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; }
 #write-text { resize: vertical; line-height: 1.5; }
 #delete-go[hidden] { display: none; }
-/* ---- Intents: what do you want to do? ---- */
-/* ================= One page, one column ================= */
-.metro-page { display: block; padding: 64px 24px 140px 80px; }
-.flow { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
 
-/* Tempo head: the dial, and what belongs to it */
-.metro-page .top { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 32px; }
-.top-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .quiet-row { display: flex; gap: 8px; }
 .quiet-row .btn { flex: 0 1 140px; }
-.hint { margin: 0; }
 
-/* Sections */
-.block { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.block h2 { margin: 0; font-size: clamp(34px, 6vw, 52px); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; }
-.lede { margin: 0; max-width: 54ch; font-size: 14px; color: #3a3a37; }
 /* Help: a ? next to the name opens the words under it. */
 .ask { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .q {
@@ -292,33 +157,13 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .more-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 4px 14px 16px; }
 .more[open] > summary { border-bottom: 1.5px solid var(--ink); }
 .more .dna { border-top: 0; padding: 14px; }
-.chart-note { margin: 0; padding: 10px 12px; font-size: 14px; font-weight: 700; background: #ffe9a8; border: 1.5px solid var(--ink); }
-.chart-note[hidden] { display: none; }
 .editor { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1.5px solid var(--ink); background: #fbfbf9; }
 .editor[hidden] { display: none; }
-.style-row { align-items: flex-start; }
 #notice .undo { margin-left: 6px; min-height: 32px; }
 
-/* Transport: always at the bottom, big enough for a thumb */
-.transport {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; width: auto; gap: 8px; justify-content: center;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1.5px solid var(--ink);
-}
-.transport .btn { flex: 0 0 auto; min-height: 52px; min-width: 52px; font-weight: 700; }
-.transport .go { flex: 0 1 200px; min-width: 110px; order: 1; font-size: 17px; }
-.transport #bpm-down { order: 2; }
-.transport .bpm-mini { order: 3; display: flex; align-items: center; justify-content: center; min-width: 64px; font-size: 22px; font-weight: 700; }
-.transport #bpm-up { order: 4; }
-.transport #tap { order: 5; padding-inline: 18px; }
 @media (max-width: 640px) {
-  .metro-page { padding: 72px 16px 130px 56px; }
-  .flow { gap: 34px; }
-  .metro-page .top { gap: 16px; }
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel { padding: 14px; box-shadow: 4px 4px 0 var(--ink); }
-  .transport { gap: 6px; padding-inline: 10px; }
-  .transport .go { flex: 1 1 0; }
-  .transport .bpm-mini { min-width: 52px; }
 }
 .slider-wrap { display: block; width: 100%; padding: 6px 0; }
 #chips-sound { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -353,12 +198,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 
 /* Phone: the header is on top (site.css), and the record gets the full width. */
 @media (max-width: 640px) {
-  .metro-page { padding: 108px 20px 130px; }
-  .metro-page :is(.name-tab, .menu) { background: none; }
-  .style-row select { width: 100%; }
-  .metro-page .top { justify-content: center; text-align: left; }
   .vinyl { width: min(72vw, 270px); }
-  .top-side { flex: 1 1 100%; }
   .quiet-row .btn { flex: 1 1 0; }
 }
 
@@ -368,7 +208,6 @@ input.bpm, input.bpm-mini {
   padding: 0; margin: 0; box-shadow: none; appearance: none; -moz-appearance: textfield;
 }
 .vinyl input.bpm { width: 3.1ch; font-size: clamp(34px, 11vw, 48px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; cursor: text; }
-.transport input.bpm-mini { width: 3.2ch; min-width: 0; font-size: 22px; font-weight: 700; flex: 0 0 auto; }
 @media (hover: hover) { input.bpm:hover, input.bpm-mini:hover { text-decoration: underline dotted; text-underline-offset: 6px; } }
 input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(--ink, #111); outline-offset: 3px; text-decoration: none; background: var(--bg, #fff); }
 
@@ -386,30 +225,8 @@ input.bpm:focus-visible, input.bpm-mini:focus-visible { outline: 3px solid var(-
 .ex-parts label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .export-body select { max-width: 100%; }
 
-/* Scales lens */
+/* The scale under a chord */
 .scl { font-size: 11px; opacity: 0.75; display: block; margin-top: 2px; }
-.nn-scale { font-weight: 700; margin: 6px 0 4px; }
-.nn-notes, .nn-arp { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-.nt { font-size: 14px; opacity: 0.6; }
-.nt.ct { opacity: 1; font-weight: 700; }
-.nn-target { margin-top: 6px; font-weight: 700; color: var(--accent); }
-.nn-card.now .nn-target { color: inherit; border-top: 1px solid currentColor; padding-top: 6px; }
-
-/* ---- Song form: A A B A ---- */
-.form-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
-.form-strip[hidden] { display: none; }
-.form-name { font-size: 13px; font-weight: 700; margin-right: 4px; }
-.form-chip { border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; min-height: 36px; }
-.form-chip small { margin-left: 6px; font-size: 11px; opacity: 0.7; }
-@media (hover: hover) { .form-chip:hover { background: var(--accent); color: var(--ink); } }
-.form-chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-@media (hover: hover) { .form-chip[aria-pressed="true"]:hover { background: var(--ink); color: var(--bg); } }
-.cell.sec-start { border-left-width: 6px; }
-.cell[data-tint="1"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.cell[data-tint="2"] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
-.cell[data-tint="3"] { background: color-mix(in srgb, var(--ink) 16%, transparent); }
-.cell .no b.sec { display: inline-block; min-width: 1.5em; padding: 0 4px; margin-right: 6px; text-align: center; background: var(--ink); color: var(--bg); font-weight: 700; }
-.nn-bar b { font-weight: 700; }
 
 /* Listen: the microphone, and the report of a take */
 .ls { width: 100%; border: 1.5px solid var(--ink); background: #fbfbf9; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
@@ -591,7 +408,7 @@ button.tab-col { cursor: pointer; }
 .lk-score { font-size: 13px; }
 .lk-result .segs { flex: 1 1 240px; }
 
-/* The strip above the transport: the next lick, or the form game */
+/* The strip above the buttons: the next lick, or the form game */
 .call { position: fixed; left: 0; right: 0; z-index: 29; background: #fbfbf9; border-top: 1.5px solid var(--ink); padding: 8px 16px; }
 .call[hidden] { display: none; }
 .call-line { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
@@ -604,7 +421,6 @@ button.tab-col { cursor: pointer; }
 .call.now { background: var(--accent); }
 .call-tab { max-width: 760px; margin: 8px auto 0; }
 .call-tab[hidden] { display: none; }
-.has-call .metro-page, .form-game .metro-page { padding-bottom: 300px; }
 .form-tap { text-align: center; }
 .form-tap .btn { width: min(760px, 100%); min-height: 96px; font-size: 24px; font-weight: 700; background: var(--accent); touch-action: manipulation; }
 .form-tap .btn.hit { animation: fg-hit 0.25s ease-out; }
@@ -612,8 +428,6 @@ button.tab-col { cursor: pointer; }
 @keyframes fg-hit { from { background: var(--ink); color: var(--bg); } }
 .form-hidden { display: none; padding: 32px 14px; border: 1.5px dashed var(--ink); text-align: center; font-weight: 700; }
 .form-game .form-hidden { display: block; }
-.form-game :is(#now-next, #form-strip, #form, .lens-field, #more-dna, #more-write) { display: none; }
-.form-game #status { visibility: hidden; }
 .fg-list { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .fg-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
 .fg-row .label { width: 100%; }
@@ -638,17 +452,9 @@ button.tab-col { cursor: pointer; }
 .sit-result { width: 100%; display: flex; flex-direction: column; gap: 12px; border-top: 1.5px solid var(--ink); padding-top: 14px; }
 .sit-result > p { margin: 0; }
 .sit-result tr.held td:nth-child(3) { font-weight: 700; }
-#preset-note a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) {
-  select, .seg, .btn.small, .form-chip { min-height: 44px; }
+  select, .seg, .btn.small { min-height: 44px; }
   .dna-tune, .ls-link { min-height: 44px; }
-}
-/* The smallest phones: the five buttons still fit. */
-@media (max-width: 360px) {
-  .transport { gap: 4px; padding-inline: 8px; }
-  .transport .btn { min-width: 46px; padding-inline: 8px; }
-  .transport .go { min-width: 84px; }
-  .transport #tap { padding-inline: 10px; }
 }

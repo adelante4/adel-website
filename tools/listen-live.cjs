@@ -18,9 +18,9 @@ if (PLANT.tune) Object.assign(PLANT, { bars: 26, bleed: 0, direct: true });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  await page.goto("http://localhost:8765/metronome.html?bench");
+  await page.goto("http://localhost:8765/songs.html?bench#metronome/check");
   await page.evaluate(() => localStorage.clear());
-  await page.goto("http://localhost:8765/metronome.html?bench");
+  await page.reload();
   await page.waitForFunction(() => window.__bench);
 
   // The made-up room, in the page's own audio context.
@@ -54,7 +54,7 @@ if (PLANT.tune) Object.assign(PLANT, { bars: 26, bleed: 0, direct: true });
   }, PLANT);
 
   await page.evaluate((P) => window.__bench.applyPatch({ pattern: { bpm: P.bpm }, practice: { countIn: 2 }, ...(P.tune ? { harmony: { on: true, form: [["Dm7"], ["G7"], ["Cmaj7"], ["Cmaj7"]] } } : {}) }), PLANT);
-  await page.click("#listen-mic");
+  await page.evaluate(() => document.querySelector("#listen-mic").click()); // "Check my solo" would start the band too
   await page.waitForFunction(() => window.__bench.listen.on);
   if (process.env.MODE === "headphones") {
     // Measure the delay once with the sweep (an earcup held to the microphone), then cut the band out of the room.

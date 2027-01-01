@@ -262,7 +262,7 @@ export function bandSetup(id) {
   return { v: 1, p: { bpm }, r: { countIn: 1 }, h: { on: !comping, form: SHIFTS.flatMap((n) => bandBars(moveChords(chords, n))) }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
 }
 /** The address that opens the metronome with that setup. It is a share link, as share.js reads it. */
-export const bandLink = (id) => `metronome.html#p=${pack(bandSetup(id))}`;
+export const bandLink = (id) => `songs.html#p=${pack(bandSetup(id))}`;
 
 /** The exercise as a lick for the lick book: { name, over, beats, bpm, notes }. */
 export function lickOf(id) {
@@ -271,9 +271,9 @@ export function lickOf(id) {
   return { name: nameOf(id), over: bandBars(chords), beats: 4, bpm, notes: parseLine(line).notes.map((n) => ({ beat: round(n.at / 2), dur: round(n.len / 2), midi: n.midi })) };
 }
 /** The address that adds the exercise to the lick book of the metronome, as lickFromLink in book.js reads it. Chords are not a lick: null. */
-export const lickLink = (id) => (DRILLS[id].comping ? null : `metronome.html?lick=${pack(lickOf(id))}`);
+export const lickLink = (id) => (DRILLS[id].comping ? null : `songs.html?lick=${pack(lickOf(id))}`);
 
-export const tuneLink = (id) => `metronome.html?tune=${DRILLS[id].tune[0]}`;
+export const tuneLink = (id) => `songs.html?tune=${DRILLS[id].tune[0]}`;
 /** The page of Solos for the tune, or null when it has no solo on it. */
 export const solosLink = (id) => (DRILLS[id].solos === false ? null : `solos.html#${DRILLS[id].tune[0]}`);
 

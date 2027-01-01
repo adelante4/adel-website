@@ -10,7 +10,7 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `about.html`
 - `songs.html`: find a song, and do everything with it beside its chart: play with the band, practise, check a solo, licks, solos, transcribe. `songs.html#metronome` is the click alone and `songs.html#licks` the lick book
 - `transcribe.html`: slow down and write down any recording. The same page opens inside a song
-- `metronome.html`: the old metronome page. Everything on it is in `songs.html` too
+- `metronome.html`: no page of its own any more. It sends old links on to `songs.html`, with the setup, tune or lick they carry
 - `solos.html`: in the Notes section. Recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
 ## Songs
@@ -19,6 +19,7 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 
 - **Key**: up or down by a semitone. The page remembers the key of each song. A tap on the key goes back to the key of the chart.
 - **Play** starts the band under the chart, after one bar of count-in, and the chord that sounds is marked. The space bar does the same. The band, the meter and the tempo fit the style of the song.
+- **The form** stands over the chart, such as AABA, with a button for each section. A press goes there, also while the band plays, and the section that sounds is marked. The letter on the chart repeats its section.
 - **One view**: the chart stays. Neck, Band, Practice, Check, Licks, Solos and More open beside it, one at a time, and close again with the cross, Escape or the same button; the music goes on. On a phone they open between the chart and the buttons. A red dot on a button says that something in there is on.
 - **Neck** (`#top-body-and-soul/play`) shows the chord on a guitar neck. Two beats before the next chord, rings show the places that it adds. A scale shows no rings, because it covers the neck. Tap a chord to open the neck on it; while the band plays, the band goes to that bar. "Repeat" keeps the band in one part of the form.
 - **On the neck**: the arpeggio, a scale, or under "More" the guide tones, one voicing, and the function of each chord.
@@ -34,7 +35,7 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - **Songs from iReal Pro**: paste an `irealb://` link, or open the HTML file that iReal Pro shares. An added song keeps its chords as written, up to four in a bar, with bass notes and alterations. The band plays one or two chords in a bar. An added song takes the place of a song with the same title, and keeps its solos. The songs stay in this browser.
 - **Limits**: the first 64 bars of a chart; repeats are written out. Safari can clear the storage of a site that is not opened for a week, so keep the playlist in iReal Pro. A meter other than 4/4, 3/4 and 5/4 plays without drums.
 
-The code is in `assets/js/songs/`. Pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved), `ireal.js` (reads the link), `steps.js` (the chart as steps to play, parts, and the scale of each step), `neck.js` (the notes on the neck), `changes.js` (a chart changed by hand), `check.js` (chord tones by bar) and `backup.js` (the file for another device). `songs.js` wires the list, `songview.js` one song with its panels, `draw.js` draws the neck and the chords, and `solosview.js` is the panel Solos. The engine is the one of the metronome page: `metronome.js` exports it as `desk`.
+The code is in `assets/js/songs/`. Pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved), `ireal.js` (reads the link), `steps.js` (the chart as steps to play, parts, and the scale of each step), `neck.js` (the notes on the neck), `changes.js` (a chart changed by hand), `check.js` (chord tones by bar) and `backup.js` (the file for another device). `songs.js` wires the list, `songview.js` one song with its panels, `draw.js` draws the neck and the chords, and `solosview.js` is the panel Solos. The engine is `assets/js/metronome/metronome.js`, which exports `desk`. `analysis.js` finds the cadences and names each chord in the key it is working in, `voicing.js` picks guitar shapes with the least hand movement, and `dna.js` finds the four-bar pieces that a song shares with others, matched by shape and not by key.
 
 ## Solos
 
@@ -48,7 +49,7 @@ Most solos (111) come from the [Weimar Jazz Database](https://jazzomat.hfm-weima
 
 Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links to other sites, about half were opened; the rest are as the index page of their site gives them.
 
-`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Songs page, ready to play along. `metronome.html?tune=top-body-and-soul` loads a tune on the old metronome page, `songs.html?tune=` in the song view.
+`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Songs page, ready to play along. `songs.html?tune=top-body-and-soul` opens it too.
 
 ## Transcribe
 
@@ -139,8 +140,8 @@ Setup steps are in `worker/README.md`. Until `assets/js/config.js` has the Worke
 - **Comping.** The exercise is chords: three-note shells, four-note shapes on the top strings, and the Charleston. The band's piano stays out, here and in the metronome. Every shape fits one hand on a guitar in every key.
 - **Hide notes.** Shows only the chords, so a line is learned by ear. The exercises in Ears start like that.
 - **The band in the metronome.** A share link with the chords of the exercise in all twelve keys (48 bars), piano, a walking bass and drums.
-- **A song.** `metronome.html?tune=...` for a tune that has the trick, and its page on Solos when Solos has a solo on it.
-- **The lick book.** `metronome.html?lick=...` adds the exercise as a lick, once. Chords are not a lick, so Comping has no such link. `lickFromLink` in `book.js` reads the link through the same gate as a saved lick.
+- **A song.** `songs.html?tune=...` for a tune that has the trick, and its page on Solos when Solos has a solo on it.
+- **The lick book.** `songs.html?lick=...` adds the exercise as a lick, once. Chords are not a lick, so Comping has no such link. `lickFromLink` in `book.js` reads the link through the same gate as a saved lick.
 - **Practice for X minutes.** 5, 10, 20 or 30 minutes. The page makes a list of drills: one that is due again, a new one, something else, and in the longer ones a warm-up and a song. It leads through them one at a time with a clock. When the time of a drill is over, the band ends its round and stops. You say how it went: a drill that went well comes back after 2 days, then 4, 8, 16, 32, and one that didn't comes back tomorrow. Twelve keys come only after one key went well. A practice that was left in the middle can go on the same day. The log stays in the browser (`adelChopsSessions`).
 - **Ticks.** The page keeps what is done, with the day, in the browser and shows it in percent.
 
@@ -158,7 +159,7 @@ Every three posts make a new vinyl.
 
 ## Metronome
 
-`metronome.html` is a practice metronome: odd meters, swing, chance, gap trainer, tempo ladder, count-in, share links, a chord progression builder with an electric piano, and a band you build in layers: chords (20 chord sounds: sampled pianos, strings, horn, trumpet and organs, plus synths made in code: Analog poly, Supersaw, Dark drone, Glass bells), bass (walking, two-feel, bossa, lofi and more, 10 sounds), and drums (16 grooves, 10 kits), each with its own volume. A few standards are included as changes only (typical changes, check against your own chart). Every sound has a synth fallback. It has no build step. The code is plain ES modules in `assets/js/metronome/`. The timing logic (`timeline`, `pattern`, `overlay`, `chords`, `comping`, `groove`, `transport`, `share`) does not touch Web Audio, so it runs under Node.
+`songs.html#metronome` is a practice metronome on its own, and every song has the same controls in its panels: odd meters, swing, chance, gap trainer, tempo ladder, count-in, share links, a chord progression builder with an electric piano, and a band you build in layers: chords (20 chord sounds: sampled pianos, strings, horn, trumpet and organs, plus synths made in code: Analog poly, Supersaw, Dark drone, Glass bells), bass (walking, two-feel, bossa, lofi and more, 10 sounds), and drums (16 grooves, 10 kits), each with its own volume. A few standards are included as changes only (typical changes, check against your own chart). Every sound has a synth fallback. It has no build step. The code is plain ES modules in `assets/js/metronome/`. The timing logic (`timeline`, `pattern`, `overlay`, `chords`, `comping`, `groove`, `transport`, `share`) does not touch Web Audio, so it runs under Node.
 
 ```
 npm test
@@ -191,17 +192,13 @@ GitHub Pages: Settings, Pages, deploy from branch `main`, folder `/ (root)`.
 
 ## Top 100
 
-The "Top 100" group in the chord picker is the JazzStandards.com top 100 (`tools/top100.txt`), with the changes taken from an iReal Pro playlist that holds them: `node tools/build-top-100.mjs <file with the irealb:// link>` writes `assets/js/metronome/top100.js`. Bars with more than two chords keep two, and chord types are mapped to the ones the page knows. Check them against your own chart.
+The top 100 songs in the list are the JazzStandards.com top 100 (`tools/top100.txt`), with the changes taken from an iReal Pro playlist that holds them: `node tools/build-top-100.mjs <file with the irealb:// link>` writes `assets/js/metronome/top100.js`. Bars with more than two chords keep two, and chord types are mapped to the ones the page knows. Check them against your own chart.
 
-The "My standards" group (your Notion list) is built the same way from your own charts: `node tools/build-my-standards.mjs <file with the irealb:// link>`.
-
-## The page and the Tune section
-
-The page is one column: Sound (Metronome, Chords, Bass, Drums and Feel as chips, each opening its settings in one panel, plus a plain sentence from `sentence.js` saying what you hear), Practice (count-in, gap, ladder, trade fours), then Tune, with Start and tempo fixed at the bottom. Every control exists once. The Tune section holds the chart. A lens changes what each bar shows: chord names, Roman numerals (`analysis.js` finds ii-V-I, ii-V-i, V-I and tritone-sub cadences and names each chord in the key it is working in), the 3rd and 7th of each chord (`tune.js`), or a four-string guitar shape per chord (`voicing.js` searches shapes and picks a path with the least hand movement). The Now/Next strip follows the playhead. Under the chart, `dna.js` lists the four-bar pieces the tune shares with the others in the library, matched by shape, not by key.
+"My standards" (your Notion list) are built the same way from your own charts: `node tools/build-my-standards.mjs <file with the irealb:// link>`.
 
 ## Offline and install
 
-`manifest.webmanifest`, `sw.js` and `assets/js/metronome/offline.js` make the metronome an installable app that works with no connection. The service worker saves the app files when the page first loads. A button under "Use offline or install as an app" saves all the sounds (about 47 MB). `offline-manifest.json` lists every file with a content hash. After adding or rebuilding any file under `assets/`, run `node tools/offline-manifest.mjs`; a test fails if it is out of date. The screen stays awake while the metronome plays, where the browser allows it.
+`manifest.webmanifest`, `sw.js` and `assets/js/metronome/offline.js` make the Songs page, with the metronome, an installable app that works with no connection. The service worker saves the app files when the page first loads. A button under "Use offline or install as an app" saves all the sounds (about 47 MB). `offline-manifest.json` lists every file with a content hash. After adding or rebuilding any file under `assets/`, run `node tools/offline-manifest.mjs`; a test fails if it is out of date. The screen stays awake while the metronome plays, where the browser allows it.
 
 ## Export
 
@@ -214,11 +211,11 @@ Choosing 5/4 jazz, 5/8, 7/8 (2+2+3 or 3+2+2), 9/8, 11/8, Teental (16), Rupak (7)
 ## Smarter band
 
 - **Intensity** (Drums panel): 0.5 is the groove as written. Lower drops ghost notes and subdivisions; higher adds ghost notes, louder hits and more frequent fills. **Fills** are written-out drum fills (a crescendo of snare hits, sometimes with a kick) at the end of every fourth bar, landing on the next downbeat with an open hat and kick (every second above 0.75), now also for the triplet grooves (jazz, shuffle, brushes). **Pocket feel** puts the bass about 10 ms behind the beat, chords 4 ms, snare 5 ms, ride 5 ms ahead.
-- **Scales lens** (Tune room): the scale for each chord, its arpeggio, and a random tone to land on in the Now and Next cards. A dominant that falls to a minor chord gets the altered scale, a major chord on IV gets Lydian, vi gets Aeolian, iii Phrygian.
+- **Scales** (on the neck): the scale for each chord, its arpeggio, and a tone to land on. A dominant that falls to a minor chord gets the altered scale, a major chord on IV gets Lydian, vi gets Aeolian, iii Phrygian.
 
 ## Listen: the pocket coach
 
-Turn the microphone on in the Listen section and play along. The page finds every note you play, times it against the band, and reports when you stop. Nothing is recorded or sent; only each take's numbers are kept in the browser.
+Press "Check my solo" under Check, in a song or on the metronome, and play along. The page finds every note you play, times it against the band, and reports when you stop. Nothing is recorded or sent; only each take's numbers are kept in the browser.
 
 **What it measures.** The measures are the ones used in research on recorded jazz solos:
 - downbeat delay and offbeat delay (how late the first and the second eighth of each beat are against the band),
@@ -327,7 +324,8 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Drum styles, fills, intensity; walking bass and 20 bass styles; chords in all keys and 28 comping rhythms; 20 band styles | right |
 | Every sound: 21 chord instruments, 12 basses, 10 kits, 7 clicks | right |
 | Calls for a lick during a tune; practising it in one key and in all twelve | every answer right: the lick, other notes, silence |
-| 130 tunes under all lenses; keys, editing, saving; the share link | right |
+| Every song in the list with function, guide tones, scales and voicings under its chords; keys, editing, saving; the share link (1 January 2027) | right |
+| The form over the chart: known forms, a press while it is quiet and while the band plays, the bass that follows, a repeat that ends, a phone (1 January 2027) | right |
 | Export: WAV loops, MIDI, drum sounds, the MPC project file | right. Not opened on a real MPC |
 | Transcribe: loop, silence, saved loops, sessions, channels, bands, pitch, note hint | right, except: with the pitch shifted, notes can be about 10 cents off (up to 20 on low bass notes) |
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |

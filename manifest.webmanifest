@@ -1,8 +1,9 @@
 {
-  "name": "Metronome | Adel Mostafavi",
-  "short_name": "Metronome",
-  "description": "A practice metronome and backing band for jazz. Works offline.",
-  "start_url": "metronome.html",
+  "id": "/adel-website/metronome.html",
+  "name": "Songs | Adel Mostafavi",
+  "short_name": "Songs",
+  "description": "Chord charts of jazz standards, a band to play with, and a practice metronome. Works offline.",
+  "start_url": "songs.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
