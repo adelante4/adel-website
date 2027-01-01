@@ -8,12 +8,12 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `notes.html`: posts as tracks on a spinning vinyl, three per record
 - `post.html?slug=...`: a single note
 - `about.html`
-- `songs.html`: find a song, and do everything with it beside its chart: play with the band, practise, check a solo, licks, solos, transcribe. `songs.html#metronome` is the click alone and `songs.html#licks` the lick book
+- `songs.html`: find a song, and do everything with it beside its chart: play with the band, practise, check a solo, licks, solos, transcribe. `songs.html#metronome` is the click alone, behind the button Metronome over the list, and `songs.html#licks` the lick book
 - `transcribe.html`: slow down and write down any recording. The same page opens inside a song
 - `metronome.html`: no page of its own any more. It sends old links on to `songs.html`, with the setup, tune or lick they carry
 - `solos.html`: in the Notes section. Recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
-## Songs
+## Jam (`songs.html`)
 
 `songs.html` is the quick way to the changes of a song. Type a part of the title and press Enter. The chart shows in the short symbols of a lead sheet (Δ, –, ø, °), with the parts of the form marked. A form of 32 bars fits on one screen of a phone. `songs.html#top-body-and-soul` opens one song.
 
@@ -49,7 +49,7 @@ Most solos (111) come from the [Weimar Jazz Database](https://jazzomat.hfm-weima
 
 Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links to other sites, about half were opened; the rest are as the index page of their site gives them.
 
-`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Songs page, ready to play along. `songs.html?tune=top-body-and-soul` opens it too.
+`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Jam page, ready to play along. `songs.html?tune=top-body-and-soul` opens it too.
 
 ## Transcribe
 
@@ -198,7 +198,7 @@ The top 100 songs in the list are the JazzStandards.com top 100 (`tools/top100.t
 
 ## Offline and install
 
-`manifest.webmanifest`, `sw.js` and `assets/js/metronome/offline.js` make the Songs page, with the metronome, an installable app that works with no connection. The service worker saves the app files when the page first loads. A button under "Use offline or install as an app" saves all the sounds (about 47 MB). `offline-manifest.json` lists every file with a content hash. After adding or rebuilding any file under `assets/`, run `node tools/offline-manifest.mjs`; a test fails if it is out of date. The screen stays awake while the metronome plays, where the browser allows it.
+`manifest.webmanifest`, `sw.js` and `assets/js/metronome/offline.js` make the Jam page, with the metronome, an installable app that works with no connection. The service worker saves the app files when the page first loads. A button under "Use offline or install as an app" saves all the sounds (about 47 MB). `offline-manifest.json` lists every file with a content hash. After adding or rebuilding any file under `assets/`, run `node tools/offline-manifest.mjs`; a test fails if it is out of date. The screen stays awake while the metronome plays, where the browser allows it.
 
 ## Export
 

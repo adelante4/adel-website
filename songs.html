@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f3f1">
-<title>Songs | Adel Mostafavi</title>
+<title>Jam | Adel Mostafavi</title>
 <meta name="description" content="Chord charts of jazz standards. Find a song, see its changes in any key, and play it with a band.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270101n">
-<link rel="stylesheet" href="assets/css/metronome.css?v=20270101n">
-<link rel="stylesheet" href="assets/css/songs.css?v=20270101n">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101o">
+<link rel="stylesheet" href="assets/css/metronome.css?v=20270101o">
+<link rel="stylesheet" href="assets/css/songs.css?v=20270101o">
 </head>
 <body data-app="songs">
 <div class="page songs-page">
   <a class="name-tab" href="index.html">Adel Mostafavi</a>
-  <nav class="menu" aria-label="Site"><a href="songs.html" aria-current="page">Songs</a><a href="songs.html#metronome">Metronome</a><a href="transcribe.html">Transcribe</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
+  <nav class="menu" aria-label="Site"><a href="songs.html" aria-current="page">Jam</a><a href="transcribe.html">Transcribe</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
 
   <main class="songs" id="finder">
-    <h1 class="sr">Songs</h1>
+    <h1 class="sr">Jam</h1>
     <input type="search" id="search" placeholder="Song or player" aria-label="Find a song, or a player who solos on it" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     <div class="filters">
       <select id="solos-by" aria-label="Songs with a written solo"><option value="">Any song</option><option value="any">With a written solo</option></select>
@@ -26,11 +26,12 @@
     </div>
     <p class="sr" id="count" role="status"></p>
     <div id="found"></div>
-    <section class="add" aria-label="Add songs">
+    <section class="add" aria-label="Metronome, licks and more songs">
       <div class="line">
-        <button class="btn" id="add-open" type="button" aria-expanded="false" aria-controls="add">Add songs from iReal Pro</button>
-        <a class="btn" href="#new">Write a progression</a>
+        <a class="btn" href="#metronome">Metronome</a>
         <a class="btn" href="#licks">My licks</a>
+        <a class="btn" href="#new">Write a progression</a>
+        <button class="btn" id="add-open" type="button" aria-expanded="false" aria-controls="add">Add songs from iReal Pro</button>
       </div>
       <div id="add" hidden>
         <label for="add-text">In iReal Pro, share a song or a playlist. Then open the file here, or paste the link.</label>
@@ -59,7 +60,7 @@
   </main>
 
   <main class="songs song" id="song" hidden>
-    <p class="back"><a href="songs.html">&larr; Songs</a></p>
+    <p class="back"><a href="songs.html">&larr; Jam</a></p>
     <div class="songtop">
       <h1 id="name"></h1>
       <div class="key" role="group" aria-label="Key">
@@ -533,6 +534,6 @@
 </div>
 <p class="says" id="band-status" role="status" aria-live="polite"></p>
 <div><p class="note" id="notice" role="status" aria-live="polite"></p></div>
-<script type="module" src="assets/js/songs/songs.js?v=20270101n"></script>
+<script type="module" src="assets/js/songs/songs.js?v=20270101o"></script>
 </body>
 </html>

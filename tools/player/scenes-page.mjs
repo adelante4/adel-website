@@ -1356,7 +1356,7 @@ export const pageScenes = {
       checks.push(none("Fields that do not zoom the page", fields), none("Links of the header are high enough for a finger", links));
 
       await open("index.html");
-      checks.push(same("Circles on the first screen", 5, await inView(".stone")));
+      checks.push(same("Circles on the first screen", 4, await inView(".stone")));
       for (const [title, heading] of [["Chops", "Chops"], ["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
         await open("notes.html");
         await page.locator("#list").getByRole("link", { name: title }).tap();
@@ -1385,7 +1385,7 @@ export const pageScenes = {
 
       await page.setViewportSize({ width: 844, height: 340 });
       await open("index.html");
-      checks.push(same("Circles on the first screen, the phone on its side", 5, await inView(".stone")));
+      checks.push(same("Circles on the first screen, the phone on its side", 4, await inView(".stone")));
       checks.push(same("The words about the site, the phone on its side", "seen", await page.locator(".intro").evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(120, b.top + 14)) ? "seen" : "covered"; })));
       await open("notes.html");
       checks.push(same("Notes on the first screen, the phone on its side", 2, await inView("#list a")));
