@@ -18,10 +18,11 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 
 - **Key**: up or down by a semitone. The page remembers the key of each song. A tap on the key goes back to the key of the chart.
 - **Play** starts the band under the chart, after one bar of count-in, and the chord that sounds is marked. The space bar does the same. The band, the meter and the tempo fit the style of the song.
-- **Play along** (`#top-body-and-soul/play`) puts the chord on a guitar neck, next to the chart. Two beats before the next chord its notes show as rings. Tap a chord to see it; while the band plays, the band goes to that bar. "Repeat" keeps the band in one part of the form.
+- **One view**: the chart stays. "Neck" and "Band" open beside it, and close again with the cross, Escape or the same button; the music goes on. On a phone they open between the chart and the buttons.
+- **Neck** (`#top-body-and-soul/play`) shows the chord on a guitar neck. Two beats before the next chord its notes show as rings. Tap a chord to open the neck on it; while the band plays, the band goes to that bar. "Repeat" keeps the band in one part of the form.
 - **On the neck**: the arpeggio, a scale, or under "More" the guide tones, one voicing, and the function of each chord.
 - **Scales**: each chord has the scales that work over it, and starts with the one that fits its place in the song. Pick another for this chord only, or for every chord of its kind. The pick stays with the song, in every key.
-- **Band**: piano, bass and drums on or off, their levels, and another style. The link there takes the song to the metronome page, for the sounds and the practice modes. The tempo and the style stay with the song; the levels are the same for all songs.
+- **Band**: piano, bass and drums go on or off with the buttons. Their levels and another style are in the panel. The tempo and the style stay with the song; the levels are the same for all songs.
 - **Songs from iReal Pro**: paste an `irealb://` link, or open the HTML file that iReal Pro shares. An added song keeps its chords as written, up to four in a bar, with bass notes and alterations. The band plays one or two chords in a bar. An added song takes the place of a song with the same title, and keeps its solos. The songs stay in this browser.
 - **Limits**: the first 64 bars of a chart; repeats are written out. Safari can clear the storage of a site that is not opened for a week, so keep the playlist in iReal Pro. A meter other than 4/4, 3/4 and 5/4 plays without drums.
 
@@ -39,7 +40,7 @@ Most solos (111) come from the [Weimar Jazz Database](https://jazzomat.hfm-weima
 
 Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links to other sites, about half were opened; the rest are as the index page of their site gives them.
 
-`solos.html#top-body-and-soul` opens one tune, and `metronome.html?tune=top-body-and-soul` loads it for the band.
+`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Songs page, ready to play along. `metronome.html?tune=top-body-and-soul` still loads a tune on the metronome page.
 
 ## Transcribe
 

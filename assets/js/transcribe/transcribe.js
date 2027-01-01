@@ -1,19 +1,19 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20270101d";
-import { buildPeaks, columns } from "./peaks.js?v=20270101d";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101d";
-import { createEngine } from "./engine.js?v=20270101d";
-import { createYouTube } from "./youtube.js?v=20270101d";
-import { createTimeline } from "./timeline.js?v=20270101d";
-import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101d";
-import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101d";
-import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101d";
-import { createNotesPlayer } from "./notesplayer.js?v=20270101d";
-import { createSoloView } from "./soloview.js?v=20270101d";
-import * as B from "./band.js?v=20270101d";
-import { isZip, chartFrom } from "./collection.js?v=20270101d";
-import { createCollections } from "./collectionview.js?v=20270101d";
-import * as store from "./store.js?v=20270101d";
+import * as C from "./core.js?v=20270101e";
+import { buildPeaks, columns } from "./peaks.js?v=20270101e";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101e";
+import { createEngine } from "./engine.js?v=20270101e";
+import { createYouTube } from "./youtube.js?v=20270101e";
+import { createTimeline } from "./timeline.js?v=20270101e";
+import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101e";
+import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101e";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101e";
+import { createNotesPlayer } from "./notesplayer.js?v=20270101e";
+import { createSoloView } from "./soloview.js?v=20270101e";
+import * as B from "./band.js?v=20270101e";
+import { isZip, chartFrom } from "./collection.js?v=20270101e";
+import { createCollections } from "./collectionview.js?v=20270101e";
+import * as store from "./store.js?v=20270101e";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
@@ -190,7 +190,7 @@ async function findNotes() {
   renderDraft();
   try {
     say("Loading the note finder (2 MB) ...");
-    finder ??= import("./notemodel.js?v=20270101d");
+    finder ??= import("./notemodel.js?v=20270101e");
     const model = await finder;
     await model.ready();
     const answer = same() && (await model.listen(heard(of.map((c) => c.subarray(Math.floor(a * rate), Math.ceil(b * rate))), rate, S.mode), (part) => { say(`Listening ... ${Math.round(part * 100)}%`); return same(); }));
@@ -222,7 +222,7 @@ async function addDraftNote() {
   const t = now(), rate = engine.rate, from = Math.max(0, t - 0.4), id = meta.id, of = channels;
   let midi = [...S.draft].reverse().find((n) => n.t <= t)?.midi ?? 60;
   try {
-    finder ??= import("./notemodel.js?v=20270101d");
+    finder ??= import("./notemodel.js?v=20270101e");
     const answer = await (await finder).listen(heard(of.map((c) => c.subarray(Math.floor(from * rate), Math.ceil((from + 1.6) * rate))), rate, S.mode));
     const key = keyAt(answer, t - from, S.playedOn);
     if (key.sure >= 0.3) midi = key.midi;
@@ -269,7 +269,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20270101d").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20270101e").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -476,7 +476,7 @@ async function openFile(file, id, grid) {
 let reader = null;
 async function tabFile(bytes) {
   status("Loading the tab reader ...");
-  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101d"); await reader; }
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101e"); await reader; }
   catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
   return readTab(await reader, bytes);
 }

@@ -1,7 +1,7 @@
 // Plays the band under a song on the Songs page: start, stop, and where in the song the sound is now.
-import { createAudio } from "../metronome/audio.js?v=20270101d";
-import { createTransport, routeEvents, dueEvents } from "../metronome/transport.js?v=20270101d";
-import { formPosition } from "../metronome/position.js?v=20270101d";
+import { createAudio } from "../metronome/audio.js?v=20270101e";
+import { createTransport, routeEvents, dueEvents } from "../metronome/transport.js?v=20270101e";
+import { formPosition } from "../metronome/position.js?v=20270101e";
 
 const AHEAD = 0.2; // seconds of sound queued ahead
 const AHEAD_HIDDEN = 1.1; // a hidden tab runs its timers slowly

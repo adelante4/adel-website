@@ -1,5 +1,5 @@
 /* Songs page: the search, the lists, and one song with its chart. Uses the shared tokens from site.css. */
-.songs-page { padding: 72px 24px 130px 80px; }
+.songs-page { padding: 72px 24px 72px 80px; }
 .songs { max-width: 680px; margin: 0 auto; font-size: 14px; line-height: 1.6; }
 .songs.song { max-width: 1080px; }
 .songs h1 { margin: 0; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -34,10 +34,6 @@
 .key .btn { width: 44px; padding: 0; margin-left: -1.5px; }
 .key #key { width: 58px; font-weight: 700; font-size: 15px; }
 .key #key:disabled { opacity: 1; }
-.steps { display: flex; margin-bottom: 14px; border-bottom: 1.5px solid var(--ink); }
-.steps a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; }
-.steps [aria-current] { background: var(--ink); color: var(--bg); font-weight: 700; }
-@media (hover: hover) { .steps a:not([aria-current]):hover { background: #e7e7e3; } }
 .chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(17, 17, 17, 0.25); border-left: 1.5px solid var(--ink); background: var(--bg); }
 .bar { position: relative; display: flex; align-items: center; justify-content: space-around; min-height: 66px; padding: 12px 4px 4px; border-right: 1.5px solid var(--ink); border-bottom: 1px solid rgba(17, 17, 17, 0.25); white-space: nowrap; }
 .bar.part { border-left: 4px double var(--ink); margin-left: -2px; }
@@ -57,15 +53,30 @@ button.ch { cursor: pointer; }
 .under a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
 .under span { display: inline-flex; align-items: center; min-height: 44px; color: #5a5a55; }
 
-/* Play along: the neck next to the chart, and the bar with Play */
-.stage { display: grid; gap: 16px 28px; }
-@media (min-width: 1000px) { .stage.play { grid-template-columns: minmax(0, 1fr) 420px; } .stage.play .hand { order: 2; position: sticky; top: 12px; align-self: start; } }
+/* The neck or the band opens beside the chart, and on a small screen between the chart and the buttons */
+.songs-page { padding-bottom: calc(var(--dock, 0px) + 32px); }
+.stage { display: grid; gap: 28px; }
 .stage > * { min-width: 0; }
-/* On a small screen the neck stays in sight while the chart moves under it. */
-@media (max-width: 999px) { .stage.play .hand { position: sticky; top: 0; z-index: 2; background: var(--bg); margin: 0 -4px; padding: 4px; } }
+.side { animation: side 0.16s ease-out; }
+#side-close { float: right; margin-left: 8px; }
+#more { width: 150px; }
+.songs .sq { width: 44px; padding: 0; font-size: 20px; }
+@keyframes side { from { transform: translateX(16px); opacity: 0; } }
+@media (min-width: 1000px) {
+  .stage.open { grid-template-columns: minmax(0, 1fr) 420px; }
+  .side { position: sticky; top: 12px; align-self: start; padding-left: 20px; border-left: 1.5px solid var(--ink); }
+}
+@media (max-width: 999px) {
+  .songs-page { padding-bottom: calc(var(--dock, 0px) + var(--side, 0px) + 24px); }
+  .side { position: fixed; left: 0; right: 0; bottom: var(--dock, 0px); z-index: 2; max-height: 60vh; overflow-y: auto; padding: 6px 12px 8px; background: var(--bg); border-top: 1.5px solid var(--ink); }
+  .side > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+  #more { width: 130px; }
+  @keyframes side { from { transform: translateY(24px); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .side { animation: none; } }
 .segs { display: flex; }
 .segs .btn + .btn { margin-left: -1.5px; }
-.songs .btn[aria-pressed="true"], .dock .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.songs .btn[aria-pressed="true"], .dock .btn[aria-pressed="true"], .dock .btn[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
 .songs select, .dock select { min-height: 44px; min-width: 0; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 0; }
 .nowline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 6px; font-size: 13px; }
 .nowline .ch { padding: 0; }
@@ -84,21 +95,20 @@ button.ch { cursor: pointer; }
 .everywhere input { width: 20px; height: 20px; accent-color: var(--ink); }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 8px 24px calc(8px + env(safe-area-inset-bottom)) 80px; background: var(--bg); border-top: 1.5px solid var(--ink); font-size: 13px; }
 .dock[hidden], .dock [hidden] { display: none !important; }
-.dockrow, .panel { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; max-width: 1080px; margin: 0 auto; }
+.dockrow { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; max-width: 1080px; margin: 0 auto; }
 .tempo, .parts { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .dock .go { min-width: 110px; font-weight: 700; }
 .dock .go:not([aria-pressed="true"]) { background: var(--accent); }
 .dock .sq { width: 44px; padding: 0; }
 #bpm { width: 52px; min-height: 44px; padding: 0; font: inherit; font-size: 18px; font-weight: 700; text-align: center; color: var(--ink); background: none; border: 0; }
 #bpm:focus-visible, .songs select:focus-visible, .dock select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.short .parts, .short .panel, .short #part { display: none; }
-.panel { justify-content: flex-start; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(17, 17, 17, 0.25); }
-.panel label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-.panel input { width: 110px; accent-color: var(--ink); }
-.panel a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.panel label { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 48px; font-size: 13px; }
+.panel input { width: 100%; accent-color: var(--ink); }
+#opens { gap: 0; }
+#opens .btn + .btn { margin-left: -1.5px; }
 
 @media (max-width: 640px) {
-  .songs-page { padding: 96px 0 130px; }
+  .songs-page { padding-top: 96px; padding-left: 0; padding-right: 0; }
   .songs { padding: 0 12px; }
   #search { min-height: 52px; font-size: 17px; }
   .songs h1 { font-size: 22px; }
@@ -107,12 +117,8 @@ button.ch { cursor: pointer; }
   .key { flex: none; }
   .key .btn { width: 40px; }
   .key #key { width: 50px; }
-  .steps { margin-bottom: 8px; }
-  .steps a { flex: 1; }
   .ch { padding: 3px 1px; }
   .num { font-size: 9px; line-height: 11px; }
-  .panel { gap: 2px 16px; }
-  .panel input { width: 84px; }
   .choose { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -12px; padding-right: 12px; }
   .nowline { margin: 8px 0 4px; }
   .dock { padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
@@ -120,6 +126,8 @@ button.ch { cursor: pointer; }
   .tempo, .parts { flex: 1 1 100%; gap: 6px; }
   .dock .go { flex: 1; min-width: 84px; }
   .dock .sq { flex: none; width: 42px; }
+  #parts { flex: 3 1 0; gap: 4px; }
+  #opens { flex: 2 1 0; }
   .parts .btn { flex: 1; padding: 4px; }
   #bpm { width: 42px; flex: none; }
   #part { flex: 1 1 60px; }

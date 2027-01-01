@@ -1,10 +1,10 @@
 // Wires the Songs page: the search, the lists, adding songs from iReal Pro, and the way to one song.
-import { allSongs, search, addSongs, cleanStore } from "./library.js?v=20270101d";
-import { keyAt } from "./symbols.js?v=20270101d";
-import { parseIReal } from "./ireal.js?v=20270101d";
-import { loadMine } from "../metronome/mine.js?v=20270101d";
-import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101d";
-import { createSongView } from "./songview.js?v=20270101d";
+import { allSongs, search, addSongs, cleanStore } from "./library.js?v=20270101e";
+import { keyAt } from "./symbols.js?v=20270101e";
+import { parseIReal } from "./ireal.js?v=20270101e";
+import { loadMine } from "../metronome/mine.js?v=20270101e";
+import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101e";
+import { createSongView } from "./songview.js?v=20270101e";
 
 const KEY = "adelSongs";
 const TAG = new URL(import.meta.url).searchParams.get("v") || "dev";
@@ -132,7 +132,7 @@ $("add-remove").addEventListener("click", () => {
 
 const view = createSongView({ store: () => store, save });
 
-/** songs.html#top-body-and-soul opens that song, and with /play at the end the page to play along. Without a name the page shows the search. */
+/** songs.html#top-body-and-soul opens that song, and with /play at the end the neck is open beside the chart. Without a name the page shows the search. */
 let here = null;
 let wasAt = 0;
 function route() {
@@ -147,7 +147,7 @@ function route() {
   if (here) {
     store.recent = [here.id, ...store.recent.filter((x) => x !== here.id)].slice(0, 12);
     save();
-    view.show(here, step ? "play" : "chords");
+    view.show(here, Boolean(step));
     if (fresh) scrollTo(0, 0);
     holdScreen(); // a phone on a music stand stays on
     return;

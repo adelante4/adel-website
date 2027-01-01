@@ -1,15 +1,15 @@
 // One song on the Songs page: its chart, the band under it, and the notes of each chord on the neck.
-import { symbol, keyAt } from "./symbols.js?v=20270101d";
-import { bandSetup, bandLink, bandsOf, bandFor } from "./library.js?v=20270101d";
-import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101d";
-import { neckNotes, FRETS } from "./neck.js?v=20270101d";
-import { createBand } from "./band.js?v=20270101d";
-import { scaleById, scalesFor } from "../metronome/scales.js?v=20270101d";
-import { voiceForm } from "../metronome/voicing.js?v=20270101d";
-import { detectForm } from "../metronome/sections.js?v=20270101d";
-import { clampBpm } from "../metronome/tempo.js?v=20270101d";
-import { TUNES } from "../solos/data.js?v=20270101d";
-import { linked } from "../solos/core.js?v=20270101d";
+import { symbol, keyAt } from "./symbols.js?v=20270101e";
+import { bandSetup, bandsOf, bandFor } from "./library.js?v=20270101e";
+import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101e";
+import { neckNotes, FRETS } from "./neck.js?v=20270101e";
+import { createBand } from "./band.js?v=20270101e";
+import { scaleById, scalesFor } from "../metronome/scales.js?v=20270101e";
+import { voiceForm } from "../metronome/voicing.js?v=20270101e";
+import { detectForm } from "../metronome/sections.js?v=20270101e";
+import { clampBpm } from "../metronome/tempo.js?v=20270101e";
+import { TUNES } from "../solos/data.js?v=20270101e";
+import { linked } from "../solos/core.js?v=20270101e";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -45,7 +45,7 @@ function drawNeck(notes, coming, name) {
 /** @param {{ store: () => object, save: () => void }} page what the page remembers */
 export function createSongView({ store, save }) {
   let song = null;
-  let tab = "chords";
+  let side = ""; // what is open beside the chart: "hand", "band" or nothing
   let steps = [];
   let shapes = [];
   let key = keyAt("C");
@@ -99,7 +99,7 @@ export function createSongView({ store, save }) {
       if (i === sel && was === (left <= 2)) return;
       sel = i;
       mark();
-      if (tab === "play") showHand();
+      showHand();
     },
     state(on) {
       $("play").textContent = on ? "Stop" : "Play";
@@ -120,7 +120,8 @@ export function createSongView({ store, save }) {
     sel = stepAt(steps, bar);
     makeSetup();
     mark();
-    if (tab === "play") showHand();
+    showHand();
+    keepInSight();
     band.start().catch((err) => {
       band.stop();
       $("band-note").textContent = err instanceof Error ? err.message : "The sound could not start.";
@@ -130,23 +131,21 @@ export function createSongView({ store, save }) {
     band.stop();
     sel = stepAt(steps, from);
     mark();
-    if (tab === "play") showHand();
+    showHand();
   }
 
   // ---- drawing
   function showChart() {
     const parts = new Map((detectForm(song.form)?.sections ?? []).map((s) => [s.start, s.label]));
-    const numerals = tab === "play" && store().view === "function";
+    const numerals = side === "hand" && store().view === "function";
     const rows = song.form.map((_, b) => {
       const own = steps.flatMap((s, i) => (s.bar === b ? [i] : []));
       const e = el("div", `bar${own.length > 2 ? " many" : own.length === 2 ? " n2" : ""}${parts.has(b) ? " part" : ""}${part && (b < part[0] || b > part[1]) ? " out" : ""}`);
       if (parts.has(b)) e.append(el("i", "", parts.get(b)));
       for (const i of own) {
-        const c = chord(i, tab === "play" ? "button" : "span");
-        if (tab === "play") {
-          c.type = "button";
-          c.setAttribute("aria-label", `Bar ${b + 1}, ${c.textContent}`);
-        }
+        const c = chord(i, "button");
+        c.type = "button";
+        c.setAttribute("aria-label", `Bar ${b + 1}, ${c.textContent}`);
         if (numerals) c.append(el("span", "num", steps[i].numeral));
         c.dataset.step = i;
         e.append(c);
@@ -157,19 +156,22 @@ export function createSongView({ store, save }) {
     mark();
   }
   function mark() {
-    const show = tab === "play" || band.playing;
+    const show = side === "hand" || band.playing;
     for (const c of $("chart").querySelectorAll(".ch")) c.classList.toggle("on", show && Number(c.dataset.step) === sel);
     if (!band.playing) return;
-    // The bar that sounds stays in sight, between the neck and the bar with Stop.
+    keepInSight();
+  }
+  /** Brings the marked bar into the part of the screen that is free: above the buttons, and on a phone above the open panel. */
+  function keepInSight() {
     const bar = $("chart").querySelector(".on")?.parentNode.getBoundingClientRect();
     if (!bar) return;
-    const hand = $("hand").getBoundingClientRect();
-    const above = tab === "play" && hand.left < bar.right && hand.right > bar.left ? hand.height : 0;
-    const below = $("dock").getBoundingClientRect().top;
-    if (bar.top < above || bar.bottom > below) scrollBy({ top: bar.top - above - (below - above - bar.height) / 3 });
+    const over = side && getComputedStyle($("side")).position === "fixed";
+    const below = $(over ? "side" : "dock").getBoundingClientRect().top;
+    if (bar.top < 0 || bar.bottom > below) scrollBy({ top: bar.top - (below - bar.height) / 3 });
   }
   const notesOf = (i) => neckNotes(steps[i].chord, store().view, { scale: store().view === "scale" ? scaleAt(steps, i, mine().scales) : "", shape: shapes[i], flats: key.flats });
   function showHand() {
+    if (side !== "hand") return;
     const v = store().view;
     for (const b of $("hand").querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === v));
     $("more").value = ["guide", "voicing", "function"].includes(v) ? v : "";
@@ -204,7 +206,6 @@ export function createSongView({ store, save }) {
     const fits = bandsOf(song);
     const now = fits.find((b) => b.id === mine().band) ?? bandFor(song);
     $("dock").hidden = false;
-    $("dock").classList.toggle("short", tab !== "play");
     if (document.activeElement !== $("bpm")) $("bpm").value = setup.pattern.bpm;
     for (const b of $("parts").querySelectorAll("[data-on]")) b.setAttribute("aria-pressed", String(on[b.dataset.on]));
     $("style").replaceChildren(...fits.map((b) => new Option(b.name, b.id, false, b.id === now.id)));
@@ -213,13 +214,25 @@ export function createSongView({ store, save }) {
     $("parts").querySelector('[data-on="drums"]').hidden = !drums;
     $("mix-drums-row").hidden = !drums;
     for (const k of ["chords", "bass", "groove"]) $(`mix-${k}`).value = mix[k];
-    $("metronome").href = bandLink(song, { shift: shift(), ...mine() });
   }
   function showParts() {
     const list = detectForm(song.form)?.sections ?? [];
     $("part").hidden = !list.length;
     $("part").replaceChildren(new Option("Whole song", ""), ...list.map((s) => new Option(`Repeat ${s.label}, bars ${s.start + 1}–${s.start + s.bars}`, `${s.start},${s.start + s.bars - 1}`)));
     $("part").value = part ? part.join() : "";
+  }
+  /** Opens the neck or the band beside the chart, or closes it. The chart stays where it is. */
+  function open(what) {
+    side = what;
+    $("side").hidden = !side;
+    $("stage").classList.toggle("open", Boolean(side));
+    $("hand").hidden = side !== "hand";
+    $("band").hidden = side !== "band";
+    $("side-name").textContent = { hand: "On the neck", band: "Band" }[side] ?? "";
+    for (const b of $("opens").children) b.setAttribute("aria-expanded", String(b.dataset.open === side));
+    showChart();
+    showHand();
+    if (side === "hand") keepInSight();
   }
   function draw() {
     key = keyAt(song.key, shift());
@@ -229,18 +242,10 @@ export function createSongView({ store, save }) {
     $("key").textContent = key.name;
     $("key").disabled = !shift();
     $("key").setAttribute("aria-label", shift() ? `${key.name}. Back to ${keyAt(song.key).name}` : key.name);
-    for (const [id, t, end] of [["to-chords", "chords", ""], ["to-play", "play", "/play"]]) {
-      $(id).href = `#${song.id}${end}`;
-      if (t === tab) $(id).setAttribute("aria-current", "page");
-      else $(id).removeAttribute("aria-current");
-    }
-    $("stage").classList.toggle("play", tab === "play");
-    $("hand").hidden = tab !== "play";
     makeSetup();
     showDock();
     showParts();
-    showChart();
-    if (tab === "play") showHand();
+    open(side);
     const under = [];
     const tune = linked(TUNES, song.id);
     if (tune?.solos.length) {
@@ -271,6 +276,7 @@ export function createSongView({ store, save }) {
     save();
     showChart();
     showHand();
+    keepInSight();
   };
   $("down").addEventListener("click", () => move(-1));
   $("up").addEventListener("click", () => move(1));
@@ -288,7 +294,7 @@ export function createSongView({ store, save }) {
     part = e.target.value ? e.target.value.split(",").map(Number) : null;
     if (part && (steps[sel].bar < part[0] || steps[sel].bar > part[1])) sel = stepAt(steps, part[0]);
     showChart();
-    if (tab === "play") showHand();
+    showHand();
     if (band.playing) play(part ? part[0] : steps[sel].bar, 0);
   });
   $("parts").addEventListener("click", (e) => {
@@ -298,10 +304,26 @@ export function createSongView({ store, save }) {
     save();
     change();
   });
-  $("band-open").addEventListener("click", () => {
-    $("band").hidden = !$("band").hidden;
-    $("band-open").setAttribute("aria-expanded", String(!$("band").hidden));
+  /** The address says if the neck is open, so a link can open it. The way back still goes to the list. */
+  function turn(what) {
+    open(what);
+    history.replaceState(history.state, "", `#${song.id}${what === "hand" ? "/play" : ""}`);
+  }
+  $("opens").addEventListener("click", (e) => e.target.dataset.open && turn(e.target.dataset.open === side ? "" : e.target.dataset.open));
+  function close() {
+    const from = $("opens").querySelector(`[data-open="${side}"]`);
+    turn("");
+    from.focus({ preventScroll: true });
+  }
+  $("side-close").addEventListener("click", close);
+  // The chart ends above the buttons and above an open panel.
+  const room = new ResizeObserver(() => {
+    const root = document.documentElement.style;
+    root.setProperty("--dock", `${$("dock").offsetHeight}px`);
+    root.setProperty("--side", `${$("side").offsetHeight}px`);
   });
+  room.observe($("dock"));
+  room.observe($("side"));
   $("style").addEventListener("change", (e) => {
     keep({ band: e.target.value, bpm: undefined }); // a style brings its own tempo
     change({ tempo: true });
@@ -320,18 +342,20 @@ export function createSongView({ store, save }) {
     keep({ scales: pickScale(mine().scales, steps[sel].home, e.target.value, $("everywhere").checked && !$("everywhere-row").hidden) });
     showHand();
   });
-  // A tap on a chord shows it on the neck. While the band plays, the band goes there too.
+  // A tap on a chord opens the neck and shows it there. While the band plays, the band goes there too.
   $("chart").addEventListener("click", (e) => {
-    if (tab !== "play") return;
     const c = e.target.closest(".ch") ?? e.target.closest(".bar")?.querySelector(".ch");
     if (!c) return;
     const i = Number(c.dataset.step);
     if (band.playing) return play(steps[i].bar, 0);
     sel = i;
+    if (side !== "hand") return turn("hand");
     mark();
     showHand();
+    keepInSight();
   });
   document.addEventListener("keydown", (e) => {
+    if (song && side && e.key === "Escape") return close();
     if (!song || e.code !== "Space" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, select, textarea, button, a")) return;
     e.preventDefault();
     $("play").click();
@@ -339,15 +363,18 @@ export function createSongView({ store, save }) {
   window.addEventListener("pagehide", () => band.stop());
 
   return {
-    show(next, at) {
+    /** Shows a song. With `neck` the neck is open; without it, a panel that is open stays open for the same song only. */
+    show(next, neck) {
       if (next !== song) {
         band.stop();
         song = next;
         sel = 0;
         from = 0;
         part = null;
+        side = "";
       }
-      tab = at;
+      if (neck) side = "hand";
+      else if (side === "hand") side = "";
       draw();
     },
     hide() {

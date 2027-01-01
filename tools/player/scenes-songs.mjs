@@ -102,7 +102,7 @@ export const songScenes = {
       await page.click("#add-go");
       await page.fill("#search", "four bars");
       await open(`${await page.locator("#found a").evaluate((a) => a.hash)}/play`);
-      checks.push(same("The address opens Play along", "Play along", await page.innerText(".steps [aria-current]")));
+      checks.push(same("The address opens the neck beside the chart", "On the neck, 4 bars", `${await page.innerText("#side-name")}, ${await page.locator("#chart .bar").count()} bars`));
 
       // From a chord book: the notes of CΔ7 are C E G B. Each is on every string once in twelve frets, and the open string again at 12.
       let n = await neckOf(page);
@@ -208,8 +208,8 @@ export const songScenes = {
       await sleep(600);
       checks.push(same("It is quiet", true, p.room.heard(rest).every((v) => Math.abs(v) < 0.003)));
 
-      // The band can be another one, and it goes to the metronome page as it is.
-      await page.click("#band-open");
+      // The band can be another one.
+      await page.click('[data-open="band"]');
       await page.selectOption("#style", { label: "Bossa nova" }).catch(async () => page.selectOption("#style", { index: 1 }));
       const style = await page.locator("#style option:checked").innerText();
       const speed = await page.inputValue("#bpm");
@@ -217,10 +217,31 @@ export const songScenes = {
       await page.reload();
       await page.waitForSelector("#chart .bar");
       checks.push(same("The band after a reload", `${style}, ${speed}`, `${await page.locator("#style option:checked").evaluate((o) => o.textContent)}, ${await page.inputValue("#bpm")}`));
-      await page.click("#band-open");
-      await page.click("#metronome");
-      await page.waitForSelector("#form .cell");
-      checks.push(same("The metronome page has it too", `32 bars, ${speed}`, `${await page.locator("#form .cell").count()} bars, ${await page.inputValue("#bpm")}`));
+      // Everything happens here: outside the menu, nothing leads to the metronome page.
+      const away = async () => page.locator('a[href*="metronome"]').evaluateAll((all) => all.filter((a) => !a.closest("nav.menu")).map((a) => a.textContent));
+      const links = await away();
+      await page.click("#side-close").catch(() => {});
+      checks.push(none("No link to the metronome page in a song", [...links, ...(await away())]));
+
+      // One view: the neck and the band open beside the chart and close again, while the band plays.
+      await page.setViewportSize({ width: 1180, height: 900 });
+      await open("#top-body-and-soul");
+      const wide = () => page.evaluate(() => Math.round(document.querySelector("#chart").getBoundingClientRect().width));
+      const look = async () => `${(await page.isVisible("#side")) ? await page.innerText("#side-name") : "closed"}, ${await page.locator("#chart .bar").count()} bars, ${await page.innerText("#play")}`;
+      const full = await wide();
+      checks.push(same("A song opens with its chart alone", "closed, 32 bars, Play", await look()));
+      await page.click("#chart .bar:nth-child(5) .ch");
+      checks.push(same("A tap on E♭–7 in bar 5 opens the neck on it", "On the neck, 32 bars, Play, E♭–7", `${await look()}, ${await page.innerText("#now")}`));
+      await page.click("#play");
+      await sleep(1500);
+      await page.click('[data-open="band"]');
+      checks.push(same("Band takes the place of the neck, and the music goes on", "Band, 32 bars, Stop", await look()));
+      await page.click("#side-close");
+      checks.push(same("Closed again", `closed, 32 bars, Stop, ${full}`, `${await look()}, ${await wide()}`));
+      await page.click('[data-open="hand"]');
+      await page.keyboard.press("Escape");
+      checks.push(same("Escape closes it too", "closed, 32 bars, Stop", await look()));
+      await page.click("#play");
 
       // On a phone, the lit bar stays between the neck and the buttons, also at the end of the song.
       await page.setViewportSize({ width: 390, height: 664 });
@@ -233,8 +254,8 @@ export const songScenes = {
         await sleep(600);
         const out = await page.evaluate(() => {
           const b = document.querySelector("#chart .on").parentNode.getBoundingClientRect();
-          const [hand, dock] = ["#hand", "#dock"].map((s) => document.querySelector(s).getBoundingClientRect());
-          return b.top < hand.bottom - 1 || b.bottom > dock.top + 1 || hand.top < -1;
+          const [side, dock] = ["#side", "#dock"].map((s) => document.querySelector(s).getBoundingClientRect());
+          return b.top < -1 || b.bottom > side.top + 1 || side.bottom > dock.top + 1;
         });
         if (out) hidden.push(await lit());
       }
@@ -272,7 +293,6 @@ export const songScenes = {
       checks.push(same("The key after a reload", "D", await page.innerText("#key")));
 
       // The band plays this chart in this key: the bass has the root on the first beat.
-      await page.click("#to-play");
       await quiet(page, ["chords", "drums"]);
       await bpm(page, 120);
       const { x, at } = await hearSong(p, { bpm: 120, bars: 4 });

@@ -1010,21 +1010,27 @@ export const pageScenes = {
       const wes = await page.locator(".solo", { hasText: "Wes Montgomery" }).innerText();
       checks.push(same("Wes Montgomery, the year, record and link", "yes", /1963/.test(wes) && /Boss Guitar/.test(wes) && /Video of the transcription/.test(wes) ? "yes" : wes));
       // Oleo has no chart of its own: the band plays rhythm changes in B flat. So What starts on D minor.
-      for (const [tune, first] of [["Oleo", "Bb6"], ["So What", "Dm7"]]) {
+      for (const [tune, first] of [["Oleo", "B♭6"], ["So What", "D–7"]]) {
         await page.goto(`${site.url}/solos.html`);
         await page.fill("#search", tune);
         await page.locator(".tune", { has: page.locator(".name", { hasText: tune }) }).getByRole("link", { name: "Play this tune with the band" }).click();
-        await page.waitForSelector("#form .chord");
-        await page.waitForLoadState("networkidle");
-        checks.push(same(`${tune} with the band starts on`, first, (await chart(p))[0][0]));
+        await page.waitForSelector("#hand:not([hidden])");
+        checks.push(same(`${tune} with the band starts on`, first, await page.locator("#chart .ch").first().innerText()));
       }
-      await page.getByRole("link", { name: "Solos on this tune" }).click();
+      await page.locator("#under a").click();
       await page.waitForSelector(".tune[open]");
       checks.push(same("Back from So What, the tune is open", "So What", await p.text(".tune[open] .name")));
 
       // The tune with the band, and back. Body and Soul in D flat starts on E flat minor.
       await page.fill("#search", "body and soul");
       await page.getByRole("link", { name: "Play this tune with the band" }).click();
+      await page.waitForSelector("#hand:not([hidden])");
+      checks.push(same("The song is open to play along", "Body and Soul, On the neck", `${await page.innerText("#name")}, ${await page.innerText("#side-name")}`));
+      await page.goBack();
+      await page.waitForSelector(".tune");
+
+      // An old link to a tune on the metronome page still works.
+      await page.goto(`${site.url}/metronome.html?tune=top-body-and-soul`);
       await page.waitForSelector("#form .chord");
       await page.waitForLoadState("networkidle");
       const form = await chart(p);

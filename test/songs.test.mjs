@@ -1,13 +1,14 @@
 // The Songs page: the list, the search, the songs from iReal Pro, and how a chord is written.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allSongs, search, addSongs, cleanStore, cleanAdded, bandFor, bandLink, plain } from "../assets/js/songs/library.js";
+import { allSongs, search, addSongs, cleanStore, cleanAdded, bandFor, bandSetup, plain } from "../assets/js/songs/library.js";
 import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "../assets/js/songs/steps.js";
 import { neckNotes } from "../assets/js/songs/neck.js";
 import { scalesFor } from "../assets/js/metronome/scales.js";
 import { symbol, keyAt } from "../assets/js/songs/symbols.js";
 import { parseIReal, unscramble } from "../assets/js/songs/ireal.js";
-import { decodeShare } from "../assets/js/metronome/share.js";
+import { TUNES } from "../assets/js/solos/data.js";
+import { songOf } from "../assets/js/solos/core.js";
 
 const song = (title, music, { key = "C", style = "Medium Swing", tempo = 0 } = {}) => `${title}=Nobody Known==${style}=${key}=n=1r34LbKcu7${unscramble(music)}=Jazz-Medium Swing=${tempo}=3`;
 const link = (...songs) => "irealb://" + encodeURIComponent([...songs, "My list"].join("==="));
@@ -82,6 +83,11 @@ test("saved songs come back the same, and broken ones are dropped", () => {
   assert.equal(odd.full, null);
 });
 
+test("every tune on the Solos page has a song to play along with", () => {
+  const ids = new Set(allSongs().map((s) => s.id));
+  assert.deepEqual(TUNES.filter((t) => !ids.has(songOf(t))).map((t) => t.name), []);
+});
+
 test("chords are written short", () => {
   const want = { Cmaj7: "CΔ7", "C^7": "CΔ7", Bbm7: "B♭–7", "Bb-7": "B♭–7", "F#h7": "F♯ø7", Am7b5: "Aø7", Edim7: "E°7", Gsus4: "G7sus", G7sus: "G7sus", D7alt: "D7alt", "G7b9": "G7♭9", "A-^7": "A–Δ7", "C7/E": "C7/E", C: "C", Cmaj: "C" };
   for (const [from, to] of Object.entries(want)) assert.equal(write(from), to, from);
@@ -103,10 +109,10 @@ test("a moved chart is spelled in its new key", () => {
   assert.deepEqual([write("F#7", 0, keyAt("Db"), true), write("F#dim7", 0, keyAt("F"), true), write("F#m7", 0, keyAt("Db"), true)], ["G♭7", "F♯°7", "F♯–7"]);
 });
 
-test("the band fits the style and the meter, and the link holds the chart in its key", () => {
+test("the band fits the style and the meter, and it plays the chart in its key", () => {
   const of = (style, t = "T44") => bandFor(addSongs([], read(song("X", `[${t}C^7|G7Z`, { style }))).added[0]).id;
   assert.deepEqual([of("Medium Swing"), of("Bossa Nova"), of("Ballad"), of("Medium Swing", "T34"), of("Even 8ths"), of("Funk"), of("Swing", "T54")], ["swing", "bossa", "ballad", "waltz", "bossa", "funk", "five4"]);
-  const setup = (s, by) => decodeShare(bandLink(s, { shift: by }).split("#p=")[1]);
+  const setup = (s, by) => bandSetup(s, { shift: by });
   const s = setup(addSongs([], read(song("X", "[T44C^7 A7b9|D-7 G7Z", { tempo: 150 }))).added[0], 2);
   assert.deepEqual(s.harmony.form, [["Dmaj7", "B7alt"], ["Em7", "A7"]]);
   assert.deepEqual([s.pattern.bpm, s.harmony.on, s.bass.on, s.groove.style], [150, true, true, "jazz"]);
@@ -179,5 +185,6 @@ test("the neck shows the right notes at the right frets", () => {
   assert.deepEqual(alt.map((n) => n.label).slice(0, 7), ["A", "B", "D♭", "D", "E", "F", "G"]);
   const shape = neckNotes("C7", "voicing", { shape: { strings: [3, 4], frets: [5, 5], semis: [0, 4] } });
   assert.deepEqual(shape, [{ string: 2, fret: 5, label: "R", root: true }, { string: 1, fret: 5, label: "3", root: false }]);
+  assert.ok(neckNotes("Cdim7", "arpeggio").some((n) => n.label === "♭♭7"));
   assert.deepEqual(neckNotes("nonsense", "arpeggio"), []);
 });

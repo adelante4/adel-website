@@ -1,13 +1,13 @@
 // The notes of a chord on a guitar neck: its arpeggio, a scale, its two guide tones, or one shape. Pure code.
-import { parseChord } from "../metronome/chords.js?v=20270101d";
-import { noteName } from "../metronome/analysis.js?v=20270101d";
-import { playFor, scaleById } from "../metronome/scales.js?v=20270101d";
-import { degreeLabel, guideSemis } from "../metronome/voicing.js?v=20270101d";
+import { parseChord } from "../metronome/chords.js?v=20270101e";
+import { noteName } from "../metronome/analysis.js?v=20270101e";
+import { playFor, scaleById } from "../metronome/scales.js?v=20270101e";
+import { degreeLabel, guideSemis } from "../metronome/voicing.js?v=20270101e";
 
 const OPEN = [64, 59, 55, 50, 45, 40]; // e B G D A E, the thin string first
 export const FRETS = 12;
 const pc = (n) => ((n % 12) + 12) % 12;
-const pretty = (s) => s.replace("b", "♭").replace("#", "♯");
+const pretty = (s) => s.replaceAll("b", "♭").replaceAll("#", "♯");
 
 /**
  * Dots for the neck: { string (0 is the thin one), fret, label, root }.

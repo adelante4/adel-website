@@ -8,8 +8,8 @@
 <meta name="description" content="Chord charts of jazz standards. Find a song, see its changes in any key, and play it with a band.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270101d">
-<link rel="stylesheet" href="assets/css/songs.css?v=20270101d">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101e">
+<link rel="stylesheet" href="assets/css/songs.css?v=20270101e">
 </head>
 <body>
 <div class="page songs-page">
@@ -47,37 +47,38 @@
         <button class="btn" id="up" type="button" aria-label="Up a semitone">+</button>
       </div>
     </div>
-    <nav class="steps" aria-label="This song"><a id="to-chords">Chords</a><a id="to-play">Play along</a></nav>
     <div class="stage" id="stage">
-      <section class="hand" id="hand" aria-label="On the neck" hidden>
-        <div class="line">
-          <div class="segs" role="group" aria-label="Show on the neck">
-            <button class="btn" type="button" data-view="arpeggio">Arpeggio</button><button class="btn" type="button" data-view="scale">Scale</button>
-          </div>
-          <select id="more" aria-label="More to show"><option value="">More</option><option value="guide">Guide tones</option><option value="voicing">Voicings</option><option value="function">Function</option></select>
-        </div>
-        <p class="nowline"><span class="ch" id="now"></span><span id="what"></span><span id="next"></span></p>
-        <div id="neck"></div>
-        <div id="scales" hidden>
-          <div class="choose" id="choose" role="group" aria-label="Scale for this chord"></div>
-          <label class="everywhere" id="everywhere-row"><input type="checkbox" id="everywhere" checked> <span id="everywhere-text"></span></label>
-        </div>
-      </section>
       <div>
         <div class="chart" id="chart" role="group" aria-label="Chords"></div>
         <p class="under" id="under"></p>
       </div>
+      <aside class="side" id="side" aria-labelledby="side-name" hidden>
+        <h2 class="sr" id="side-name"></h2><button class="btn sq" id="side-close" type="button" aria-label="Close">&times;</button>
+        <section id="hand" hidden>
+          <div class="line">
+            <div class="segs" role="group" aria-label="Show on the neck">
+              <button class="btn" type="button" data-view="arpeggio">Arpeggio</button><button class="btn" type="button" data-view="scale">Scale</button>
+            </div>
+            <select id="more" aria-label="More to show"><option value="">More</option><option value="guide">Guide tones</option><option value="voicing">Voicings</option><option value="function">Function</option></select>
+          </div>
+          <p class="nowline"><span class="ch" id="now"></span><span id="what"></span><span id="next"></span></p>
+          <div id="neck"></div>
+          <div id="scales" hidden>
+            <div class="choose" id="choose" role="group" aria-label="Scale for this chord"></div>
+            <label class="everywhere" id="everywhere-row"><input type="checkbox" id="everywhere" checked> <span id="everywhere-text"></span></label>
+          </div>
+        </section>
+        <section class="panel" id="band" hidden>
+          <label><span>Style</span> <select id="style"></select></label>
+          <label><span>Piano</span> <input type="range" id="mix-chords" min="0" max="1" step="0.05"></label>
+          <label><span>Bass</span> <input type="range" id="mix-bass" min="0" max="1" step="0.05"></label>
+          <label id="mix-drums-row"><span>Drums</span> <input type="range" id="mix-groove" min="0" max="1" step="0.05"></label>
+        </section>
+      </aside>
     </div>
   </main>
 </div>
 <div class="dock" id="dock" role="group" aria-label="Band" hidden>
-  <div class="panel" id="band" hidden>
-    <label>Style <select id="style"></select></label>
-    <label>Piano <input type="range" id="mix-chords" min="0" max="1" step="0.05"></label>
-    <label>Bass <input type="range" id="mix-bass" min="0" max="1" step="0.05"></label>
-    <label id="mix-drums-row">Drums <input type="range" id="mix-groove" min="0" max="1" step="0.05"></label>
-    <a id="metronome">Change the sounds on the Metronome page</a>
-  </div>
   <div class="dockrow">
     <div class="tempo">
       <button class="btn go" id="play" type="button">Play</button>
@@ -88,11 +89,13 @@
     </div>
     <div class="parts" id="parts">
       <button class="btn" type="button" data-on="chords">Piano</button><button class="btn" type="button" data-on="bass">Bass</button><button class="btn" type="button" data-on="drums">Drums</button>
-      <button class="btn" id="band-open" type="button" aria-expanded="false" aria-controls="band">Band</button>
+    </div>
+    <div class="parts" id="opens">
+      <button class="btn" type="button" data-open="hand" aria-expanded="false" aria-controls="side">Neck</button><button class="btn" type="button" data-open="band" aria-expanded="false" aria-controls="side">Band</button>
     </div>
   </div>
   <p class="sr" id="band-note" role="status"></p>
 </div>
-<script type="module" src="assets/js/songs/songs.js?v=20270101d"></script>
+<script type="module" src="assets/js/songs/songs.js?v=20270101e"></script>
 </body>
 </html>
