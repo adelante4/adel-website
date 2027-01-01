@@ -145,8 +145,8 @@ test("twinkle: every trick has its words, and the text has the right count", () 
   assert.equal(SOLO_NAMES.length * 4, makeTune(FULL.after).beats);
 });
 
-// --- The practice book ---
-const { DRILLS, SHIFTS, bandLink, bandSetup, cleanDone, lickLink, lickOf, moveChords, moveLine, nextUp, progress, solosLink, sourcesOf, tuneLink, versionOf } = await import("../posts/practice-drills.js");
+// --- Chops, the practice book ---
+const { DRILLS, FIRST, SHIFTS, bandLink, bandSetup, cleanDone, lickLink, lickOf, moveChords, moveLine, nameOf, nextUp, shiftsOf, progress, solosLink, sourcesOf, tuneLink, versionOf } = await import("../posts/practice-drills.js");
 const { decodeShare } = await import("../assets/js/metronome/share.js");
 const { cleanChord } = await import("../assets/js/metronome/chords.js");
 const { lickFromLink } = await import("../assets/js/metronome/book.js");
@@ -174,11 +174,18 @@ function under(id) {
 }
 const tricks = (id) => under(id).filter((n) => n.kind === "trick");
 
-test("practice: every trick of the cookbook has a drill, and the text has the right count", () => {
-  assert.deepEqual(Object.keys(DRILLS).sort(), Object.keys(WORDS).sort());
+test("practice: every trick of the cookbook has a drill, there are 14 more, and the text has the right count", () => {
+  // A drill is a trick of the cookbook, or it has a part and a name of its own.
+  const own = Object.keys(DRILLS).filter((id) => DRILLS[id].part);
+  assert.deepEqual(Object.keys(DRILLS).filter((id) => !DRILLS[id].part).sort(), Object.keys(WORDS).sort());
+  assert.equal(own.length, 14);
+  for (const id of own) assert.ok(["warmup", "notes", "comping", "ears", "songs"].includes(DRILLS[id].part) && DRILLS[id].name, id);
+  const names = Object.keys(DRILLS).map(nameOf);
+  assert.equal(new Set(names).size, names.length);
+  assert.ok(FIRST.length === 10 && new Set(FIRST).size === 10 && FIRST.every((id) => DRILLS[id]));
   const n = Object.keys(DRILLS).length;
   const text = readFileSync("posts/practice.html", "utf8");
-  assert.ok(text.includes(`${n} tricks, 3 drills`));
+  assert.ok(text.includes(`${n} exercises, 3 drills`));
   for (const [id, d] of Object.entries(DRILLS)) {
     for (const key of ["goal", "one"]) assert.ok(d[key].length > 20 && !d[key].includes("\u2014"), `${id} ${key}`);
     assert.equal(sourcesOf(id).length, 2, id);
@@ -204,11 +211,12 @@ test("practice: the twelve keys are all twelve, a fourth up each time, and the l
   SHIFTS.forEach((s, i) => i && assert.equal(pc(s - SHIFTS[i - 1]), 5));
   for (const [id, d] of Object.entries(DRILLS)) {
     const home = parseLine(d.line).notes;
-    for (const shift of SHIFTS) {
+    assert.deepEqual(shiftsOf(id).map(pc), SHIFTS.map(pc), id);
+    for (const shift of shiftsOf(id)) {
       const moved = parseLine(moveLine(d.line, shift)).notes;
       assert.deepEqual(moved.map((n) => n.midi - shift), home.map((n) => n.midi), `${id} ${shift}`);
       assert.deepEqual(moved.map((n) => [n.at, n.len, n.kind]), home.map((n) => [n.at, n.len, n.kind]), `${id} ${shift}`);
-      assert.ok(moved.every((n) => n.midi >= 45 && n.midi <= 86), `${id} ${shift} leaves the range`);
+      assert.ok(moved.every((n) => n.midi >= (d.comping ? 40 : 45) && n.midi <= 86), `${id} ${shift} leaves the range`);
       const chords = readChords(moveChords(d.chords, shift));
       assert.deepEqual(chords.map((c) => pc(c.pc - shift)), readChords(d.chords).map((c) => c.pc), `${id} ${shift}`);
     }
@@ -291,6 +299,86 @@ test("practice: an exercise does what its words say", () => {
   assert.deepEqual(tricks("quote").slice(0, 4).map((n) => pc(n.midi)), [0, 4, 5, 7]);
 });
 
+test("practice: a line can hold chords, and a hold makes every note of a chord longer", () => {
+  const { notes, length } = parseLine("{D3 F3* C4*} - - _ E4 - _ _");
+  assert.equal(length, 8);
+  assert.deepEqual(notes.map((n) => [n.at, n.len, n.midi, n.kind]), [[0, 3, 50, "line"], [0, 3, 53, "trick"], [0, 3, 60, "trick"], [4, 2, 64, "line"]]);
+});
+
+// The chords of a comping drill: { at, len, midis, over, type }.
+function shapes(id) {
+  const out = [];
+  for (const n of under(id)) {
+    if (out.at(-1)?.at === n.at) { out.at(-1).midis.push(n.midi); out.at(-1).over.push(n.over); } else out.push({ at: n.at, len: n.len, midis: [n.midi], over: [n.over], type: n.type });
+  }
+  return out;
+}
+// Can one hand hold it? Every note on a string of its own, within four frets, open strings free.
+function holds(midis) {
+  const OPEN = [40, 45, 50, 55, 59, 64];
+  const go = (i, from, frets) => {
+    if (i === midis.length) { const f = frets.filter(Boolean); return !f.length || Math.max(...f) - Math.min(...f) <= 4; }
+    return OPEN.some((open, s) => s >= from && midis[i] >= open && midis[i] - open <= 17 && go(i + 1, s + 1, [...frets, midis[i] - open]));
+  };
+  return go(0, 0, []);
+}
+
+test("practice: the new drills do what their words say", () => {
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  // The scale as chords: seven triads, then seven 7th chords, each on the next note of the scale, stacked in thirds.
+  const scale = tricks("scale");
+  const groups = [...Array(7).keys()].map((i) => scale.slice(i * 3, i * 3 + 3)).concat([...Array(7).keys()].map((i) => scale.slice(21 + i * 4, 25 + i * 4)));
+  assert.equal(scale.length, 49);
+  groups.forEach((g, i) => {
+    assert.equal(pc(g[0].midi), MAJOR[i % 7]);
+    g.forEach((n, k) => { assert.ok(MAJOR.includes(pc(n.midi))); if (k) assert.ok([3, 4].includes(n.midi - g[k - 1].midi)); });
+  });
+  // 5-3-2-1 and 3-5-1-2.
+  const cells = tricks("cells");
+  for (let i = 0; i < cells.length; i += 8) { const t = THIRD(cells[i].type); assert.deepEqual(cells.slice(i, i + 8).map((n) => n.over), [7, t, 2, 0, t, 7, 0, 2]); }
+  // No rest, and a new chord starts on one of its notes, a step from the note before.
+  const endless = under("endless");
+  assert.equal(endless.length, 32);
+  endless.forEach((n, i) => { assert.equal(n.at, i); if (i % 8 === 0) assert.ok([0, THIRD(n.type), 7, SEVENTH(n.type)].includes(n.over) && n.kind === "trick"); });
+  for (const i of [8, 16, 24, 32]) assert.ok(Math.abs(endless[i % 32].midi - endless[i - 1].midi) <= 2);
+  // Minor pentatonic of D, then of E.
+  for (const n of tricks("pentatonic")) assert.ok([0, 3, 5, 7, 10].includes(pc(n.midi - (n.at < 16 ? 2 : 4))), n.name);
+  // F and G major, one after the other, three notes each.
+  const pair = tricks("triadpair");
+  assert.equal(pair.length, 24);
+  for (let i = 0; i < 24; i += 3) assert.deepEqual(pair.slice(i, i + 3).map((n) => pc(n.midi - (i % 6 ? 7 : 5))).sort((a, b) => a - b), [0, 4, 7]);
+
+  // Every shape fits one hand in every key.
+  for (const id of ["shells", "nearest", "charleston", "shifted"]) for (const s of shapes(id)) for (const shift of shiftsOf(id)) assert.ok(holds(s.midis.map((m) => m + shift)), `${id} ${s.midis} ${shift}`);
+  for (const id of ["shells", "charleston", "shifted"]) for (const s of shapes(id)) assert.deepEqual(s.over, [0, SEVENTH(s.type), THIRD(s.type)].sort((a, b) => s.over.indexOf(a) - s.over.indexOf(b)), id);
+  // Four voices: two stay and two fall a step or less, and the red ones are those that moved.
+  const near = shapes("nearest");
+  const red = under("nearest").filter((n) => n.kind === "trick").map((n) => `${n.at} ${n.midi}`);
+  const moved = [];
+  for (const i of [1, 2, 4, 5]) {
+    const steps = near[i].midis.map((m, k) => near[i - 1].midis[k] - m);
+    assert.deepEqual(steps.filter(Boolean).length, 2);
+    assert.ok(steps.every((x) => x >= 0 && x <= 2));
+    steps.forEach((x, k) => x && moved.push(`${near[i].at} ${near[i].midis[k]}`));
+  }
+  assert.deepEqual(red, moved);
+  for (const s of near) assert.ok(s.over.length === 4 && s.over.every((o) => [0, THIRD(s.type), 7, SEVENTH(s.type)].includes(o)) && Math.min(...s.midis) >= 50);
+  // The Charleston: 1 and the "and" of 2. Moved: half a beat later in each bar.
+  assert.deepEqual(shapes("charleston").map((s) => s.at), [0, 3, 8, 11, 16, 19, 24, 27]);
+  assert.deepEqual(shapes("shifted").map((s) => s.at), [0, 3, 9, 12, 18, 21, 27, 30]);
+  // The piano of the band is silent while the player comps, and only then.
+  for (const [id, d] of Object.entries(DRILLS)) assert.equal(makeTune(versionOf(id, "alone")).events.some((e) => e.sound === "upright"), !d.comping, id);
+
+  // Ears: the 3rd of each chord for a whole bar.
+  for (const id of ["singthirds", "onejob"]) for (const n of under(id)) assert.equal(n.over, THIRD(n.type), id);
+  assert.ok(under("singthirds").every((n) => n.len === 8));
+  for (const id of ["singthirds", "blind", "record"]) assert.ok(DRILLS[id].ear);
+  // Twinkle: 1 1 5 5 6 6 5, and every red note is a half step under the next note.
+  const tune = under("melody");
+  assert.deepEqual(tune.filter((n) => n.tune).map((n) => pc(n.midi)), [0, 0, 7, 7, 9, 9, 7]);
+  tune.forEach((n, i) => n.kind === "trick" && assert.ok(Math.abs(tune[i + 1].midi - n.midi) === 1));
+});
+
 test("practice: the links open what they say in the metronome, the lick book and Solos", () => {
   const library = [...TOP_100, ...STANDARDS, ...MY_STANDARDS];
   for (const [id, d] of Object.entries(DRILLS)) {
@@ -299,18 +387,22 @@ test("practice: the links open what they say in the metronome, the lick book and
     assert.equal(setup.harmony.form.length, 48, id);
     assert.deepEqual(setup.harmony.form, bandSetup(id).h.form.map((bar) => bar.map((c) => cleanChord(c, "?"))), id);
     assert.ok(!JSON.stringify(setup.harmony.form).includes("?"), id);
-    assert.ok(setup.harmony.on && setup.bass.on && setup.groove.style === "jazz" && setup.pattern.bpm === d.bpm, id);
+    assert.ok(setup.harmony.on === !d.comping && setup.bass.on && setup.groove.style === "jazz" && setup.pattern.bpm === d.bpm, id);
     // The roots of the band are the roots of the exercise, key after key.
     const roots = SHIFTS.flatMap((s) => readChords(moveChords(d.chords, s)).map((c) => c.pc));
     assert.deepEqual(setup.harmony.form.flat().map((c) => pc("C D EF G A B".indexOf(c[0]) + (c[1] === "b" ? -1 : c[1] === "#" ? 1 : 0))), roots, id);
 
-    const lick = lickFromLink(lickLink(id).split("lick=")[1]);
-    assert.ok(lick, id);
-    assert.equal(lick.name, WORDS[id].name);
-    assert.deepEqual(lick.notes.map((n) => n.midi), parseLine(d.line).notes.map((n) => n.midi), id);
-    assert.equal(lick.over.length, 4, id);
-    // On a guitar: low E to the 19th fret of the high E string.
-    assert.ok(lickOf(id).notes.every((n) => n.midi >= 40 && n.midi <= 83 && n.beat < 16), id);
+    // Chords are not a lick.
+    if (d.comping) assert.equal(lickLink(id), null, id);
+    else {
+      const lick = lickFromLink(lickLink(id).split("lick=")[1]);
+      assert.ok(lick, id);
+      assert.equal(lick.name, nameOf(id));
+      assert.deepEqual(lick.notes.map((n) => n.midi), parseLine(d.line).notes.map((n) => n.midi), id);
+      assert.equal(lick.over.length, 4, id);
+      // On a guitar: low E to the 19th fret of the high E string.
+      assert.ok(lickOf(id).notes.every((n) => n.midi >= 40 && n.midi <= 83 && n.beat < 16), id);
+    }
 
     assert.ok(library.some((t) => t.id === d.tune[0]) && tuneLink(id).endsWith(`?tune=${d.tune[0]}`), `${id}: ${d.tune[0]} is not a tune of the metronome`);
     // A link to Solos stands only where Solos has a solo, and nowhere else is it left out.
@@ -326,5 +418,8 @@ test("practice: what is done counts in percent, and a broken save does no harm",
   assert.equal(nextUp({ a: [true, true, true], b: [true, true, true] }, ids), null);
   assert.deepEqual(cleanDone({ halfstep: [true, "yes"], nothing: [true], guide: "x" }), { halfstep: [true, false, false] });
   assert.deepEqual(cleanDone("x"), {});
+  // The day of a tick stays, and a made-up one does not.
+  assert.deepEqual(cleanDone({ guide: ["2027-01-01", "soon", true] }), { guide: ["2027-01-01", false, true] });
+  assert.equal(progress({ guide: ["2027-01-01", false, true] }, ["guide"]).count, 2);
   assert.equal(progress(cleanDone({ halfstep: [true, true, true, true] })).count, 3);
 });

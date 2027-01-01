@@ -131,19 +131,21 @@ The code is in `assets/js/transcribe/`. `core.js`, `peaks.js` and `spectrum.js` 
 The home page shows what I am playing on Spotify through a small Cloudflare Worker in `worker/`.
 Setup steps are in `worker/README.md`. Until `assets/js/config.js` has the Worker URL, the chip stays hidden.
 
-## The practice book
+## Chops, the practice book
 
-`post.html?slug=practice` is a note with three drills for each of the 33 tricks of the cookbook (`post.html?slug=twinkle`): one key, twelve keys, a song.
+`post.html?slug=practice` is a note with 47 exercises and three drills for each: one key, twelve keys, a song. 33 are the tricks of the cookbook (`post.html?slug=twinkle`), under Changes, Notes and Rhythm. 14 more are drills that books and teachers ask for: Warm-up, Comping, Ears, Songs, and two in Notes (pentatonics and triad pairs). Ten are named as the ones to start with, and "Go on" follows them first.
 
 - **The exercise.** Four bars in C for every trick, played by the band of the cookbook. Listen plays it, Answer leaves the same four bars for you, 12 keys does that a fourth up each time, Band only leaves all of it to you.
+- **Comping.** The exercise is chords: three-note shells, four-note shapes on the top strings, and the Charleston. The band's piano stays out, here and in the metronome. Every shape fits one hand on a guitar in every key.
+- **Hide notes.** Shows only the chords, so a line is learned by ear. The exercises in Ears start like that.
 - **The band in the metronome.** A share link with the chords of the exercise in all twelve keys (48 bars), piano, a walking bass and drums.
 - **A song.** `metronome.html?tune=...` for a tune that has the trick, and its page on Solos when Solos has a solo on it.
-- **The lick book.** `metronome.html?lick=...` adds the exercise as a lick, once. `lickFromLink` in `book.js` reads the link through the same gate as a saved lick.
-- **Ticks.** The page keeps what is done in the browser and shows it in percent.
+- **The lick book.** `metronome.html?lick=...` adds the exercise as a lick, once. Chords are not a lick, so Comping has no such link. `lickFromLink` in `book.js` reads the link through the same gate as a saved lick.
+- **Ticks.** The page keeps what is done, with the day, in the browser and shows it in percent.
 
-`posts/practice-drills.js` holds the exercises, their words, the tunes and the sources, and makes the links. It is pure and tested (`test/posts.test.mjs`): every exercise does what its words say (a half step below a chord note lands on the beat, a 7th falls into the next 3rd, and so on), keeps its shape in every key, and every link opens what it says. `posts/practice.js` is the page. The cookbook links each trick to its drills.
+`posts/practice-drills.js` and `posts/practice-more.js` hold the exercises, their words, the tunes and the sources, and make the links. They are pure and tested (`test/posts.test.mjs`): every exercise does what its words say (a half step below a chord note lands on the beat, a 7th falls into the next 3rd, and so on), keeps its shape in every key, and every link opens what it says. `posts/practice.js` is the page. The cookbook links each trick to its drills.
 
-**Not tested:** nobody has judged the exercises by ear or played them on a guitar. The links to lessons and books on other sites were all opened on 26 December 2026, except the two Wikipedia pages on the back door and on playing outside.
+**Not tested:** nobody has judged the exercises by ear or played them on a guitar. The links to lessons and books on other sites were all opened on 26 December 2026 (those of the 14 new exercises on 1 January 2027), except the two Wikipedia pages on the back door and on playing outside.
 
 ## Add a note
 
@@ -332,7 +334,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Transcribe, a solo from a Guitar Pro or MusicXML file: notes and timing, string and fret as written, the fingertip of the 3D hand, moving a note and back, the next day, a sax part at concert pitch, the band on the file's chords (25 December 2026) | right: the notes start within 3 ms, the fingertip is within a tenth of a fret of the tab's place. No file from a tab site was opened |
 | Transcribe, notes from a recording: a plucked line (found, read on the tab while the record plays, heard as the record, the notes and both, a note corrected, taken out and added, the MIDI file, the next day, a phone), and George Coleman's solo on Maiden Voyage recorded with the page's band (25 December 2026) | right: all 19 notes of the line; under the band 95% of 91 notes found and 9% of the draft wrong. No real record |
 | Transcribe, a whole collection: the two real zips (0.7 s and 1.3 s to open), search, a solo with its band, a made-up trio solo in another key from the middle of the form, a folder, a broken zip, the next day (25 December 2026) | right: the bass has the root on beat 1 in at least 11 of 12 bars |
-| The practice book: all 33 tricks, an exercise in twelve keys, ticks, the band, the lick and the song in the metronome (26 December 2026) | right: the bass starts keys 1 to 4 of a 2-5-1 on D, G, C and F |
+| Chops: all exercises, one in twelve keys, comping, hidden notes, ticks, the band, the lick and the song in the metronome (26 December 2026) | right: the bass starts keys 1 to 4 of a 2-5-1 on D, G, C and F |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |

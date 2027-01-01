@@ -1,7 +1,7 @@
 // The tricks of the post "twinkle" as music: lines in words, chords by name, and the band that plays them. No audio here.
 //
 // A line is a text with one bar between two "|". One token is an eighth: a note (F#5), "-" holds, "_" rests.
-// "(a b c)" is three notes in one beat, "[a b c d]" is four. "!" marks a note of Twinkle, "*" marks the trick.
+// "(a b c)" is three notes in one beat, "[a b c d]" is four, "{a b c}" is a chord: its notes start together. "!" marks a note of Twinkle, "*" marks the trick.
 
 const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const ALTER = { "#": 1, b: -1 };
@@ -17,10 +17,13 @@ export function parseLine(text) {
     const [, name, mark] = token.match(/^([A-G][#b]?\d)([!*]*)$/);
     out.push({ at, len, raw, midi: midiOf(name), name: name.slice(0, -1), kind: mark.includes("*") ? "trick" : mark ? "tune" : "line", tune: mark.includes("!") });
   };
-  const holds = (n) => { out.at(-1).len += n; at += n; };
-  for (const [token] of text.replaceAll("|", " ").matchAll(/[([][^)\]]*[)\]]|\S+/g)) {
+  // A hold makes the last note longer, or every note of the last chord.
+  const longer = (n) => { const last = out.at(-1).at; for (let i = out.length - 1; i >= 0 && out[i].at === last; i--) out[i].len += n; };
+  const holds = (n) => { longer(n); at += n; };
+  for (const [token] of text.replaceAll("|", " ").matchAll(/\{[^}]*\}|[([][^)\]]*[)\]]|\S+/g)) {
     if (token === "-") holds(1);
     else if (token === "_") at += 1;
+    else if (token[0] === "{") { for (const t of token.slice(1, -1).trim().split(/\s+/)) add(t, 1, false); at += 1; }
     else if (/^[([]/.test(token)) {
       const inside = token.slice(1, -1).trim().split(/\s+/);
       const len = 2 / inside.length;
@@ -165,11 +168,14 @@ export function place(at, split) {
 }
 const isHome = (c) => c.pc === 0 && ["C", "C6", "Cmaj7"].includes(c.symbol);
 
-/** One version of the tune, ready to play: beats, tempo, chords and events. */
-export function makeTune({ line, chords, bpm = 144, inner = "", plainBand = false }) {
+/**
+ * One version of the tune, ready to play: beats, tempo, chords and events.
+ * comping: the line is the chords of the player, on the piano, and the piano of the band stays out.
+ */
+export function makeTune({ line, chords, bpm = 144, inner = "", plainBand = false, comping = false }) {
   const list = readChords(chords);
   const beats = list.reduce((sum, c) => sum + c.beats, 0);
-  const lead = makeLead(line, "vibes", 0.56);
+  const lead = comping ? parseLine(line).notes.map((n) => ({ ...n, sound: "upright", gain: 0.3, lead: true })) : makeLead(line, "vibes", 0.56);
   const second = inner ? parseLine(inner).notes.map((n) => ({ ...n, kind: "trick", sound: "horn", gain: 0.5, second: true })) : [];
   const shapes = voice(list);
   let at = 0;
@@ -181,7 +187,7 @@ export function makeTune({ line, chords, bpm = 144, inner = "", plainBand = fals
   return {
     beats, bpm,
     chords: list.map((c) => [c.symbol, c.beats, isHome(c)]),
-    events: [...lead, ...second, ...(plainBand ? pads : [...comp(list), ...walkBass(list), ...rideBeats(beats)])],
+    events: [...lead, ...second, ...(plainBand ? pads : [...(comping ? [] : comp(list)), ...walkBass(list), ...rideBeats(beats)])],
   };
 }
 

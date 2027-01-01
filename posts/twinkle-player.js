@@ -95,9 +95,10 @@ const inBeats = (e, at, split) => (e.raw ? at / 2 : place(at, split));
 /**
  * One player. `show(options, index)` gives it versions: [name, settings], where settings has make() for the tune,
  * share (first eighth, % of the beat), late (% of a beat) and ride (first eighth of the band).
+ * hide: a button that hides the notes, so a line is learned by ear. show(..., { hidden: true }) starts with them hidden.
  * rowBars: how many bars fit in one row, [phone, computer]. pageBars: how many bars show at once.
  */
-export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, slow = false, onPick = null, onBar = null } = {}) {
+export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, slow = false, hide = false, onPick = null, onBar = null } = {}) {
   let options = [];
   let buttons = [];
   let now = null;
@@ -120,6 +121,20 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     b.setAttribute("aria-pressed", "false");
     row.append(b);
   }
+  // Hidden for this list only, or for every list when the person asked for it.
+  let hidden = false;
+  let always = false;
+  let forced = false;
+  const hider = button("Hide notes", () => {
+    hidden = !hidden;
+    if (!forced) always = hidden;
+    markHidden();
+    draw();
+  }, "tw-slow");
+  const markHidden = () => {
+    hider.textContent = hidden ? "Show notes" : "Hide notes";
+  };
+  if (hide) row.append(hider);
   const holder = html("div", "tw-score");
   root.append(row, holder);
 
@@ -130,30 +145,38 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     const first = page * pageBars;
     const count = Math.min(pageBars || tune.beats / 4, tune.beats / 4 - first);
     const lead = tune.events.filter((e) => e.lead || e.second);
-    const high = Math.max(...lead.map((e) => e.midi), 81);
-    const low = Math.min(...lead.map((e) => e.midi), 71);
-    const pill = names ? 17 : 13;
-    const tall = Math.max(names ? 74 : 56, Math.min(W < 520 ? 92 : 120, (high - low) * 6));
+    // Chords need more room between two notes than a line does.
+    const stacked = lead.some((e, i) => lead[i + 1]?.at === e.at && e.lead);
+    const high = Math.max(...lead.map((e) => e.midi), stacked ? 0 : 81);
+    const low = Math.min(...lead.map((e) => e.midi), stacked ? high - 18 : 71);
+    const pill = stacked ? 15 : names ? 17 : 13;
+    const tall = stacked ? Math.min(230, (high - low) * 8) : Math.max(names ? 74 : 56, Math.min(W < 520 ? 92 : 120, (high - low) * 6));
     const H = tall + pill + 46;
     const wide = (W - 2) / (per * 4);
     const X = (beat) => 1 + beat * wide;
     const Y = (midi) => 2 + ((high - midi) * tall) / (high - low);
+    // Two notes of a chord that are a half step apart would cover each other, so the upper one moves up until both can be read.
+    const top = new Map();
+    lead.forEach((e, i) => {
+      const under = stacked && lead[i - 1]?.at === e.at ? top.get(lead[i - 1]) : Infinity;
+      top.set(e, Math.min(Y(e.midi), under - pill - 1));
+    });
     rows = [];
     holder.replaceChildren();
     for (let from = first; from < first + count; from += per) {
-      const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": `Bars ${from + 1} to ${Math.min(from + per, first + count)}: the melody as a row of notes with the chords under it` }, holder);
+      const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": `Bars ${from + 1} to ${Math.min(from + per, first + count)}: ${hidden ? "the chords. The notes are hidden" : "the melody as a row of notes with the chords under it"}` }, holder);
       const start = from * 4;
       const end = start + per * 4;
-      for (const e of lead) {
+      for (const e of hidden ? [] : lead) {
         const a = inBeats(e, e.at, now.share) + (e.lead ? now.late / 100 : 0);
         const b = Math.min(tune.beats, inBeats(e, e.at + e.len, now.share) + (e.lead ? now.late / 100 : 0));
         if (b <= start + 0.2 || a >= end - 0.05) continue;
         const x = X(Math.max(a, start) - start);
         const w = Math.max(3, X(Math.min(b, end) - start) - x - 2);
         const g = svg("g", { class: `tw-note ${e.kind ?? "trick"}${e.tune ? " both" : ""}` }, s);
-        svg("rect", { x: x + 1, y: Y(e.midi), width: w, height: pill, rx: Math.min(pill, w) / 2 }, g);
+        svg("rect", { x: x + 1, y: top.get(e), width: w, height: pill, rx: Math.min(pill, w) / 2 }, g);
         const size = W < 520 ? 10 : 11;
-        if (names && e.name && a >= start && w >= e.name.length * size * 0.6 + 1) svg("text", { x: x + 1 + Math.min(w, 24) / 2, y: Y(e.midi) + pill / 2 + size * 0.35, "font-size": size, "text-anchor": "middle" }, g, e.name);
+        if (names && e.name && a >= start && w >= e.name.length * size * 0.6 + 1) svg("text", { x: x + 1 + Math.min(w, 24) / 2, y: top.get(e) + pill / 2 + size * 0.35, "font-size": size, "text-anchor": "middle" }, g, e.name);
       }
       let at = 0;
       for (const [name, beats, home, hot] of tune.chords) {
@@ -259,7 +282,10 @@ export function player(root, { rowBars = [4, 4], pageBars = 0, names = false, sl
     onPick?.(now, page);
   }
   /** New versions. While it plays, it goes on with the new one from the top. */
-  function show(list, index = 0) {
+  function show(list, index = 0, { hidden: byEar = false } = {}) {
+    forced = byEar;
+    hidden = byEar || always;
+    markHidden();
     // "Stop" is on the button while the sounds still load, too.
     const playing = play.textContent === "Stop";
     if (playing) stop();

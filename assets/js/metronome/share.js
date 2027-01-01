@@ -6,13 +6,13 @@
 //
 // Links store only what differs from the defaults, so they stay short, and a link made
 // today keeps its meaning if a new setting is added later.
-import { accentsFromGrouping, defaultGrouping } from "./meter.js?v=20270101f";
-import { clampBpm } from "./tempo.js?v=20270101f";
-import { cleanChord } from "./chords.js?v=20270101f";
-import { COMP_STYLES } from "./comping.js?v=20270101f";
-import { GROOVE_STYLES } from "./groove.js?v=20270101f";
-import { BASS_STYLES } from "./bassline.js?v=20270101f";
-import { KEYS, BASSES, KITS, ids } from "./instruments.js?v=20270101f";
+import { accentsFromGrouping, defaultGrouping } from "./meter.js?v=20270101g";
+import { clampBpm } from "./tempo.js?v=20270101g";
+import { cleanChord } from "./chords.js?v=20270101g";
+import { COMP_STYLES } from "./comping.js?v=20270101g";
+import { GROOVE_STYLES } from "./groove.js?v=20270101g";
+import { BASS_STYLES } from "./bassline.js?v=20270101g";
+import { KEYS, BASSES, KITS, ids } from "./instruments.js?v=20270101g";
 
 export const CLICK_ON = ["all", "backbeat", "downbeat", "upbeats"];
 export const SOUNDS = ["tock", "wood", "soft", "woodblock", "claves", "log", "frame", "brake"];
