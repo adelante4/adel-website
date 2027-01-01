@@ -1,22 +1,23 @@
 // One song on the Songs page: its chart stays, and everything else opens beside it. The engine is the metronome's (`desk`).
-import { keyAt, symbol, signs } from "./symbols.js?v=20270101k";
-import { bandSetup, withForm } from "./library.js?v=20270101k";
-import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101k";
-import { editChart, isWritten } from "./changes.js?v=20270101k";
-import { byBar, verdict } from "./check.js?v=20270101k";
-import { comingNotes, neckNotes } from "./neck.js?v=20270101k";
-import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270101k";
-import { createSolosPanel } from "./solosview.js?v=20270101k";
-import { desk } from "../metronome/metronome.js?v=20270101k";
-import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270101k";
-import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270101k";
-import { noteName, analyze } from "../metronome/analysis.js?v=20270101k";
-import { detectForm, locate } from "../metronome/sections.js?v=20270101k";
-import { formPosition } from "../metronome/position.js?v=20270101k";
-import { formToText } from "../metronome/mine.js?v=20270101k";
-import { transposeChord } from "../metronome/chords.js?v=20270101k";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101k";
-import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270101k";
+import { keyAt, symbol, signs } from "./symbols.js?v=20270101n";
+import { bandSetup, withForm } from "./library.js?v=20270101n";
+import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101n";
+import { editChart, isWritten } from "./changes.js?v=20270101n";
+import { byBar, verdict } from "./check.js?v=20270101n";
+import { comingNotes, neckNotes } from "./neck.js?v=20270101n";
+import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270101n";
+import { layOver, barOf, playedAt, stretchOf } from "./follow.js?v=20270101n";
+import { createSolosPanel } from "./solosview.js?v=20270101n";
+import { desk } from "../metronome/metronome.js?v=20270101n";
+import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270101n";
+import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270101n";
+import { noteName, analyze } from "../metronome/analysis.js?v=20270101n";
+import { detectForm, locate } from "../metronome/sections.js?v=20270101n";
+import { formPosition } from "../metronome/position.js?v=20270101n";
+import { formToText } from "../metronome/mine.js?v=20270101n";
+import { transposeChord } from "../metronome/chords.js?v=20270101n";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101n";
+import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270101n";
 
 const $ = (id) => document.getElementById(id);
 export const PANELS = ["neck", "band", "practice", "check", "licks", "solos", "more"];
@@ -46,11 +47,16 @@ export function createSongView({ store, save, go, songOf, kept }) {
   let taken = null; // the last solo that was checked: { bars, text }
   let drawn = "";
   let form = null; // the sections of the chart: { name, sections }
+  // A solo that is open beside the chart. Then the buttons at the bottom play it, and the chart and its key follow it.
+  let solo = null; // { chart, lay, semis, kind }: `lay` says where the solo is on this chart, null when the page cannot tell
+  let spot = -1; // the step that the solo is at
+  let loopPart = null; // the part of the song that the solo repeats, { part, a, b }
 
   const playing = () => desk.playing;
   const plain = () => song?.kind === "metronome";
   const mine = () => store().songs[song.id] ?? {};
-  const shift = () => (lent() ? 0 : store().shift[song.id] ?? 0);
+  const shift = () => (lent() ? 0 : solo?.lay ? (solo.lay.key + solo.semis + 24) % 12 : store().shift[song.id] ?? 0);
+  const marked = () => (solo ? loopPart?.part ?? null : part); // the part that repeats
   const keep = (change) => {
     const all = { ...mine(), ...change };
     for (const k of Object.keys(all)) if (all[k] === undefined) delete all[k];
@@ -187,6 +193,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     if ($("chart").hidden) return $("chart").replaceChildren();
     const parts = new Map((form?.sections ?? []).map((s) => [s.start, s]));
     const view = side === "neck" ? store().view : "";
+    const part = marked();
     const heat = side === "check" && taken && !lent() ? taken.bars : new Map();
     let wide = 0; // the widest chord that shares its bar: the others that share one get its size, unless it is a long one
     const rows = chart.form.map((_, b) => {
@@ -243,6 +250,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
         b.type = "button";
         b.style.flexGrow = s.bars;
         b.dataset.bar = s.start;
+        b.disabled = Boolean(solo && !solo.lay?.at); // the page does not know the bars of this recording
         b.setAttribute("aria-label", `Go to ${s.label}, bars ${s.start + 1} to ${end}`);
         b.append(el("small", "", `${s.start + 1}–${end}`));
         return b;
@@ -257,17 +265,18 @@ export function createSongView({ store, save, go, songOf, kept }) {
     return { bar: steps[i].bar, k: two && all.indexOf(steps[i]) >= all.length / 2 ? 1 : 0 };
   }
   function mark() {
-    const lit = side === "neck" || playing();
+    const lit = solo ? spot >= 0 : side === "neck" || playing();
+    const at = solo ? spot : sel;
     const edit = editing() ? desk.picked : null;
     for (const c of $("chart").querySelectorAll(".ch")) {
       const i = Number(c.dataset.step);
-      c.classList.toggle("on", lit && i === sel);
+      c.classList.toggle("on", lit && i === at);
       const p = edit && placeOf(i);
       c.classList.toggle("edit", Boolean(p && p.bar === edit.bar && p.k === edit.k));
     }
-    const at = steps[sel] && locate(form, steps[sel].bar);
-    [...$("form-strip").querySelectorAll(".form-chip")].forEach((b, i) => b.setAttribute("aria-pressed", String(at?.index === i)));
-    if (playing()) keepInSight();
+    const here = steps[at] && locate(form, steps[at].bar);
+    [...$("form-strip").querySelectorAll(".form-chip")].forEach((b, i) => b.setAttribute("aria-pressed", String(here?.index === i)));
+    if (playing() || (solo && lit)) keepInSight();
   }
   /** Brings the marked bar, and while the band plays the bar after it, into the part of the screen that is free: above the buttons, and on a phone above the open panel. */
   function keepInSight(at) {
@@ -334,6 +343,9 @@ export function createSongView({ store, save, go, songOf, kept }) {
   }
   function showDock() {
     const s = desk.state;
+    $("solo-transport").hidden = !solo;
+    if (!solo) $("solo-parts").hidden = true;
+    $("band-transport").hidden = $("parts").hidden = Boolean(solo);
     $("dock").hidden = song.kind === "licks" && !lent();
     const on = { chords: s.harmony.on, bass: s.bass.on, drums: s.groove.style !== "off" };
     for (const b of $("parts").children) b.setAttribute("aria-pressed", String(on[b.dataset.on]));
@@ -364,18 +376,95 @@ export function createSongView({ store, save, go, songOf, kept }) {
   }
 
   // ---- what opens beside the chart
-  const solos = createSolosPanel({ box: $("pane-solos"), stopBand: () => desk.stop() });
+  const solos = createSolosPanel({
+    turned(view) {
+      if (view === "work") desk.stop();
+      $("side").classList.toggle("player", view === "work");
+      follow();
+    },
+  });
+  /** Looks at the solo that is open, on every picture of the screen, and brings the buttons and the chart to it. */
+  let watching = 0;
+  function follow() {
+    cancelAnimationFrame(watching);
+    if (!song || side !== "solos") return;
+    watching = requestAnimationFrame(follow);
+    const s = solos.player?.state();
+    if (!s) return solo && leaveSolo();
+    const other = !solo || solo.chart !== s.chart || solo.kind !== s.kind || solo.id !== s.id || solo.of !== chart.form;
+    if (other) {
+      // The record keeps the key of the solo that was written down from it, but the page knows no bar lines of it.
+      const lay = s.pair && solo?.lay ? { ...solo.lay, at: null } : s.chart && !lent() ? layOver(s.chart, own().form) : null;
+      solo = { chart: s.chart, kind: s.kind, id: s.id, lay, semis: s.semis };
+      spot = -1;
+      loopPart = null;
+      solos.player.keyed(Boolean(lay?.at));
+      draw();
+      solo.of = chart.form;
+    } else if (solo.semis !== s.semis) {
+      solo.semis = s.semis;
+      if (solo.lay) draw();
+      solo.of = chart.form;
+    }
+    showSolo(s);
+    if (loopPart && (!s.loop || Math.abs(s.loop.a - loopPart.a) > 0.02 || Math.abs(s.loop.b - loopPart.b) > 0.02)) {
+      loopPart = null;
+      showChart();
+    }
+    const at = solo.lay?.at && barOf(s.chart, s.t);
+    const now = at ? stepAt(steps, solo.lay.at[at.i], at.into * desk.state.pattern.beats) : -1;
+    if (now === spot) return;
+    spot = now;
+    if (spot >= 0) sel = spot; // the neck opens at this chord
+    mark();
+  }
+  function leaveSolo() {
+    solo = loopPart = null;
+    spot = -1;
+    draw();
+  }
+  function showSolo(s) {
+    const word = s.playing ? "Pause" : "Play";
+    if ($("solo-play").textContent !== word) $("solo-play").textContent = word;
+    const rate = `${Math.round(s.rate * 100)}%`;
+    if (document.activeElement !== $("solo-rate") && $("solo-rate").value !== rate) $("solo-rate").value = rate;
+    if ($("solo-parts").hidden !== !s.parts) $("solo-parts").hidden = !s.parts;
+    for (const b of $("solo-parts").children) {
+      const on = String(Boolean(s.parts?.[b.dataset.soloOn]));
+      if (b.getAttribute("aria-pressed") !== on) b.setAttribute("aria-pressed", on);
+    }
+  }
+  /** A bar or a part of the chart, played by the solo. */
+  const barNow = () => barOf(solo.chart, solos.player.state().t)?.i ?? 0;
+  function soloTo(bar) {
+    const i = playedAt(solo.lay.at, bar, barNow());
+    if (i >= 0) solos.player.seek(Math.max(0, solo.chart.bars[i].t));
+  }
+  function soloPart(next) {
+    const at = next && stretchOf(solo.chart, solo.lay.at, next, barNow());
+    if (next && !at) return;
+    solos.player.repeat(at && { ...at, name: $("part").querySelector(`[value="${next}"]`)?.textContent ?? "" });
+    loopPart = at && { part: next, ...at };
+    showChart();
+  }
   function open(what) {
     const was = side;
     side = what;
+    if (side !== "solos" && solo) {
+      solos.rest();
+      return leaveSolo();
+    }
     $("side").hidden = !side;
     $("stage").classList.toggle("open", Boolean(side));
     $("stage").classList.toggle("wide", side === "solos");
     for (const p of PANELS) $(`pane-${p}`).hidden = side !== p;
     $("side-name").textContent = NAMES[side] ?? "";
     for (const b of $("opens").children) b.setAttribute("aria-expanded", String(b.dataset.open === side));
-    if (side === "solos") solos.show(song);
-    else if (was === "solos") solos.rest();
+    if (side === "solos") {
+      solos.show(song);
+      if (side !== was) follow();
+    } else if (was === "solos") solos.rest();
+    $("side").classList.toggle("player", side === "solos" && !$("solo-work").hidden);
     showChart();
     showNeck();
     if (side !== was) $("side").scrollTop = 0;
@@ -408,14 +497,16 @@ export function createSongView({ store, save, go, songOf, kept }) {
     $("lent-text").textContent = other ? desk.tune.name || "A drill" : "";
     $("lent-back").textContent = song.kind === "licks" ? "Back to the licks" : "Back to the song";
     $("name").textContent = song.name;
-    $("key").textContent = keyAt(song.key, store().shift[song.id] ?? 0).name;
-    $("key").disabled = !store().shift[song.id] || other;
-    $("down").disabled = $("up").disabled = other;
-    $("key").setAttribute("aria-label", shift() ? `${key.name}. Back to ${keyAt(song.key).name}` : key.name);
+    const held = other || Boolean(solo?.lay && !solo.lay.at); // a video keeps its key
+    $("key").textContent = keyAt(song.key, solo?.lay ? shift() : store().shift[song.id] ?? 0).name;
+    $("key").disabled = held || !(solo?.lay ? solo.semis : store().shift[song.id]);
+    $("key").title = solo?.lay ? "Back to the key of the record" : "Back to the key of the chart";
+    $("down").disabled = $("up").disabled = held;
+    $("key").setAttribute("aria-label", solo?.lay?.at ? key.name : shift() ? `${key.name}. Back to ${keyAt(song.key).name}` : key.name);
     $("plain").hidden = !plain();
     place();
     $("chart-back").hidden = !mine().chart;
-    const under = plain() ? [] : [beats !== 4 || desk.state.pattern.den !== 4 ? `${beats}/${desk.state.pattern.den}` : "", song.cut && !other ? "The first 64 bars. The chart is longer." : "", mine().chart && !other ? "With your changes" : ""];
+    const under = plain() ? [] : [beats !== 4 || desk.state.pattern.den !== 4 ? `${beats}/${desk.state.pattern.den}` : "", song.cut && !other ? "The first 64 bars. The chart is longer." : "", mine().chart && !other ? "With your changes" : "", solo?.lay ? (shift() || solo.lay.key ? `The record is in ${keyAt(song.key, solo.lay.key).name}` : "") : solo ? "The chart does not follow this one" : ""];
     $("under").replaceChildren(...(song.kind === "licks" ? [] : under.filter(Boolean).map((t) => el("span", "", t))));
     showDock();
     showParts();
@@ -469,6 +560,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
 
   // ---- choices
   function move(by) {
+    if (solo?.lay) return solos.player.pitch(by ? solo.semis + by : 0);
     const was = store().shift[song.id] ?? 0;
     const n = (was + by + 12) % 12;
     if (by && n) store().shift[song.id] = n;
@@ -518,7 +610,15 @@ export function createSongView({ store, save, go, songOf, kept }) {
   // A tap on a chord shows it on the neck, or picks it for a change. While the band plays, the band goes there too.
   $("chart").addEventListener("click", (e) => {
     const t = e.target.closest(".sec");
-    if (t) return setPart(t.getAttribute("aria-pressed") === "true" ? null : t.dataset.part.split(",").map(Number));
+    const next = t && (t.getAttribute("aria-pressed") === "true" ? null : t.dataset.part.split(",").map(Number));
+    if (solo) {
+      const bar = e.target.closest(".bar");
+      if (!solo.lay?.at) return;
+      if (t) soloPart(next);
+      else if (bar) soloTo([...$("chart").children].indexOf(bar));
+      return;
+    }
+    if (t) return setPart(next);
     const c = e.target.closest(".ch") ?? e.target.closest(".bar")?.querySelector(".ch");
     if (!c) return;
     const i = Number(c.dataset.step);
@@ -541,6 +641,10 @@ export function createSongView({ store, save, go, songOf, kept }) {
     const b = e.target.closest(".form-chip");
     if (!b) return;
     const bar = Number(b.dataset.bar);
+    if (solo) {
+      if (loopPart && (bar < loopPart.part[0] || bar > loopPart.part[1])) soloPart(null);
+      return soloTo(bar);
+    }
     const out = part && (bar < part[0] || bar > part[1]);
     if (out) {
       part = null; // it goes there, so the part that was repeated is over
@@ -616,7 +720,25 @@ export function createSongView({ store, save, go, songOf, kept }) {
     const t = songOf(id);
     if (t) go(t.id, side);
   };
-  desk.hooks.away = () => !song || $("dock").hidden;
+  desk.hooks.away = () => !song || $("dock").hidden || Boolean(solo);
+
+  // ---- the buttons of a solo
+  $("solo-play").addEventListener("click", () => solos.player?.toggle());
+  $("solo-slower").addEventListener("click", () => solos.player?.faster(-1));
+  $("solo-faster").addEventListener("click", () => solos.player?.faster(1));
+  $("solo-rate").addEventListener("focus", (e) => e.target.select());
+  $("solo-rate").addEventListener("keydown", (e) => e.key === "Enter" && e.target.blur());
+  $("solo-rate").addEventListener("change", (e) => {
+    const n = parseFloat(e.target.value);
+    if (n > 0) solos.player?.speed(n / 100);
+  });
+  $("solo-parts").addEventListener("click", (e) => e.target.dataset.soloOn && solos.player?.part(e.target.dataset.soloOn));
+  document.addEventListener("keydown", (e) => {
+    if (!solo || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("textarea, select, input")) return;
+    if (!solos.player?.key(e.key, e.shiftKey)) return;
+    e.preventDefault();
+    if (e.target.tagName === "BUTTON") e.target.blur();
+  });
 
   // The chart ends above the buttons and above an open panel.
   const room = new ResizeObserver(() => {
@@ -628,6 +750,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     root.setProperty("--side", side);
     fitSide();
     if (grown && $("side").offsetHeight && steps.length) keepInSight(); // now the page is long enough to scroll that far
+    if (spot >= 0) requestAnimationFrame(() => keepInSight()); // another window: the bar of the solo stays in it
   });
   /** The panel beside the chart ends above the buttons, wherever the page is scrolled to. It grows as the title scrolls away, but not past the chart: that would make the page longer under the hand that scrolls. */
   function fitSide() {
@@ -663,6 +786,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
         part = bars = taken = null;
         $("check-result").hidden = $("check-more").hidden = true;
         solos.leave();
+        solo = loopPart = null;
         openSetup();
       }
       side = allowed.includes(panel) ? panel : next.kind === "licks" ? "licks" : "";
@@ -671,6 +795,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     hide() {
       desk.stop();
       solos.leave();
+      solo = loopPart = null;
       song = null;
       side = "";
       $("dock").hidden = true;

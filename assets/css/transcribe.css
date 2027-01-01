@@ -181,24 +181,44 @@ summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 #need p { margin: 0 0 10px; }
 
 /* Inside a song (songs.html) the page shows only what belongs to the recording. */
-.embed :is(.moire, .name-tab, .menu, header.chip) { display: none; }
-.embed .tr-page { padding: 0 0 130px; }
-.embed .tr { gap: 0; }
-.embed .tr .chip { border-top: 1.5px solid var(--ink); padding: 18px 16px; }
-.embed .tr .src { border-top: 0; }
-.embed .cols { gap: 0; }
-.embed.empty :is(.stage, #write, #solo, #band, .cols, .dock), .embed.empty section[aria-labelledby="h-loops"] { display: none; }
-/* With a recording open, opening another one comes after it, and Play is the red button. */
-.embed:not(.empty) .tr .src { order: 1; border-top: 1.5px solid var(--ink); }
-.embed:not(.empty) #collection { order: 2; }
-.embed:not(.empty) .tr .stage { border-top: 0; }
-.embed:not(.empty) .src .btn.go { background: var(--bg); }
-.embed:not(.empty) .dock #play { background: var(--accent); }
-.embed .first { padding: 0 16px; }
-.embed .first #status { margin: 8px 0 0; }
+.embed :is(.moire, .name-tab, .menu, header.chip, .src, .dock, #kind) { display: none; }
+.embed:not(.shelf) #collection { display: none; }
+.embed.empty :is(.head, .phrases, .stage, #write, #solo, #band, .cols, details:not(#colGet)), .embed.empty section[aria-labelledby="h-loops"] { display: none; }
+.embed .tr-page { padding: 0 0 24px; }
+.embed .tr { gap: 0; max-width: none; }
+.embed .tr .chip { border: 0; border-top: 1.5px solid var(--ink); padding: 16px 0; box-shadow: none; background: none; }
+.embed .cols { gap: 0 24px; }
+.embed.empty .tr .chip { border-top: 0; }
+/* The title and the loop stay in sight. */
+.embed .first { position: sticky; top: 0; z-index: 4; order: -2; padding: 0 0 10px; background: var(--bg); }
+.embed .first #status { margin: 4px 0; }
 .embed .first #status:empty { display: none; }
-.embed .dock { left: 0; right: 0; bottom: 0; transform: none; max-width: none; justify-content: center; gap: 6px; border-width: 1.5px 0 0; box-shadow: none; padding: 8px; }
-.embed .dock .btn { min-height: 44px; min-width: 40px; padding: 4px 8px; }
-.embed .dock #play { flex: 1 1 auto; min-width: 60px; max-width: 200px; }
-@media (max-width: 760px) { .embed .dock :is(.sep, .wide, #dockClock) { display: none; } }
-.embed .tr-page { padding-bottom: 90px; }
+.embed #need { font-size: 14px; line-height: 1.6; }
+.embed #need p { margin-top: 0; }
+.embed .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+.embed .titlebar { margin: 0; flex: 1 1 0; min-width: 0; }
+.embed #versions { margin: 0; }
+.embed #linkBox { flex: 1 1 100%; }
+.embed #linkBox input { flex: 1 1 200px; }
+.embed .phrases { margin-top: 8px; gap: 0; flex-wrap: nowrap; }
+.embed .tr .phrases .btn { min-height: 40px; min-width: 44px; }
+.embed #onPhrase { flex: 0 1 220px; min-width: 0; min-height: 40px; display: grid; place-content: center; padding: 0 10px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--ink); white-space: nowrap; overflow: hidden; }
+.embed #prevLoop { border-right: 0; }
+.embed #nextLoop { border-left: 0; }
+.embed .phrases #loop { margin-left: 8px; min-width: 64px; }
+/* The song has these: the speed, the band on and off, the chord that sounds and, when its chart follows, the key. */
+.embed :is(#bandOn, #chords, #h-speed ~ .row:not(.files-only), #h-speed ~ .files-note, #h-speed ~ .hint, #h-solo) { display: none !important; }
+.embed.yt section[aria-labelledby="h-speed"], .embed.keyed .row:has(> #semUp) { display: none; }
+/* A solo that is notes: first the tab, then the hands, then the sound wave. The keys would say again what the tab says. */
+.embed.notes #solo { order: -1; }
+.embed.notes :is(#piano, #piano ~ *), .embed.notes section[aria-labelledby="h-hear"] .sound-only { display: none; }
+.embed.notes #wave { height: 110px; }
+.embed #solo:not([hidden]) { display: flex; flex-direction: column; border-top: 0; padding-top: 0; }
+.embed #solo > .row:first-child { order: 2; margin-top: 10px; }
+.embed #stage3d { order: 1; height: clamp(190px, calc(100vh - 370px), 420px); }
+.embed #solo > :is(#soloInfo, .hint) { order: 3; }
+.embed #cams { order: 2; }
+.embed #tab { margin-top: 0; flex: none; }
+.embed #soloNow { margin-top: 6px; }
+.embed #spots:not(:empty) { margin-top: 0; }
+@media (max-width: 760px) { .embed #onPhrase { flex: 1 1 auto; } }

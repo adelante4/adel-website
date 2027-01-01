@@ -7,10 +7,11 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward and check a note. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270101k">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20270101k">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101n">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20270101n">
 </head>
 <body>
+<script>if (new URLSearchParams(location.search).get("embed") === "1") document.body.classList.add("embed", "empty"); // inside a song: before the first picture, so its menu and buttons never flash</script>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
 <div class="page tr-page">
   <a class="name-tab" href="index.html">Adel Mostafavi</a>
@@ -283,6 +284,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20270101k"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20270101n"></script>
 </body>
 </html>

@@ -1,16 +1,26 @@
 // What a person does on the Songs page: finds a song, reads its chart, moves the key, adds songs from iReal Pro, and calls the band.
 import { sleep } from "./player.mjs";
 import { RATE } from "./guitar.mjs";
-import { bassNote, strikes, ringing } from "./ear.mjs";
+import { bassNote, strikes, ringing, noteOf } from "./ear.mjs";
 import { findTicks } from "./person.mjs";
 import { zipFile } from "../../test/helpers/zip.mjs";
-import { trioSolo } from "../../test/helpers/trio.mjs";
+import { trioSolo, trioFiles } from "../../test/helpers/trio.mjs";
 
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const same = (what, meant, said) => ({ what, meant, said, ok: meant === said });
 const none = (what, bad, good = "all right") => ({ what, meant: good, said: bad.length ? `${bad.length} wrong: ${bad.slice(0, 4).join("; ")}` : good, ok: !bad.length });
 const bars = (page) => page.locator("#chart .bar").evaluateAll((all) => all.map((b) => [...b.querySelectorAll(".ch")].map((c) => c.textContent).join(" ")));
 const titles = (page, where) => page.locator(`${where} b`).allInnerTexts();
+
+/** A recording: an A for some seconds, as a WAV file. */
+function tone(seconds) {
+  const n = seconds * 44100;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF"); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * 220 * i) / 44100)), 44 + i * 2);
+  return b;
+}
 
 /** Scrambles a chart the way iReal Pro does: in blocks of 50, the ends and a part of the middle change places. */
 function scramble(s) {
@@ -611,7 +621,7 @@ export const songScenes = {
       const midi = (await inside.locator("#needMidi").getAttribute("href")).split("/").pop();
       const solo = trioSolo({ bars: 16 }).midi;
       await inside.locator("#needZip").setInputFiles({ name: "weimar.zip", mimeType: "application/zip", buffer: zipFile({ [midi]: solo }) });
-      await inside.locator("#versions").waitFor();
+      await inside.locator("#linkEdit").click();
       checks.push(same("The solo opens in the panel, next to the chart", "32 bars, a place for the link", `${await page.locator("#chart .bar").count()} bars, ${(await inside.locator("#original").isVisible()) ? "a place for the link" : "no place"}`));
       await inside.locator("#original").fill("not a link");
       await inside.locator("#linkGo").click();
@@ -619,23 +629,15 @@ export const songScenes = {
       await inside.locator("#original").fill("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
       await inside.locator("#linkGo").click();
       await inside.locator("#asRecord").waitFor();
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/song-solo.png` });
-      // The band stops when the solo plays.
-      await page.click("#start");
-      await sleep(2500);
-      await inside.locator("#play").click();
-      await sleep(600);
-      checks.push(same("The band makes room for the solo", "Play", await page.innerText("#start")));
-      await inside.locator("#play").click();
-      await sleep(1200);
+      await sleep(800);
       await page.reload();
-      await page.click('[data-solos="work"]');
+      await page.locator("#solo-kept .kept").first().click();
       await inside.locator("#asRecord").waitFor();
       checks.push(same("The next day", "Guitar, Original", (await inside.locator("#which button").allInnerTexts()).join(", ")));
-      const notThere = ["nav.menu", "header.chip", ".name-tab"];
+      const notThere = ["nav.menu", "header.chip", ".name-tab", ".dock"];
       const extra = [];
       for (const s of notThere) if (await inside.locator(s).first().isVisible().catch(() => false)) extra.push(s);
-      checks.push(none("No second menu in the panel", extra));
+      checks.push(none("No second menu and no second row of buttons in the panel", extra));
       const away = await page.locator('a[href*="metronome.html"], a[href="transcribe.html"], a[href^="solos.html"]').evaluateAll((all) => all.filter((a) => !a.closest("nav.menu")).map((a) => a.textContent));
       checks.push(none("No link from a song to an old page", away));
 
@@ -655,6 +657,190 @@ export const songScenes = {
       const g = await other.locator('[data-chip="gap"] .cv').evaluate((e) => e.textContent);
       checks.push({ what: "The gap trainer on the other device", meant: "2 on, 2 off", said: g, ok: /2.*2/.test(g) });
       await other.context().close();
+      return checks;
+    },
+  },
+  songsolo: {
+    says: "A solo beside its chart: one Play for both. The chart, the key and the band's buttons follow the solo, a tap on the chart moves it, and the song's band comes back after it.",
+    options: { guitar: "made", path: "/songs.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const inside = page.frameLocator("#solo-work iframe");
+      // The changes of Autumn Leaves from any fake book, a tone up: the roots of a solo in A minor.
+      const A = ["D", "G", "C", "F", "B", "E", "A", "A"];
+      const ROOTS = [...A, ...A, "B", "E", "A", "A", "D", "G", "C", "F", "B", "E", "A", "A", "B", "E", "A", "A"];
+      const BAR = 2; // seconds: four beats of half a second
+      /** Every Play or Pause that a person sees, on the page and in the panel. */
+      const plays = async () => {
+        const all = [...(await page.locator("button:visible").allInnerTexts()), ...((await page.locator("#solo-work iframe").isVisible()) ? await inside.locator("button:visible").allInnerTexts() : [])];
+        return all.filter((t) => /^(Play|Pause|Stop|Start)$/.test(t.trim())).length;
+      };
+      await openSong(page, `${site.url}/songs.html#my-autumn-leaves/solos`);
+      const songKey = await page.innerText("#key");
+      const chart = (await bars(page)).join(" | ");
+      checks.push(same("Play buttons beside the list of solos", 1, await plays()));
+      // The band plays; opening a solo stops it.
+      await page.click("#start");
+      await sleep(3000);
+      await page.click("#solo-shelf");
+      checks.push(same("The band makes room for the solo", "Play", await page.innerText("#start")));
+      const solo = trioSolo({ bars: 40, up: 2 });
+      await inside.locator("#h-col").waitFor();
+      await inside.locator("#colZip").setInputFiles({ name: "trio.zip", mimeType: "application/zip", buffer: zipFile(trioFiles("one", "Autumn Leaves", "Nobody Known", "1999", solo)) });
+      await inside.locator(".solo-row").first().click();
+      await page.locator("#solo-play").waitFor();
+      await inside.locator("#handsWait:empty").waitFor({ state: "attached", timeout: 30000 });
+      await page.waitForFunction(() => !document.querySelector("#solo-work iframe").contentDocument.querySelector("#bandWait").textContent, null, { timeout: 30000 });
+      checks.push(same("Play buttons beside a solo", 1, await plays()));
+      checks.push(same("The key of the record", "G minor to A minor", `${songKey === "Gm" ? "G minor" : songKey} to ${(await page.innerText("#key")) === "Am" ? "A minor" : await page.innerText("#key")}`));
+
+      // Only the bass: the root on beat 1 is the chord that is lit then.
+      for (const k of ["solo", "chords", "groove"]) await page.click(`[data-solo-on="${k}"]`);
+      await sleep(200);
+      checks.push(same("The parts that are on", "Bass", (await page.locator('#solo-parts [aria-pressed="true"]').allInnerTexts()).join(" ")));
+      /** Plays and keeps what is heard, with each bar that lights up and when. */
+      const watch = async (seconds) => {
+        const from = p.room.now;
+        const seen = [];
+        await page.click("#solo-play");
+        while (p.room.now < from + seconds * RATE) {
+          const i = await page.evaluate(() => [...document.querySelectorAll("#chart .bar")].findIndex((b) => b.querySelector(".ch.on")));
+          if (i !== seen.at(-1)?.bar) seen.push({ bar: i, at: p.room.now - from });
+          await sleep(15);
+        }
+        const x = p.room.heard(from);
+        await page.click("#solo-play");
+        await sleep(300);
+        return { x, seen: seen.filter((s) => s.bar >= 0) };
+      };
+      const follows = async (what, up, first, pace = 1, seconds = 13) => {
+        const { x, seen } = await watch(seconds);
+        // The bars that light up in full. The bass note is heard from a little after the light to half a beat later.
+        const full = seen.slice(1, -1);
+        const heard = full.map((s) => bassNote(x, RATE, s.at + 0.1 * RATE, 0.3) % 12);
+        const want = full.map((s) => (noteOf(ROOTS[s.bar]) + up) % 12);
+        checks.push({ what: `${what}: the bass under the bar that is lit`, meant: want.map((n) => NAMES[n]).join(" "), said: heard.map((n) => NAMES[n]).join(" "), ok: full.length >= 3 && heard.every((n, i) => n === want[i]) });
+        checks.push({ what: `${what}: the bars in order`, meant: `from bar ${first + 1}`, said: seen.map((s) => s.bar + 1).join(" "), ok: seen[0].bar === first && seen.slice(1).every((s, i) => s.bar === seen[i].bar + 1) });
+        const long = full.slice(1).map((s, i) => (s.at - full[i].at) / RATE);
+        checks.push({ what: `${what}: how long a bar is lit`, meant: `${(BAR / pace).toFixed(2)} s, within 150 ms`, said: long.map((v) => v.toFixed(2)).join(" "), ok: long.every((v) => Math.abs(v - BAR / pace) < 0.15) });
+      };
+      await follows("As it opens", 0, 0);
+
+      // A tap on bar 17, slower, and a tone higher with the buttons of the song.
+      await page.click("#chart .bar:nth-child(17) .ch");
+      await page.fill("#solo-rate", "80");
+      await page.press("#solo-rate", "Enter");
+      await page.click("#up");
+      await page.click("#up");
+      await sleep(1200);
+      checks.push(same("Bar 17, a tone higher", "C♯ø7 at 80%", `${(await bars(page))[16]} at ${await page.inputValue("#solo-rate")}`));
+      await follows("From bar 17, 80%, a tone higher", 2, 16, 0.8);
+      await page.click("#key");
+      await page.fill("#solo-rate", "100");
+      await page.press("#solo-rate", "Enter");
+      await sleep(800);
+      checks.push(same("A tap on the key goes back to the record", "Am", await page.innerText("#key")));
+
+      // The tab says the notes of the solo in the key that sounds.
+      await page.click("#chart .bar:nth-child(1) .ch");
+      const tab = async () => (await inside.locator("#soloNow").innerText()).split(":")[0];
+      await page.keyboard.press("ArrowRight");
+      await sleep(300);
+      const low = await tab();
+      await page.click("#up");
+      await sleep(600);
+      checks.push(same("The tab, a semitone up", NAMES[(noteOf(low) + 1) % 12], NAMES[noteOf(await tab())]));
+      await page.click("#key");
+      await sleep(600);
+
+      // The form over the chart goes with the solo: a press on the section of bar 17 plays from there.
+      const chip = page.locator('#form-strip button[aria-label*="bars 17 to"]');
+      await chip.click();
+      const there = (await watch(5)).seen;
+      checks.push(same("The form goes to bar 17 of the solo", "17 18, marked", `${there.slice(0, 2).map((s) => s.bar + 1).join(" ")}, ${(await chip.getAttribute("aria-pressed")) === "true" ? "marked" : "not marked"}`));
+
+      // A part of the song as a loop: bars 9 to 16, round and round.
+      const second = page.locator("#chart .sec").nth(1);
+      await second.click();
+      const { seen } = await watch(20);
+      checks.push(same("The second part, round and round", "9 10 11 12 13 14 15 16 9", seen.slice(0, 9).map((s) => s.bar + 1).join(" ")));
+      checks.push(same("The panel names the loop", "bars 9–16", (await inside.locator("#onPhrase").innerText()).split(", ").pop()));
+      await second.click();
+      checks.push(same("The loop is off", "The whole solo, false", `${await inside.locator("#onPhrase").innerText()}, ${await inside.locator("#loop").getAttribute("aria-pressed")}`));
+      // Two parts kept as loops: the arrow in the panel goes from one to the other. Then the space bar plays the solo and not the band.
+      for (const k of [1, 2]) {
+        await page.locator("#chart .sec").nth(k).click();
+        await inside.locator("#saveLoop").click();
+      }
+      await inside.locator("#prevLoop").click();
+      const one = await inside.locator("#onPhrase").innerText();
+      await inside.locator("#nextLoop").click();
+      checks.push(same("The arrows go from loop to loop", "bars 9–16, bars 17–24", `${one.split(", ").pop()}, ${(await inside.locator("#onPhrase").innerText()).split(", ").pop()}`));
+      await page.click("#name");
+      await page.keyboard.press(" ");
+      await sleep(600);
+      checks.push(same("The space bar", "Pause, 1 button", `${await page.innerText("#solo-play")}, ${await plays()} button`));
+
+      // No overlap, one Play and the lit bar in sight, in windows of a laptop, a tablet and a phone.
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/song-solo.png` });
+      const bad = [];
+      const was = page.viewportSize();
+      for (const [width, height] of [[1440, 900], [1280, 640], [1000, 560], [820, 1100], [390, 800], [375, 620], [360, 640]]) {
+        await page.setViewportSize({ width, height });
+        await sleep(500);
+        const box = async (l) => l.boundingBox();
+        const [side, dock, lit, strip] = [await box(page.locator("#side")), await box(page.locator("#dock")), await box(page.locator("#chart .ch.on").first()), await box(inside.locator("#tab"))];
+        const at = `${width} x ${height}`;
+        if (side.y + side.height > dock.y + 1) bad.push(`${at}: the panel is under the buttons`);
+        if (await plays() !== 1) bad.push(`${at}: ${await plays()} Play buttons`);
+        if (!lit || lit.y < 0 || lit.y + lit.height > (width < 1000 ? side.y : dock.y) + 1) bad.push(`${at}: the lit bar is out of sight`);
+        if (strip.y + 190 > dock.y) bad.push(`${at}: the tab is cut off`);
+        const wide = await page.evaluate(() => [document, document.querySelector("#solo-work iframe").contentDocument].some((d) => d.documentElement.scrollWidth > d.documentElement.clientWidth + 1));
+        if (wide) bad.push(`${at}: too wide`);
+        const met = await page.locator("#dock button:visible, #dock input:visible").evaluateAll((all) => {
+          const r = all.map((e) => e.getBoundingClientRect());
+          return r.some((a, i) => a.right > innerWidth + 1 || r.slice(i + 1).some((b) => a.right > b.left + 3 && b.right > a.left + 3 && a.bottom > b.top + 3 && b.bottom > a.top + 3));
+        });
+        if (met) bad.push(`${at}: buttons lie on each other`);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/song-solo-${width}.png` });
+      }
+      await page.setViewportSize(was);
+      checks.push(none("The solo in 7 windows", bad));
+
+      // Back to the song: the band has its button, its key and its sound again, and the solo is silent.
+      await pane(page, "neck");
+      await sleep(600);
+      checks.push(same("After the solo", `${songKey}, ${chart}, 1`, `${await page.innerText("#key")}, ${(await page.locator("#chart .bar").evaluateAll((all) => all.map((b) => [...b.querySelectorAll(".ch")].map((c) => (c.querySelector(".nm") ?? c).textContent).join(" ")))).join(" | ")}, ${await plays()}`));
+      const quietFrom = p.room.now;
+      await sleep(1000);
+      checks.push({ what: "The solo is silent then", meant: "no sound", said: `peak ${p.room.heard(quietFrom).reduce((m, v) => Math.max(m, Math.abs(v)), 0).toFixed(3)}`, ok: p.room.heard(quietFrom).every((v) => Math.abs(v) < 0.01) });
+      await page.click("#start");
+      await sleep(1500);
+      checks.push(same("The band plays again", "Stop", await page.innerText("#start")));
+      await page.click("#start");
+
+      // The solo is in the list of this song, opens where it was, and can be removed.
+      await pane(page, "solos");
+      if (await page.locator("#solo-back").isVisible()) await page.click("#solo-back");
+      checks.push(same("The list has it", "Autumn Leaves, Nobody Known, 1999", await page.locator("#solo-kept b").first().innerText()));
+      // A recording has no bars: the chart stays, and there is still one Play.
+      await page.setInputFiles("#solo-file", { name: "Take one.wav", mimeType: "audio/wav", buffer: tone(4) });
+      await page.waitForFunction(() => document.querySelector("#solo-work iframe").contentDocument.querySelector("#title").textContent === "Take one");
+      const from = p.room.now;
+      await page.click("#solo-play");
+      await sleep(1500);
+      const sounds = p.room.heard(from).some((v) => Math.abs(v) > 0.05);
+      checks.push(same("A recording", `sound, ${songKey}, 1 Play, no lit bar`, `${sounds ? "sound" : "silence"}, ${await page.innerText("#key")}, ${await plays()} Play, ${(await page.locator("#chart .ch.on").count()) ? "a" : "no"} lit bar`));
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/song-recording.png` });
+      checks.push(same("The form rests beside a recording", "0 buttons to press", `${await page.locator("#form-strip button:enabled").count()} buttons to press`));
+      await page.click("#solo-back");
+      await page.locator("#solo-kept b").nth(1).waitFor();
+      await page.locator('#solo-kept [aria-label^="Remove Take one"]').click();
+      await sleep(300);
+      await page.reload();
+      await page.locator("#solo-kept b").first().waitFor();
+      checks.push(same("After removing the recording", "Autumn Leaves, Nobody Known, 1999", (await page.locator("#solo-kept b").allInnerTexts()).join(" | ")));
       return checks;
     },
   },

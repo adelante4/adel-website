@@ -1,47 +1,91 @@
-// The panel Solos of a song: the written solos on it, and the transcribe page inside the panel, for this song. Browser only.
-import { el } from "./draw.js?v=20270101k";
-import { TUNES } from "../solos/data.js?v=20270101k";
-import { linked, describe, links } from "../solos/core.js?v=20270101k";
+// The panel Solos of a song: the recordings a person has and the written solos on it, and the transcribe page inside the panel. Browser only.
+// The page inside has no Play of its own here. The buttons under the song play it, through `window.transcribe` of that page.
+import { el } from "./draw.js?v=20270101n";
+import { TUNES } from "../solos/data.js?v=20270101n";
+import { linked, describe, links } from "../solos/core.js?v=20270101n";
+import * as store from "../transcribe/store.js?v=20270101n";
 
 const $ = (id) => document.getElementById(id);
 const count = (n) => `${n} written ${n === 1 ? "solo" : "solos"}`;
+const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export const solosOf = (song) => (song ? linked(TUNES, song.id)?.solos ?? [] : []);
 
-export function createSolosPanel({ box, stopBand }) {
+/** `turned()` hears that the list or a recording shows now. */
+export function createSolosPanel({ turned }) {
   let song = null;
   let frame = null; // the transcribe page, loaded once for each song
   let ready = false;
-  let wanted = null; // a solo to open as soon as the page is there
+  let wanted = null; // what to open as soon as the page is there
   let view = "list";
+  let all = false; // the recordings of other songs show too
 
-  const send = (what) => ready && frame?.contentWindow?.postMessage({ from: "songs", ...what }, location.origin);
+  const inside = () => (ready ? frame?.contentWindow?.transcribe : null);
   function work() {
     if (frame) return;
     ready = false;
     frame = el("iframe");
-    frame.title = `Transcribe ${song.name}`;
+    frame.title = `A solo on ${song.name}`;
     frame.allow = "autoplay; fullscreen";
     frame.src = `transcribe.html?${new URLSearchParams({ embed: "1", song: song.id, name: song.name })}`;
     $("solo-work").replaceChildren(frame);
   }
   window.addEventListener("message", (e) => {
-    if (e.origin !== location.origin || e.source !== frame?.contentWindow || e.data?.from !== "transcribe") return;
-    if (e.data.ready) {
-      ready = true;
-      if (wanted) send({ open: wanted });
-      wanted = null;
-    }
+    if (e.origin !== location.origin || e.source !== frame?.contentWindow || e.data?.from !== "transcribe" || !e.data.ready) return;
+    ready = true;
+    if (wanted) inside().open(wanted);
+    wanted = null;
   });
+  function open(what) {
+    turn("work");
+    if (ready) inside().open(what);
+    else wanted = what;
+  }
 
+  function head() {
+    $("solo-back").hidden = view !== "work";
+    $("side-name").classList.toggle("sr", view === "work");
+  }
   function turn(to) {
     view = to;
     $("solo-list").hidden = view !== "list";
     $("solo-work").hidden = view !== "work";
-    for (const b of box.querySelectorAll("[data-solos]")) b.setAttribute("aria-pressed", String(b.dataset.solos === view));
-    if (view === "work") {
-      stopBand();
-      work();
-    } else send({ pause: true });
+    head();
+    if (view === "work") work();
+    else {
+      inside()?.pause();
+      keptRows();
+    }
+    turned(view);
+  }
+
+  /** The recordings of this song, the last one first. */
+  async function keptRows() {
+    const of = song;
+    const sessions = await store.list();
+    if (song !== of) return;
+    const ours = sessions.filter((s) => all || s.song === song.id);
+    $("solo-kept-box").hidden = !sessions.length;
+    $("solo-kept-all").hidden = all || ours.length === sessions.length;
+    $("solo-kept").replaceChildren(
+      ...ours.map((s) => {
+        const li = el("li");
+        const b = el("button", "kept");
+        b.type = "button";
+        const gone = s.kind === "file" && !s.hasFile;
+        b.append(el("b", "", s.kind === "file" ? s.name.replace(/\.[a-z0-9]{2,8}$/i, "") : s.name), el("span", "", [s.kind === "yt" ? "YouTube" : "", s.dur ? time(s.dur) : "", gone ? "open its file again" : ""].filter(Boolean).join(", ")));
+        b.addEventListener("click", () => open({ session: s.id }));
+        const x = el("button", "btn sq", "×");
+        x.type = "button";
+        x.setAttribute("aria-label", `Remove ${s.name}`);
+        x.addEventListener("click", async () => {
+          if (inside()?.state().id === s.id) inside().close();
+          await store.remove(s.id);
+          keptRows();
+        });
+        li.append(b, x);
+        return li;
+      }),
+    );
   }
   function row(s) {
     const d = describe(s);
@@ -52,13 +96,7 @@ export function createSolosPanel({ box, stopBand }) {
     if (s.weimar) {
       const b = el("button", "btn", "Learn it here");
       b.type = "button";
-      b.addEventListener("click", () => {
-        wanted = { file: s.file, midi: links(s, song.name).find((l) => l.text === "MIDI").href, who: d.who };
-        turn("work");
-        if (!ready) return;
-        send({ open: wanted });
-        wanted = null;
-      });
+      b.addEventListener("click", () => open({ solo: { file: s.file, midi: links(s, song.name).find((l) => l.text === "MIDI").href, who: d.who } }));
       p.append(b);
     }
     for (const l of links(s, song.name)) {
@@ -69,9 +107,25 @@ export function createSolosPanel({ box, stopBand }) {
     li.append(p);
     return li;
   }
-  box.addEventListener("click", (e) => e.target.dataset.solos && turn(e.target.dataset.solos));
+  $("solo-back").addEventListener("click", () => turn("list"));
+  $("solo-file").addEventListener("change", (e) => {
+    if (e.target.files[0]) open({ file: e.target.files[0] });
+    e.target.value = "";
+  });
+  const link = () => $("solo-url").value.trim() && open({ url: $("solo-url").value });
+  $("solo-url-go").addEventListener("click", link);
+  $("solo-url").addEventListener("keydown", (e) => e.key === "Enter" && link());
+  $("solo-shelf").addEventListener("click", () => open({ collection: true }));
+  $("solo-kept-all").addEventListener("click", () => {
+    all = true;
+    keptRows();
+  });
 
   return {
+    /** What plays a recording that is open in the panel, or null while the list shows or nothing is open. */
+    get player() {
+      return view === "work" && inside()?.state().loaded ? inside() : null;
+    },
     /** Says on the button how many written solos there are. */
     count(next, button) {
       const n = solosOf(next).length;
@@ -79,22 +133,28 @@ export function createSolosPanel({ box, stopBand }) {
       button.setAttribute("aria-label", n ? `Solos, ${count(n)}` : "Solos");
     },
     show(next) {
-      if (song !== next) {
+      if (song === next) head();
+      else {
         song = next;
-        const all = solosOf(song);
-        $("solo-note").textContent = all.length ? "" : "No free written solo on this song is known. Open a recording under Transcribe and write one down.";
-        $("solo-rows").replaceChildren(...all.map(row));
-        view = all.length ? "list" : "work";
+        all = false;
+        const written = solosOf(song);
+        $("solo-note").textContent = written.length ? "" : "No free written solo on this song is known.";
+        $("solo-rows").replaceChildren(...written.map(row));
+        turn("list");
       }
-      turn(view);
     },
     /** The panel is closed: what plays in it stops. */
-    rest: () => send({ pause: true }),
+    rest() {
+      inside()?.pause();
+      $("solo-back").hidden = true;
+      $("side-name").classList.remove("sr");
+    },
     /** Another song: the recording goes, and is kept under its song. */
     leave() {
       frame?.remove();
       frame = song = wanted = null;
       ready = false;
+      view = "list";
     },
   };
 }

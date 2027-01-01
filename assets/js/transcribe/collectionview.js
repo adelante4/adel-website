@@ -1,7 +1,7 @@
 // The section "A whole collection": opens a zip or a folder of MIDI solos, keeps it on this device, lists and searches it.
-import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20270101k";
-import { makeZip } from "../metronome/zip.js?v=20270101k";
-import * as store from "./store.js?v=20270101k";
+import { isZip, openZip, readCollection, findSolos, gridOf } from "./collection.js?v=20270101n";
+import { makeZip } from "../metronome/zip.js?v=20270101n";
+import * as store from "./store.js?v=20270101n";
 
 const PAGE = 30;
 const $ = (id) => document.getElementById(id);
@@ -49,7 +49,8 @@ export function createCollections({ open, known, added = () => {} }) {
       const zip = await inside(k.from), bytes = await zip.get(k.file).read();
       const grid = k.beats ? gridOf(new TextDecoder().decode(await zip.get(k.beats).read()), k) : null;
       await open(new File([bytes], `${[k.title, k.player, k.year].filter(Boolean).join(", ")}.mid`, { type: "audio/midi" }), grid);
-      say(); $("title").scrollIntoView({ block: "center" });
+      say();
+      if (!document.body.classList.contains("embed")) $("title").scrollIntoView({ block: "center" }); // in a song it would move the song too
     } catch (e) { say(e.message, true); }
     busy = false;
   }

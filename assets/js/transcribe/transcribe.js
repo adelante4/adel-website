@@ -1,27 +1,32 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20270101k";
-import { buildPeaks, columns } from "./peaks.js?v=20270101k";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101k";
-import { createEngine } from "./engine.js?v=20270101k";
-import { createYouTube } from "./youtube.js?v=20270101k";
-import { createTimeline } from "./timeline.js?v=20270101k";
-import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101k";
-import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101k";
-import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101k";
-import { createNotesPlayer } from "./notesplayer.js?v=20270101k";
-import { createSoloView } from "./soloview.js?v=20270101k";
-import * as B from "./band.js?v=20270101k";
-import { isZip, chartFrom } from "./collection.js?v=20270101k";
-import { createCollections } from "./collectionview.js?v=20270101k";
-import * as store from "./store.js?v=20270101k";
+import * as C from "./core.js?v=20270101n";
+import { buildPeaks, columns } from "./peaks.js?v=20270101n";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101n";
+import { createEngine } from "./engine.js?v=20270101n";
+import { createYouTube } from "./youtube.js?v=20270101n";
+import { createTimeline } from "./timeline.js?v=20270101n";
+import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101n";
+import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101n";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101n";
+import { createNotesPlayer } from "./notesplayer.js?v=20270101n";
+import { createSoloView } from "./soloview.js?v=20270101n";
+import * as B from "./band.js?v=20270101n";
+import { isZip, chartFrom } from "./collection.js?v=20270101n";
+import { createCollections } from "./collectionview.js?v=20270101n";
+import * as store from "./store.js?v=20270101n";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
 
-// Inside a song (songs.html) the page knows its song: it keeps recordings under it and shows only those.
+// Inside a song (songs.html) the page knows its song and keeps recordings under it. The song has the buttons to play: see `window.transcribe` below.
 const asked = new URLSearchParams(location.search), embed = asked.get("embed") === "1", song = embed ? asked.get("song") || "" : "";
 document.body.classList.toggle("embed", embed); document.body.classList.toggle("empty", embed);
-if (embed) { const top = Object.assign(document.createElement("div"), { className: "first" }); top.append(document.getElementById("need"), document.getElementById("status")); document.querySelector("main.tr").prepend(top); } // what the page says stays at the top
+if (embed) { // what the page says, the title and the loops stay at the top
+  const make = (className, ...inside) => { const el = Object.assign(document.createElement("div"), { className }); el.append(...inside.map((id) => document.getElementById(id) ?? id)); return el; };
+  const on = Object.assign(document.createElement("span"), { id: "onPhrase" });
+  document.querySelector("main.tr").prepend(make("first", "need", "status", make("head", document.querySelector(".titlebar"), "versions"), make("row phrases", "prevLoop", on, "nextLoop", "loop")));
+  document.getElementById("h-speed").textContent = "Pitch";
+}
 const tell = (what) => { if (embed && parent !== window) parent.postMessage({ from: "transcribe", ...what }, location.origin); };
 
 let engine = null, player = null, yt = null;
@@ -66,15 +71,29 @@ function applyLoop() {
   if (wantPlay && active() && now() >= S.b) seek(S.a);
   reps = 0; ui(); save();
 }
+// With no loop set, the button takes the saved loop at the playhead.
+function toggleLoop() {
+  if (C.hasLoop(S) || !S.loops.length) { S.on = !S.on; return applyLoop(); }
+  const t = now(), k = S.loops.find((q) => q.b > t) || S.loops.at(-1);
+  onId = k.id; setLoop({ a: k.a, b: k.b, on: true }); showLoop();
+}
 function setRate(r) {
   if (!player) return;
   S.rate = C.snapRate(r, player.rates);
   player.setRate(S.rate); ui(); save();
 }
-function applyPitch() { nameChords(); player.setPitch(S.semis + S.cents / 100); ui(); save(); }
+function applyPitch() { nameChords(); if (solo) showNotes(); player.setPitch(S.semis + S.cents / 100); ui(); save(); }
 // The names of the chords, in the key that sounds.
 function nameChords() { const key = `${S.semis}`; if (chart && key !== chordsFor) { chordsFor = key; chords = B.changes(chart, S.semis); } }
 function applyHear() { player.setMode(S.mode); player.setBand(S.lo, S.hi); player.setVolume(S.vol); ui(); save(); }
+// The tab and the hands play what sounds, also in another key. A note that leaves the neck moves by an octave there.
+let notesFor = null;
+function showNotes() {
+  if (notesFor === S.semis) return;
+  notesFor = S.semis;
+  soloView.set(S.semis ? onNeck(solo.notes.map((n) => ({ ...n, midi: n.midi + S.semis }))).notes : solo.notes, S.locks);
+  soloView.show(showHands());
+}
 const snapPoints = () => (S.snap ? bars : []);
 const snapTol = () => (view[1] - view[0]) * 0.012;
 const snapped = (t) => C.snapTime(t, snapPoints(), snapTol());
@@ -85,7 +104,7 @@ function phrase(dir) { setLoop(C.shiftLoop(loop(), dir, dur())); seek(S.a); view
 // Opens a saved loop. While it plays, the music goes on from the start of that loop, also out of a practice silence.
 function openLoop(k) {
   if (!k || !player) return;
-  onId = k.id;
+  onId = k.id; named = null;
   setLoop({ a: k.a, b: k.b, on: true }); seek(k.a); showLoop();
   if (waiting) { clearTimeout(waiting); waiting = null; playAt = performance.now(); player.play(); }
 }
@@ -197,7 +216,7 @@ async function findNotes() {
   renderDraft();
   try {
     say("Loading the note finder (2 MB) ...");
-    finder ??= import("./notemodel.js?v=20270101k");
+    finder ??= import("./notemodel.js?v=20270101n");
     const model = await finder;
     await model.ready();
     const answer = same() && (await model.listen(heard(of.map((c) => c.subarray(Math.floor(a * rate), Math.ceil(b * rate))), rate, S.mode), (part) => { say(`Listening ... ${Math.round(part * 100)}%`); return same(); }));
@@ -229,7 +248,7 @@ async function addDraftNote() {
   const t = now(), rate = engine.rate, from = Math.max(0, t - 0.4), id = meta.id, of = channels;
   let midi = [...S.draft].reverse().find((n) => n.t <= t)?.midi ?? 60;
   try {
-    finder ??= import("./notemodel.js?v=20270101k");
+    finder ??= import("./notemodel.js?v=20270101n");
     const answer = await (await finder).listen(heard(of.map((c) => c.subarray(Math.floor(from * rate), Math.ceil((from + 1.6) * rate))), rate, S.mode));
     const key = keyAt(answer, t - from, S.playedOn);
     if (key.sure >= 0.3) midi = key.midi;
@@ -276,7 +295,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20270101k").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20270101n").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -361,7 +380,9 @@ function saveLoop() {
   if (same) return status(`This loop is already saved as ${same.label || "a loop with no name"}.`);
   const before = S.loops;
   S.loops = C.saveLoop(S.loops, loop());
-  onId = S.loops.find((k) => !before.includes(k)).id;
+  const made = S.loops.find((k) => !before.includes(k));
+  onId = made.id;
+  if (named?.name && C.sameLoop([named], loop())) made.label = named.name; // a part of the song keeps its name
   status(""); save(); renderLoops(); ui();
 }
 const stepLoop = (dir) => openLoop(C.stepLoop(S.loops, onId, loop(), dir));
@@ -391,13 +412,22 @@ function showOnLoop() {
   }
 }
 
+// Inside a song: which loop plays, in words.
+let named = null; // a part of the song that repeats
+function showPhrase() {
+  if (active() && named && C.sameLoop([named], loop())) return void ($("onPhrase").textContent = named.name);
+  const k = active() && S.loops.find((q) => q.id === onId), n = S.loops.length, i = S.loops.indexOf(k) + 1;
+  $("onPhrase").textContent = k ? (k.label === `Phrase ${i}` ? `Phrase ${i} of ${n}` : k.label || `Loop ${i} of ${n}`) : active() ? `${C.fmt(S.a).slice(0, -3)} to ${C.fmt(S.b).slice(0, -3)}` : solo ? "The whole solo" : "The whole recording";
+}
+
 // ---------- readouts ----------
 function ui() {
   $("aOut").textContent = C.fmt(S.a); $("bOut").textContent = C.fmt(S.b); $("dur").textContent = C.fmt(dur());
   $("lenOut").textContent = C.hasLoop(S) ? `Loop ${(S.b - S.a).toFixed(2)} s.` : "No loop yet. Drag on the waveform, or press [ and ] while it plays.";
   if (!dragging) showOnLoop();
   if (!reps) $("reps").textContent = "";
-  $("loop").setAttribute("aria-pressed", S.on);
+  $("loop").setAttribute("aria-pressed", embed ? active() : S.on);
+  if (embed) showPhrase();
   $("rate").value = S.rate; $("rateOut").textContent = $("dockRate").textContent = `${Math.round(S.rate * 100)}%`;
   all("[data-rate]").forEach((b) => b.setAttribute("aria-pressed", Math.abs(+b.dataset.rate - S.rate) < 0.001));
   $("pitchOut").textContent = C.pitchText(S.semis, S.cents); $("cents").value = S.cents;
@@ -411,7 +441,7 @@ function ui() {
   if (chart) $("feel").value = B.feelOf(chart, S.band.feel).id;
   all("[data-level]").forEach((el) => (el.value = S.band[el.dataset.level]));
   renderDraft();
-  $("title").textContent = meta.name || "No recording";
+  $("title").textContent = (embed && meta.kind === "file" ? meta.name.replace(/\.[a-z0-9]{2,8}$/i, "") : meta.name) || "No recording";
   $("kind").textContent = solo ? "Notes, kept on this device" : { file: "File, kept on this device", yt: "YouTube", example: "Example" }[meta.kind] || "";
 }
 
@@ -430,9 +460,9 @@ function save() {
   saveTimer = setTimeout(() => store.put(record()), 400);
 }
 async function recent() {
+  if (embed) return; // the song lists them
   const box = $("recent"); box.textContent = "";
-  const sessions = await store.list(), ours = sessions.filter((s) => !embed || everything || s.song === song);
-  for (const s of ours) {
+  for (const s of await store.list()) {
     const wrap = document.createElement("span"); wrap.className = "sess";
     const open = document.createElement("button"); open.type = "button";
     const count = (list, word) => { const n = s.state && Array.isArray(s.state[list]) ? s.state[list].length : 0; return n ? ` \u00b7 ${n} ${word}${n > 1 ? "s" : ""}` : ""; };
@@ -443,27 +473,23 @@ async function recent() {
     del.onclick = async () => { await store.remove(s.id); recent(); };
     wrap.append(open, del); box.append(wrap);
   }
-  if (embed && !everything && ours.length < sessions.length) {
-    const more = Object.assign(document.createElement("button"), { type: "button", className: "btn sm", textContent: ours.length ? "All my recordings" : "My recordings of other songs" });
-    more.onclick = () => { everything = true; recent(); };
-    box.append(more);
-  }
 }
-let everything = false;
 function adopt(p, m, saved, defaults, notes = null, found = null, lines = []) {
   if (yt && p !== yt) { yt.destroy(); yt = null; }
   if (player && player !== p && player.kind === "notes") player.destroy();
   solo = p.solo || null; chart = found; bars = lines; chords = []; chordsFor = sentBand = "";
   player = p; meta = { ...m, song: song || m.song, opened: Date.now() };
-  document.body.classList.remove("empty"); $("need").hidden = true;
+  document.body.classList.remove("empty", "shelf"); $("need").hidden = true;
   S = C.restore(saved, defaults); onId = null;
   knownDur = p.dur; view = [0, p.dur || 1]; reps = 0; lastT = 0; wantPlay = false; levels = null; version++;
   document.body.classList.toggle("yt", p.kind === "yt"); document.body.classList.toggle("notes", !!solo); $("video").hidden = p.kind !== "yt";
   S.rate = C.snapRate(S.rate, p.rates); p.setRate(S.rate); p.setPitch(S.semis + S.cents / 100); p.setMode(S.mode); p.setBand(S.lo, S.hi); p.setVolume(S.vol);
   if (finding) finding.stop = true;
   soundKey = "record"; noteSound = null; $("findWait").textContent = $("soundWait").textContent = "";
+  if (embed) scrollTo(0, 0);
   renderVersions(); applyLoop(); renderOldNotes(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
-  soloView.set(notes ?? shownDraft(), S.locks); soloView.show(showHands());
+  notesFor = null;
+  if (solo) showNotes(); else { soloView.set(notes ?? shownDraft(), S.locks); soloView.show(showHands()); }
   applySound();
 }
 async function openFile(file, id, grid) {
@@ -471,7 +497,7 @@ async function openFile(file, id, grid) {
   pause(); status(`Reading ${file.name} ...`);
   // Guitar Pro 7 and packed MusicXML are zip files too, so the tab is asked first.
   const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer()), tab = tabKind(head, file.name);
-  if (!tab && isZip(head)) { status(); $("collection").scrollIntoView({ block: "start" }); return collections.add(file); }
+  if (!tab && isZip(head)) { status(); if (embed) shelf(); else $("collection").scrollIntoView({ block: "start" }); return collections.add(file); }
   const bytes = await file.arrayBuffer(), sid = id || store.fileId(file), saved = await store.get(sid);
   const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile), grid: grid ?? saved?.grid ?? null, song: saved?.song, original: saved?.original };
   if (tab || isMidi(new Uint8Array(bytes))) {
@@ -484,7 +510,7 @@ async function openFile(file, id, grid) {
     channels = await engine.load(buf); peaks = buildPeaks(channels);
     adopt(engine, about, saved && saved.state, {});
   }
-  status(saved ? "Your loops and settings are back." : "");
+  status(saved && !embed ? "Your loops and settings are back." : "");
   if (!meta.hasFile) { meta.hasFile = await store.putFile(sid, file); if (!meta.hasFile) status("Opened. The browser has no room to keep this file, so pick it again next time. Your loops are kept."); }
   save(); setTimeout(recent, 600);
 }
@@ -492,7 +518,7 @@ async function openFile(file, id, grid) {
 let reader = null;
 async function tabFile(bytes) {
   status("Loading the tab reader ...");
-  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101k"); await reader; }
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101n"); await reader; }
   catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
   return readTab(await reader, bytes);
 }
@@ -517,9 +543,11 @@ async function setTrack(i) {
 // A solo from a file has a place for the YouTube link of the record. Then one switch changes between the guitar and the original, and each keeps its own loops and speed.
 let linking = false;
 function renderVersions() {
-  const onYT = player?.kind === "yt", pair = onYT ? !!meta.guitar : !!meta.original;
+  const onYT = player?.kind === "yt"; if (onYT) linking = false;
+  const pair = onYT ? !!meta.guitar : !!meta.original;
   $("versions").hidden = !(onYT ? meta.guitar : solo && meta.kind === "file");
-  $("which").hidden = !pair; $("linkBox").hidden = pair && !linking; $("linkEdit").hidden = !pair || linking || onYT;
+  $("which").hidden = !pair; $("linkBox").hidden = !linking && (pair || embed); $("linkEdit").hidden = (!pair && !embed) || linking || onYT;
+  $("linkEdit").textContent = pair ? "Change the link" : "Add the record";
   $("asGuitar").setAttribute("aria-pressed", !onYT); $("asRecord").setAttribute("aria-pressed", onYT);
   $("original").value = meta.original ? `https://youtu.be/${meta.original}` : "";
 }
@@ -552,7 +580,7 @@ async function openYT(text, guitar) {
   yt = p; channels = null; peaks = null;
   const saved = await store.get(`yt:${vid}`);
   adopt(p, { id: `yt:${vid}`, kind: "yt", name: p.title || (saved && saved.name) || "YouTube video", ytId: vid, song: saved?.song, guitar: guitar ?? saved?.guitar }, saved && saved.state, {});
-  status(saved ? "Your loops and settings are back." : ""); save(); setTimeout(recent, 600);
+  status(saved && !embed ? "Your loops and settings are back." : ""); save(); setTimeout(recent, 600);
 }
 async function openSession(s) {
   if (s.kind === "yt") return openYT(s.ytId);
@@ -585,18 +613,56 @@ async function openNeeded(want) {
   needed = null;
   if (await collections.openNamed(want.file)) return;
   needed = want;
-  pause(); $("need").hidden = false; $("needWho").textContent = want.who; $("needMidi").href = want.midi;
-  $("need").scrollIntoView({ block: "nearest" });
+  pause(); if (embed) empty(); $("need").hidden = false; $("needWho").textContent = want.who; $("needMidi").href = want.midi;
+  if (!embed) $("need").scrollIntoView({ block: "nearest" });
 }
 $("needZip").onchange = (e) => { const f = e.target.files[0]; if (f) collections.add(f); e.target.value = ""; };
 $("linkGo").onclick = addOriginal; $("original").onkeydown = (e) => { if (e.key === "Enter") addOriginal(); };
 $("linkEdit").onclick = () => { linking = true; renderVersions(); $("original").select(); };
 $("asRecord").onclick = toOriginal; $("asGuitar").onclick = toGuitar;
-addEventListener("message", (e) => {
-  if (e.origin !== location.origin || e.data?.from !== "songs") return;
-  if (e.data.pause) pause();
-  if (e.data.open) openNeeded(e.data.open);
-});
+
+// ---------- inside a song ----------
+const empty = () => document.body.classList.add("empty");
+function shelf() { pause(); empty(); $("need").hidden = true; document.body.classList.add("shelf"); }
+// The level of a part of the sound: off, or what it was.
+const levelWas = {};
+function togglePart(part) {
+  const b = S.band, others = ["chords", "bass", "groove"].filter((k) => k !== part);
+  if (part !== "solo" && !b.on) { b.on = true; for (const k of others) { levelWas[k] = b[k]; b[k] = 0; } b[part] ||= 0.6; }
+  else if (b[part] > 0) { levelWas[part] = b[part]; b[part] = 0; }
+  else b[part] = levelWas[part] || C.DEFAULTS.band[part];
+  applyBand(); ui(); save();
+}
+// What the song calls. It calls straight from the click: a phone lets sound start only inside one.
+if (embed) window.transcribe = {
+  async open({ file, url, session, solo: want, collection }) {
+    document.body.classList.remove("shelf"); $("need").hidden = true; status();
+    if (collection) return shelf();
+    pause(); empty();
+    if (file) return openFile(file);
+    if (url) return openYT(url);
+    if (want) return openNeeded(want);
+    const s = await store.get(session);
+    return s && openSession(s);
+  },
+  /** Takes the recording off the page, so that it is not kept again. */
+  close() { pause(); clearTimeout(saveTimer); meta = { id: "", kind: "", name: "" }; empty(); },
+  toggle, pause, part: togglePart,
+  key: (k, shift) => press(k, shift),
+  faster: (dir) => player && setRate(C.stepRate(S.rate, dir, player.rates)),
+  speed: setRate,
+  pitch: (n) => { S.semis = Math.max(-12, Math.min(12, n)); applyPitch(); },
+  /** Goes to a time. A loop around another place ends. */
+  seek: (t) => { if (active() && (t < S.a - 0.01 || t >= S.b)) { S.on = false; applyLoop(); } seek(t); },
+  /** Repeats a stretch, or nothing. */
+  repeat: (k) => { if (!k) { S.on = false; return applyLoop(); } onId = null; named = { ...k, b: Math.min(k.b, dur()) }; setLoop({ a: k.a, b: Math.min(k.b, dur()), on: true }); if (now() < S.a || now() >= S.b) seek(S.a); showLoop(); },
+  keyed: (yes) => document.body.classList.toggle("keyed", yes),
+  state: () => ({
+    id: meta.id, loaded: !!player && !document.body.classList.contains("empty"), kind: solo ? "notes" : player?.kind, pair: player?.kind === "yt" && !!meta.guitar,
+    playing: wantPlay, t: now(), rate: S.rate, semis: S.semis, chart, loop: active() ? { a: S.a, b: S.b } : null,
+    parts: solo && chart ? { solo: S.band.solo > 0, ...Object.fromEntries(["chords", "bass", "groove"].map((k) => [k, S.band.on && S.band[k] > 0])) } : null,
+  }),
+};
 
 // ---------- wiring ----------
 $("file").onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
@@ -606,7 +672,7 @@ addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.re
 $("ytLoad").onclick = () => openYT($("ytUrl").value);
 $("ytUrl").onkeydown = (e) => { if (e.key === "Enter") openYT($("ytUrl").value); };
 $("play").onclick = toggle; $("back").onclick = () => seek(now() - 2); $("fwd").onclick = () => seek(now() + 2);
-$("loop").onclick = () => { S.on = !S.on; applyLoop(); };
+$("loop").onclick = toggleLoop;
 $("slower").onclick = () => setRate(C.stepRate(S.rate, -1, player.rates)); $("faster").onclick = () => setRate(C.stepRate(S.rate, 1, player.rates));
 $("rate").oninput = (e) => setRate(+e.target.value);
 all("[data-rate]").forEach((b) => (b.onclick = () => setRate(+b.dataset.rate)));
@@ -647,10 +713,9 @@ $("oldNotes").onclick = () => {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-addEventListener("keydown", (e) => {
-  const tag = e.target.tagName;
-  if (e.metaKey || e.ctrlKey || e.altKey || tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !/range|checkbox/.test(e.target.type))) return;
-  const step = e.shiftKey ? 0.2 : 2, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+// Does what a key stands for. Answers whether it stands for something.
+function press(key, shift) {
+  const step = shift ? 0.2 : 2, k = key.length === 1 ? key.toLowerCase() : key;
   const fn = {
     " ": toggle, ArrowLeft: () => seek(now() - step), ArrowRight: () => seek(now() + step),
     "[": () => setPoint("a", now()), "]": () => setPoint("b", now()), l: () => $("loop").click(), r: () => seek(S.a),
@@ -658,22 +723,30 @@ addEventListener("keydown", (e) => {
     s: saveLoop, p: () => stepLoop(-1), n: () => stepLoop(1),
     z: () => $("zoomLoop").click(), a: () => $("zoomFit").click(), h: () => $("hint").click(),
   }[k] || (/^[1-9]$/.test(k) && S.loops[k - 1] && (() => openLoop(S.loops[k - 1])));
-  if (!fn || !player) return;
+  if (!fn || !player || (embed && document.body.classList.contains("empty"))) return false;
+  fn();
+  return true;
+}
+addEventListener("keydown", (e) => {
+  const tag = e.target.tagName;
+  if (e.metaKey || e.ctrlKey || e.altKey || tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !/range|checkbox/.test(e.target.type))) return;
+  if (!press(e.key, e.shiftKey)) return;
   e.preventDefault();
   if (tag === "BUTTON" || tag === "INPUT") e.target.blur();
-  fn();
 });
 addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "yt") store.put(record()); });
 
 // ---------- start ----------
 (async () => {
   ui(); requestAnimationFrame(tick);
+  if (embed) status("Loading ...");
   // An iPhone on silent plays this page only when it says that it plays music.
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
   try { engine = await createEngine(); }
   catch { return status("This browser cannot run the audio engine (no AudioWorklet). A current Chrome, Firefox or Safari works.", true); }
-  const sessions = await store.list(), last = embed ? sessions.find((s) => s.song === song) : sessions[0];
+  if (embed) return tell({ ready: true }); // the song says what to open
+  const last = (await store.list())[0];
   recent();
-  if (last && last.kind === "file" && last.hasFile) { const blob = await store.getFile(last.id); if (blob) { await openFile(new File([blob], last.name, { type: blob.type }), last.id); return tell({ ready: true }); } }
-  if (embed) tell({ ready: true }); else await example();
+  if (last && last.kind === "file" && last.hasFile) { const blob = await store.getFile(last.id); if (blob) return openFile(new File([blob], last.name, { type: blob.type }), last.id); }
+  await example();
 })();
