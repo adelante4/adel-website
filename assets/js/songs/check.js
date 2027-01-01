@@ -1,5 +1,5 @@
 // "Check my solo": how many notes in each bar of the chart are chord tones, and one sentence about it. Pure code.
-import { noteName } from "../metronome/analysis.js?v=20270101g";
+import { noteName } from "../metronome/analysis.js?v=20270101i";
 
 export const MIN_NOTES = 12; // fewer notes say nothing about a solo
 const MIN_BAR = 3; // and fewer than this say nothing about a bar

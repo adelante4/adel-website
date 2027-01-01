@@ -1,7 +1,7 @@
 // The panel Solos of a song: the written solos on it, and the transcribe page inside the panel, for this song. Browser only.
-import { el } from "./draw.js?v=20270101g";
-import { TUNES } from "../solos/data.js?v=20270101g";
-import { linked, describe, links } from "../solos/core.js?v=20270101g";
+import { el } from "./draw.js?v=20270101i";
+import { TUNES } from "../solos/data.js?v=20270101i";
+import { linked, describe, links } from "../solos/core.js?v=20270101i";
 
 const $ = (id) => document.getElementById(id);
 const count = (n) => `${n} written ${n === 1 ? "solo" : "solos"}`;

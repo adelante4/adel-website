@@ -3,17 +3,17 @@
 // While the band plays, places.js plans where a lick fits and this module shows the next one in a strip above the
 // Start button. With the microphone on, lickcheck.js says if it came out. Without it, the player answers after Stop.
 // "Practise it" puts a small form in place of the tune and keeps the tune safe, so one press brings it back.
-import { loadBook, storeBook, lickFromLink, twinOf, withLick, withoutLick, withChange, withResult, withGrade, withDay, keyCells, rung, rungOf, nextUp, streak, localDay, freeName, CALLS } from "./book.js?v=20270101g";
-import { placesFor, planCalls, callAt, knocksIn, moveLick, keyOf, practiceForm, allKeysForm, chordRuns, flatsFor } from "./places.js?v=20270101g";
-import { createCheck, judge, strays, groupAnswers, answerText } from "./lickcheck.js?v=20270101g";
-import { practiseLick } from "./edits.js?v=20270101g";
-import { encodeShare, decodeShare } from "./share.js?v=20270101g";
-import { formToText } from "./mine.js?v=20270101g";
-import { bandFeel } from "./groove.js?v=20270101g";
-import { ROOTS } from "./chords.js?v=20270101g";
-import { createReread } from "./reread.js?v=20270101g";
-import { createLickEditor } from "./lickeditor.js?v=20270101g";
-import { tabView, el, button } from "./tabview.js?v=20270101g";
+import { loadBook, storeBook, lickFromLink, twinOf, withLick, withoutLick, withChange, withResult, withGrade, withDay, keyCells, rung, rungOf, nextUp, streak, localDay, freeName, CALLS } from "./book.js?v=20270101i";
+import { placesFor, planCalls, callAt, knocksIn, moveLick, keyOf, practiceForm, allKeysForm, chordRuns, flatsFor } from "./places.js?v=20270101i";
+import { createCheck, judge, strays, groupAnswers, answerText } from "./lickcheck.js?v=20270101i";
+import { practiseLick } from "./edits.js?v=20270101i";
+import { encodeShare, decodeShare } from "./share.js?v=20270101i";
+import { formToText } from "./mine.js?v=20270101i";
+import { bandFeel } from "./groove.js?v=20270101i";
+import { ROOTS } from "./chords.js?v=20270101i";
+import { createReread } from "./reread.js?v=20270101i";
+import { createLickEditor } from "./lickeditor.js?v=20270101i";
+import { tabView, el, button } from "./tabview.js?v=20270101i";
 
 const $ = (id) => document.getElementById(id);
 const RETURN = "adelLickReturn"; // the tune to go back to after practising a lick

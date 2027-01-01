@@ -1,22 +1,22 @@
 // One song on the Songs page: its chart stays, and everything else opens beside it. The engine is the metronome's (`desk`).
-import { keyAt, symbol } from "./symbols.js?v=20270101g";
-import { bandSetup, withForm } from "./library.js?v=20270101g";
-import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101g";
-import { editChart, isWritten } from "./changes.js?v=20270101g";
-import { byBar, verdict } from "./check.js?v=20270101g";
-import { neckNotes } from "./neck.js?v=20270101g";
-import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270101g";
-import { createSolosPanel } from "./solosview.js?v=20270101g";
-import { desk } from "../metronome/metronome.js?v=20270101g";
-import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270101g";
-import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270101g";
-import { noteName, analyze } from "../metronome/analysis.js?v=20270101g";
-import { detectForm } from "../metronome/sections.js?v=20270101g";
-import { formPosition } from "../metronome/position.js?v=20270101g";
-import { formToText } from "../metronome/mine.js?v=20270101g";
-import { transposeChord } from "../metronome/chords.js?v=20270101g";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101g";
-import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270101g";
+import { keyAt, symbol, signs } from "./symbols.js?v=20270101i";
+import { bandSetup, withForm } from "./library.js?v=20270101i";
+import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270101i";
+import { editChart, isWritten } from "./changes.js?v=20270101i";
+import { byBar, verdict } from "./check.js?v=20270101i";
+import { neckNotes } from "./neck.js?v=20270101i";
+import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270101i";
+import { createSolosPanel } from "./solosview.js?v=20270101i";
+import { desk } from "../metronome/metronome.js?v=20270101i";
+import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270101i";
+import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270101i";
+import { noteName, analyze } from "../metronome/analysis.js?v=20270101i";
+import { detectForm } from "../metronome/sections.js?v=20270101i";
+import { formPosition } from "../metronome/position.js?v=20270101i";
+import { formToText } from "../metronome/mine.js?v=20270101i";
+import { transposeChord } from "../metronome/chords.js?v=20270101i";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101i";
+import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270101i";
 
 const $ = (id) => document.getElementById(id);
 export const PANELS = ["neck", "band", "practice", "check", "licks", "solos", "more"];
@@ -187,10 +187,11 @@ export function createSongView({ store, save, go, songOf, kept }) {
     const parts = new Map((detectForm(chart.form)?.sections ?? []).map((s) => [s.start, s]));
     const view = side === "neck" ? store().view : "";
     const heat = side === "check" && taken && !lent() ? taken.bars : new Map();
+    let wide = 0; // the widest chord that shares its bar: the others that share one get its size, unless it is a long one
     const rows = chart.form.map((_, b) => {
       const here = steps.flatMap((s, i) => (s.bar === b ? [i] : []));
       const s = parts.get(b);
-      const e = el("div", `bar${here.length > 2 ? " many" : here.length === 2 ? " n2" : ""}${s ? " part" : ""}${part && (b < part[0] || b > part[1]) ? " out" : ""}`);
+      const e = el("div", `bar${here.length > 2 ? " many" : here.length === 2 ? " n2" : ""}${s ? " part" : ""}${part && (b < part[0] || b > part[1]) ? " out" : ""}${parts.has(b - (b % 4)) ? " top" : ""}`);
       if (s) {
         const on = part?.[0] === s.start && part[1] === s.start + s.bars - 1;
         const t = el("button", "sec", s.label);
@@ -211,13 +212,19 @@ export function createSongView({ store, save, go, songOf, kept }) {
         c.type = "button";
         c.setAttribute("aria-label", `Bar ${b + 1}, ${c.textContent}`);
         const more = underChord(view, { step: steps[i], before: steps[i - 1], scale: view === "scale" ? scaleById(scaleAt(steps, i, mine().scales)).name : "", shape: shapes[i], flats: key.flats });
-        if (more) c.append(more);
+        if (more) {
+          const name = el("span", "nm");
+          name.append(...c.childNodes);
+          c.append(name, more);
+        }
         c.dataset.step = i;
+        if (here.length > 1) wide = Math.max(wide, Number(c.style.getPropertyValue("--w")));
         e.append(c);
       }
       return e;
     });
     $("chart").dataset.view = view;
+    $("chart").style.setProperty("--wide", String(Math.min(2.2, wide)));
     $("chart").replaceChildren(...rows);
     mark();
   }
@@ -239,13 +246,15 @@ export function createSongView({ store, save, go, songOf, kept }) {
     }
     if (playing()) keepInSight();
   }
-  /** Brings the marked bar into the part of the screen that is free: above the buttons, and on a phone above the open panel. */
+  /** Brings the marked bar, and while the band plays the bar after it, into the part of the screen that is free: above the buttons, and on a phone above the open panel. */
   function keepInSight() {
-    const bar = $("chart").querySelector(".on, .edit")?.closest(".bar").getBoundingClientRect();
-    if (!bar) return;
+    const marked = $("chart").querySelector(".on, .edit")?.closest(".bar");
+    if (!marked) return;
+    const bar = marked.getBoundingClientRect();
+    const end = playing() && marked.nextElementSibling ? marked.nextElementSibling.getBoundingClientRect().bottom : bar.bottom;
     const over = side && getComputedStyle($("side")).position === "fixed";
     const below = $(over ? "side" : "dock").getBoundingClientRect().top;
-    if (bar.top < 0 || bar.bottom > below) scrollBy({ top: bar.top - Math.max(0, below - bar.height) / 3 });
+    if (bar.top < 0 || end > below) scrollBy({ top: bar.top - Math.max(0, below - bar.height) / 3 });
   }
   const notesOf = (i) => neckNotes(steps[i].chord, store().view, { scale: store().view === "scale" ? scaleAt(steps, i, mine().scales) : "", shape: shapes[i], flats: key.flats });
   const pretty = (name) => name.replace(/b$/, "♭").replace(/#$/, "♯");
@@ -276,7 +285,7 @@ export function createSongView({ store, save, go, songOf, kept }) {
     const scale = scaleAt(steps, sel, mine().scales);
     const look = { shift: shift(), key, simple: !chart.full };
     $("now").replaceChildren(...chordIn("span", "", s.text, look).childNodes);
-    $("what").textContent = v === "scale" ? scaleById(scale).name : v === "function" ? s.numeral : "";
+    $("what").textContent = v === "scale" ? scaleById(scale).name : v === "function" ? signs(s.numeral) : "";
     $("next").replaceChildren(...(other ? ["next ", chordIn("b", "", steps[n].text, look)] : []));
     const near = playing() && other && left <= Math.min(2, s.span / 2 + 0.01);
     $("neck").replaceChildren(drawNeck(notesOf(sel), near ? notesOf(n) : [], `${$("now").textContent} ${$("what").textContent}`.trim()));
@@ -574,8 +583,22 @@ export function createSongView({ store, save, go, songOf, kept }) {
     const calls = ["call", "form-tap"].reduce((n, id) => n + $(id).offsetHeight, 0);
     root.setProperty("--dock", `${$("dock").offsetHeight + calls}px`);
     root.setProperty("--side", `${$("side").offsetHeight}px`);
+    fitSide();
   });
-  for (const id of ["dock", "side", "call", "form-tap"]) room.observe($(id));
+  /** The panel beside the chart ends above the buttons, wherever the page is scrolled to. It grows as the title scrolls away, but not past the chart: that would make the page longer under the hand that scrolls. */
+  function fitSide() {
+    if (!song) return;
+    const calls = ["call", "form-tap"].reduce((n, id) => n + $(id).offsetHeight, 0);
+    const free = innerHeight - $("dock").offsetHeight - calls - 12;
+    const top = $("stage").getBoundingClientRect().top;
+    const first = free - top - scrollY;
+    const root = document.documentElement.style;
+    root.setProperty("--first", `${Math.floor(first)}px`);
+    root.setProperty("--room", `${Math.floor(Math.max(first, Math.min(free - Math.max(12, top), $("sheet").offsetHeight)))}px`);
+  }
+  for (const id of ["dock", "side", "call", "form-tap", "sheet", "name"]) room.observe($(id));
+  addEventListener("scroll", fitSide, { passive: true });
+  addEventListener("resize", fitSide);
   document.addEventListener("keydown", (e) => {
     if (song && side && e.key === "Escape" && !document.querySelector(".side .panel:not([hidden]) :focus")) close();
   });

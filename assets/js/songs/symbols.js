@@ -34,6 +34,15 @@ export function symbol(text, shift = 0, key = keyAt("C"), respell = false) {
   return { root: move(m[1]), kind: kindOf(m[2]), bass: m[3] ? move(m[3]) : "" };
 }
 
+/** About how wide a chord is, in ems of its root, with the sizes that the chart gives to the kind and the bass note. */
+export function widthOf({ root, kind, bass }) {
+  const em = (text) => [...text].reduce((n, c) => n + (/[♭♯Δ]/.test(c) ? 0.68 : 0.6), 0);
+  return em(root) + 0.68 * em(kind) + (bass ? 0.7 * em(`/${bass}`) : 0);
+}
+
+/** A name with flats and sharps as a chart prints them: "bVI in Bbm" to "♭VI in B♭m", "Lydian #2" to "Lydian ♯2". */
+export const signs = (text) => text.replace(/([A-G])b/g, "$1♭").replace(/(?<![a-z])b(?=[iv\d])/gi, "♭").replace(/#/g, "♯");
+
 const WITH_SHARPS = [7, 2, 9, 4, 11]; // G D A E B
 
 /** A key such as "Ebm", moved by `shift` semitones: its name, and how its notes are spelled. */

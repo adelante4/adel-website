@@ -1,9 +1,9 @@
 // The pictures of one song: a bar of the chart, and the neck with the notes of a chord. Browser only.
-import { symbol } from "./symbols.js?v=20270101g";
-import { FRETS } from "./neck.js?v=20270101g";
-import { fretSvg } from "../metronome/tune.js?v=20270101g";
-import { guidesOf, leads } from "../metronome/voicing.js?v=20270101g";
-import { noteName } from "../metronome/analysis.js?v=20270101g";
+import { signs, symbol, widthOf } from "./symbols.js?v=20270101i";
+import { FRETS } from "./neck.js?v=20270101i";
+import { fretSvg } from "../metronome/tune.js?v=20270101i";
+import { guidesOf, leads } from "../metronome/voicing.js?v=20270101i";
+import { noteName } from "../metronome/analysis.js?v=20270101i";
 
 export const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -43,25 +43,25 @@ export function chordIn(into, cls, text, { shift, key, simple }) {
   e.append(c.root);
   if (c.kind) e.append(el("sup", "", c.kind));
   if (c.bass) e.append(el("small", "", `/${c.bass}`));
-  if (e.textContent.length > 6) e.classList.add("long");
+  e.style.setProperty("--w", widthOf(c).toFixed(2));
   return e;
 }
 
 /** What a chord of the chart shows under its name: its job, its guide tones, its scale or a shape on four strings. */
 export function underChord(view, { step, before, scale, shape, flats }) {
   if (view === "function") {
-    const e = el("span", "fnum", step.numeral);
+    const e = el("span", "fnum", signs(step.numeral));
     if (step.cadence) e.dataset.cad = step.cadence;
-    if (step.away) e.append(el("b", "", ` in ${step.away}`));
+    if (step.away) e.append(el("b", "", ` in\u00a0${signs(step.away)}`));
     return e;
   }
   if (view === "guide") {
     const g = guidesOf(step.chord);
     const e = el("span", "gpair");
-    e.append(el("span", before && leads(before.chord, step.chord) ? "tie" : "", noteName(g.third, flats)), el("span", "", noteName(g.seventh, flats)));
+    e.append(el("span", before && leads(before.chord, step.chord) ? "tie" : "", signs(noteName(g.third, flats))), el("span", "", signs(noteName(g.seventh, flats))));
     return e;
   }
-  if (view === "scale") return el("span", "scl", scale);
+  if (view === "scale") return el("span", "scl", signs(scale).replace(/(?<=Mixo)(?=lydian)|(?<=Phry)(?=gian)|(?<=domi)(?=nant)|(?<=dimi)(?=nished)|(?<=penta)(?=tonic)|(?<=har)(?=monic)/gi, "\u00ad")); // long words may break in a small box;
   if (view === "voicing" && shape) {
     const e = el("span", "fretbox");
     e.innerHTML = fretSvg(shape, guidesOf(step.chord).quality);
