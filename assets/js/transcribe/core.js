@@ -181,6 +181,7 @@ export const DEFAULTS = Object.freeze({
   trainer: Object.freeze({ on: false, every: 4, step: 0.05, target: 1 }),
   track: null, cam: "both", hands: null, // for a solo that is notes: the track of the file, the camera, and if the hands show
   band: Object.freeze({ on: true, feel: null, solo: 1, chords: 0.6, bass: 0.6, groove: 0.6 }), // the band under it: its style (null: the page chooses) and the levels
+  draft: null, playedOn: "any", sound: "record", // the notes that the page heard in a recording, on which instrument it looked, and if the record, the notes or both sound
 });
 
 // A saved session read back, with anything missing or broken replaced by the defaults.
@@ -197,6 +198,8 @@ export function restore(saved, defaults = {}) {
   // The notes that the player moved to another string: { note number: string }.
   s.locks = Object.fromEntries(Object.entries(s.locks && typeof s.locks === "object" ? s.locks : {}).filter(([i, k]) => /^\d+$/.test(i) && Number.isInteger(k) && k >= 0 && k < 6));
   for (const f of ["a", "b", "rate", "semis", "cents", "gap", "lo", "hi", "vol"]) if (!Number.isFinite(s[f])) s[f] = DEFAULTS[f];
+  s.draft = Array.isArray(s.draft) ? s.draft.filter((n) => n && Number.isFinite(n.t) && n.len > 0 && Number.isInteger(n.midi)).map((n) => ({ t: n.t, len: n.len, midi: n.midi, vel: Number.isFinite(n.vel) ? n.vel : 90 })).sort((x, y) => x.t - y.t) : null;
+  if (!["record", "both", "notes"].includes(s.sound) || !s.draft) s.sound = "record";
   return s;
 }
 

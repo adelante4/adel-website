@@ -1,17 +1,17 @@
 // The Listen section: microphone on, notes timed against the band while you play, a report when you stop.
 // Browser side. The hearing is in ear.js, the numbers in timefeel.js, the reading of them in coach.js.
-import { createEar } from "./ear.js?v=20261226a";
-import { openMic } from "./mic.js?v=20261226a";
-import { probeSignal } from "./latency.js?v=20261226a";
-import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261226a";
-import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261226a";
-import { analyzeHarmony, inside } from "./harmonymap.js?v=20261226a";
-import { findLicks } from "./licks.js?v=20261226a";
-import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261226a";
-import { phraseFrom } from "./places.js?v=20261226a";
-import { onGrid } from "./lickchords.js?v=20261226a";
-import { noteName } from "./analysis.js?v=20261226a";
-import { bandFeel } from "./groove.js?v=20261226a";
+import { createEar } from "./ear.js?v=20261226b";
+import { openMic } from "./mic.js?v=20261226b";
+import { probeSignal } from "./latency.js?v=20261226b";
+import { analyzeTiming, analyzePacing } from "./timefeel.js?v=20261226b";
+import { coach, coachNotes, SOURCES, controlSpread, placedDown } from "./coach.js?v=20261226b";
+import { analyzeHarmony, inside } from "./harmonymap.js?v=20261226b";
+import { findLicks } from "./licks.js?v=20261226b";
+import { colourReport, firstMissing, colourSound, CLASS_WORDS } from "./colours.js?v=20261226b";
+import { phraseFrom } from "./places.js?v=20261226b";
+import { onGrid } from "./lickchords.js?v=20261226b";
+import { noteName } from "./analysis.js?v=20261226b";
+import { bandFeel } from "./groove.js?v=20261226b";
 
 const CAL = "adelListenDelay";
 const TAKES = "adelListenTakes";

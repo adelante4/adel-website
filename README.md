@@ -63,6 +63,21 @@ A Guitar Pro file (gp3, gp4, gp5, gpx, gp) or a MusicXML file (musicxml, xml, mx
 
 **Not tested:** a file from Songsterr or a book of transcriptions. The test files come from PyGuitarPro (gp5), alphaTab's own writer (gp) and MusicXML written by hand. Eighteen sample files from the test sets of alphaTab and PyGuitarPro (gp3, gp4, gp5, gpx, gp, made with Guitar Pro) were read once by hand: all open, and one has no notes.
 
+### Notes from a recording
+
+Open a recording and press "Find the notes". The page listens and writes the solo down as a draft: the tab and the hands follow the record, and "Save as MIDI" gives the notes as a file. This is the way to a solo that nobody has written down. **The recording and the notes stay on this device.**
+
+- **What it hears.** A note model (Basic Pitch by Spotify, Apache 2.0) says, 86 times a second, which keys sound and where notes start. It hears the whole band. The page then picks one line out of that: the notes the model is surest of, in the range of the instrument you name, that do not start as part of a chord and are not an overtone of a surer note, and that make a line without wild leaps.
+- **It is a draft.** Software mishears notes. Check it by ear: "Both" plays the notes on the guitar over the record, "The notes" plays them alone. Tap a note in the tab to make it lower or higher, move it an octave or take it out. "Add a note here" puts one at the playhead, with the note that the model hears there.
+- **Help it.** Name the instrument. Set a loop to find the notes only there; the rest of the draft stays. It listens to what the Hear buttons choose, so one side of an old stereo record can be the horn almost alone.
+- **Speed.** About a tenth of the length of the recording on a laptop, in the background. The model and TensorFlow.js (2 MB together) load with the first use.
+
+How good it is, measured here: seven solos of the Weimar Jazz Database, played by the page's guitar or by a horn of a General MIDI sound set over the page's own piano, bass and drums, a minute each. A note counts when the pitch is right and the start is within 50 ms. Four solos were used to set the rules and three were kept aside. On those three, in nine recordings, 58% to 93% of the notes are right, 73% on average (F-measure). A solo as loud as the band gets 72% to 88%, a solo at half the level of the band 60% to 66%. Fast bebop lines are the weak spot. One real recording was tried: five seconds of a trumpet alone (an example file of librosa). All 14 notes of the draft agree with the pitch that another method (pYIN) follows. **No real record with a band was tested**: none can be fetched here. A real record has reverb, a real horn and a real drummer, so expect less.
+
+`notefinder.js` is pure and tested (`test/notefinder.test.mjs`): the pieces for the model, the notes from its answer (as Basic Pitch's own programs make them: the same notes on the same answer), the choice of the solo, and the edits of the draft. `notemodel.js` and `notemodel-worker.js` run the model in a worker. `solo.js` writes the MIDI file. The model is in `assets/transcribe/notemodel/`, TensorFlow.js (Apache 2.0, unchanged) in `assets/js/vendor/tfjs/`.
+
+**Not there yet:** bar lines and chords for a recording (so no band under it), a YouTube video (the page cannot read its sound), chords of a guitar or piano solo (one note at a time), taking the solo apart from the band before listening.
+
 ### A whole collection of solos
 
 Download a zip of MIDI files and open it as it is. The page lists the solos, searches them by tune, player, year and record, and opens one with a click. The zip stays in the browser and is there the next time. **The site holds none of these notes.** A folder works too, for a computer that unpacks a zip by itself.
@@ -274,6 +289,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | Transcribe, a solo from a MIDI file: notes and their timing at three speeds and in another key, the tab, phrases as loops, moving a note, tracks, the session (25 December 2026) | right: the notes start within 3 ms, a loop slips by less than 1 ms |
 | Transcribe, the band under a solo (Maiden Voyage, George Coleman): chords, bass and time at two speeds and in another key, a loop, levels, styles, band off and on, the session, an unknown file (25 December 2026) | right: the drums are within 25 ms of the bar lines that the database gives for the record. How it feels to play with was not judged |
 | Transcribe, a solo from a Guitar Pro or MusicXML file: notes and timing, string and fret as written, the fingertip of the 3D hand, moving a note and back, the next day, a sax part at concert pitch, the band on the file's chords (25 December 2026) | right: the notes start within 3 ms, the fingertip is within a tenth of a fret of the tab's place. No file from a tab site was opened |
+| Transcribe, notes from a recording: a plucked line (found, read on the tab while the record plays, heard as the record, the notes and both, a note corrected, taken out and added, the MIDI file, the next day, a phone), and George Coleman's solo on Maiden Voyage recorded with the page's band (25 December 2026) | right: all 19 notes of the line; under the band 95% of 91 notes found and 9% of the draft wrong. No real record |
 | Transcribe, a whole collection: the two real zips (0.7 s and 1.3 s to open), search, a solo with its band, a made-up trio solo in another key from the middle of the form, a folder, a broken zip, the next day (25 December 2026) | right: the bass has the root on beat 1 in at least 11 of 12 bars |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
 | Offline | right, also after a single visit |
