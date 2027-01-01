@@ -1,12 +1,12 @@
 // The songs of the Songs page: one list from every source, the search, and the songs that a person adds. Pure code.
-import { TOP_100 } from "../metronome/top100.js?v=20270101c";
-import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101c";
-import { analyze } from "../metronome/analysis.js?v=20270101c";
-import { defaultState, encodeShare, normalizeHarmony } from "../metronome/share.js?v=20270101c";
-import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101c";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101c";
-import { clampBpm } from "../metronome/tempo.js?v=20270101c";
-import { transposeChord } from "../metronome/chords.js?v=20270101c";
+import { TOP_100 } from "../metronome/top100.js?v=20270101d";
+import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101d";
+import { analyze } from "../metronome/analysis.js?v=20270101d";
+import { defaultState, encodeShare, normalizeHarmony } from "../metronome/share.js?v=20270101d";
+import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101d";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101d";
+import { clampBpm } from "../metronome/tempo.js?v=20270101d";
+import { transposeChord } from "../metronome/chords.js?v=20270101d";
 
 /** Letters and digits only, so "round midnight" finds "'Round Midnight". Letters of any script stay. */
 export const plain = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N} ]/gu, "").replace(/ +/g, " ").trim();

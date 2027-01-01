@@ -1,20 +1,28 @@
-// The moving parts of the post "practice": what you have done so far, and one deck with three drills for every trick.
+// The moving parts of Chops, the post "practice": what you have done so far, and one deck with all the drills.
 import { share } from "./twinkle-data.js";
 import { CHORD_TRICKS, NOTE_TRICKS, RHYTHM_TRICKS, makeTune } from "./twinkle-tune.js";
 import { WORDS } from "./twinkle-tricks.js";
 import { button, html, player, svg } from "./twinkle-player.js";
-import { DRILLS, PER_TRICK, bandLink, cleanDone, lickLink, nextUp, progress, solosLink, sourcesOf, tuneLink, versionOf } from "./practice-drills.js";
+import { DRILLS, FIRST, PER_TRICK, bandLink, cleanDone, lickLink, nameOf, nextUp, progress, solosLink, sourcesOf, tuneLink, versionOf } from "./practice-drills.js";
 
 const STORE = "adelPracticeBook";
 // The same feel as the solos of the cookbook: a little swing, a little late.
 const FEEL = { share: share.records, late: 7, ride: 62 };
 const idsOf = (tricks, part) => tricks.map(({ id }) => (part === "notes" && id === "diminished" ? "diminished_scale" : id));
+const more = (part) => Object.keys(DRILLS).filter((id) => DRILLS[id].part === part);
 export const PARTS = [
-  { id: "chords", name: "Chords", ids: idsOf(CHORD_TRICKS, "chords") },
-  { id: "notes", name: "Notes", ids: idsOf(NOTE_TRICKS, "notes") },
+  { id: "warmup", name: "Warm-up", ids: more("warmup") },
+  { id: "changes", name: "Changes", ids: idsOf(CHORD_TRICKS, "chords") },
+  { id: "notes", name: "Notes", ids: [...idsOf(NOTE_TRICKS, "notes"), ...more("notes")] },
   { id: "rhythm", name: "Rhythm", ids: idsOf(RHYTHM_TRICKS, "rhythm") },
+  { id: "comping", name: "Comping", ids: more("comping") },
+  { id: "ears", name: "Ears", ids: more("ears") },
+  { id: "songs", name: "Songs", ids: more("songs") },
 ];
 const ORDER = PARTS.flatMap((p) => p.ids);
+// What to do next: the ten to start with, then the rest of the book.
+const PATH = [...FIRST, ...ORDER.filter((id) => !FIRST.includes(id))];
+const today = () => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 function load() {
   try {
@@ -85,6 +93,7 @@ function saysOf(kind, bar, bars) {
 export function mount(body) {
   let done = load();
   const top = body.querySelector('#pb-progress [data-el="chart"]');
+  const first = body.querySelector("#pb-first");
   session(body.querySelector('#pb-session [data-el="chart"]'));
   for (const a of body.querySelectorAll("a[data-setup]")) {
     const setup = a.dataset.setup === "backbeat" ? { v: 1, p: { bpm: 100, clickOn: "backbeat" } } : { v: 1, p: { bpm: 120 }, r: { gap: { audible: 2, silent: 2 } }, h: { on: true, form: [["Dm7"], ["G7"], ["Cmaj7"], ["Cmaj7"]] }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
@@ -98,7 +107,7 @@ export function mount(body) {
   parts.setAttribute("aria-label", "Parts");
   const list = html("div", "tw-list");
   list.setAttribute("role", "group");
-  list.setAttribute("aria-label", "Tricks");
+  list.setAttribute("aria-label", "Exercises");
   const card = html("div", "tw-words");
   card.setAttribute("aria-live", "polite");
   const screen = html("figure", "tw-play");
@@ -110,7 +119,7 @@ export function mount(body) {
   let bars = 4;
   const say = (set, bar) => { now.textContent = saysOf(set.kind, bar, bars); };
   let set = null;
-  const p = player(screen, { slow: true, names: true, rowBars: [2, 4], pageBars: 4, onBar: (bar) => set && say(set, bar), onPick: (picked, page) => { set = picked; say(set, page * 4); } });
+  const p = player(screen, { slow: true, hide: true, names: true, rowBars: [2, 4], pageBars: 4, onBar: (bar) => set && say(set, bar), onPick: (picked, page) => { set = picked; say(set, page * 4); } });
 
   let open = null;
   let chips = new Map();
@@ -119,13 +128,18 @@ export function mount(body) {
 
   function drawTop() {
     const { count: n, all, percent } = progress(done, ORDER);
-    const next = nextUp(done, ORDER);
+    const next = nextUp(done, PATH);
     const words = html("div");
     const line = html("p", "", `${n} of ${all} drills done`);
-    line.append(html("small", "", next ? `Next: ${WORDS[next].name}` : "That's all of them. Now play songs."));
+    line.append(html("small", "", next ? `Next: ${nameOf(next)}` : "That's all of them. Now play songs."));
     words.append(line);
     if (next) words.append(button(n ? "Go on" : "Start", () => { pick(next); root.scrollIntoView({ behavior: "smooth" }); }, "btn pb-main"));
     top.replaceChildren(ring(percent), words);
+    first.replaceChildren(...FIRST.map((id) => {
+      const b = button(nameOf(id), () => { pick(id); root.scrollIntoView({ behavior: "smooth" }); });
+      b.classList.toggle("done", count(id) === PER_TRICK);
+      return b;
+    }));
   }
   function drawParts() {
     const mine = partOf(open);
@@ -135,7 +149,7 @@ export function mount(body) {
       b.setAttribute("aria-pressed", String(part === mine));
       return b;
     }));
-    chips = new Map(mine.ids.map((id) => [id, button(WORDS[id].name, () => pick(id))]));
+    chips = new Map(mine.ids.map((id) => [id, button(nameOf(id), () => pick(id))]));
     list.replaceChildren(...chips.values());
     markChips();
   }
@@ -149,15 +163,15 @@ export function mount(body) {
   function drill(id, i, title, time, text, links) {
     const row = html("li");
     const tick = button("\u2713", () => {
-      const mine = Array.from({ length: PER_TRICK }, (_, k) => done[id]?.[k] === true);
-      mine[i] = !mine[i];
+      const mine = Array.from({ length: PER_TRICK }, (_, k) => done[id]?.[k] || false);
+      mine[i] = mine[i] ? false : today();
       done = { ...done, [id]: mine };
       save(done);
-      tick.setAttribute("aria-pressed", String(mine[i]));
+      tick.setAttribute("aria-pressed", String(Boolean(mine[i])));
       drawTop();
       drawParts();
     }, "pb-tick");
-    tick.setAttribute("aria-pressed", String(done[id]?.[i] === true));
+    tick.setAttribute("aria-pressed", String(Boolean(done[id]?.[i])));
     tick.setAttribute("aria-label", `${title}: done`);
     const words = html("div");
     const head = html("h4", "", title);
@@ -182,9 +196,9 @@ export function mount(body) {
     if (move) history.replaceState(null, "", `#${id}`);
     if (move) list.scrollTo({ left: chips.get(id).offsetLeft - list.offsetLeft - 20, behavior: "smooth" });
 
-    const w = WORDS[id];
+    const w = WORDS[id] ?? {};
     const d = DRILLS[id];
-    const title = html("h3", "", w.name);
+    const title = html("h3", "", nameOf(id));
     title.prepend(html("small", "", `${part.name}, ${part.ids.indexOf(id) + 1} of ${part.ids.length}`));
     card.replaceChildren(title, html("p", "pb-goal", d.goal), ...(w.percent ? [bigMeter(w.percent, w.of)] : []));
 
@@ -192,23 +206,27 @@ export function mount(body) {
     p.show(KINDS.map(([name, kind]) => {
       const version = versionOf(id, kind);
       return [name, { make: () => makeTune(version), ...FEEL, kind }];
-    }), 0);
+    }), 0, { hidden: Boolean(d.ear) });
 
     const [, song, where] = d.tune;
     const drills = html("ol", "pb-drills");
     drills.append(
-      drill(id, 0, "One key", "5 minutes", `${d.one} Press Answer and play it back. Slow is fine.`, []),
-      drill(id, 1, "Twelve keys", "10 minutes", "The same thing in every key, a fourth up each time. Don't write it down. Find the first note of the new key and the rest comes.", [link("Take this band to the metronome", bandLink(id))]),
-      drill(id, 2, "A song", "5 minutes", `Now only this trick, over ${song}. ${where}`, [link(`Play ${song} with the band`, tuneLink(id)), ...(solosLink(id) ? [link("Find a solo on it", solosLink(id))] : [])]),
+      drill(id, 0, "One key", "5 minutes", d.ear ? d.one : `${d.one} Press Answer and play it back. Slow is fine.`, []),
+      drill(id, 1, "Twelve keys", "10 minutes", d.say?.[1] ?? "The same thing in every key, a fourth up each time. Don't write it down. Find the first note of the new key and the rest comes.", [link("Take this band to the metronome", bandLink(id))]),
+      drill(id, 2, "A song", "5 minutes", `${d.say?.[2] ?? (d.part ? `Now ${song}.` : `Now only this trick, over ${song}.`)} ${where}`, [link(`Play ${song} with the band`, tuneLink(id)), ...(solosLink(id) ? [link("Find a solo on it", solosLink(id))] : []), ...(d.more ?? []).map(([text, href]) => link(text, href))]),
     );
-    const keep = html("p", "pb-keep", "To keep it: ");
-    keep.append(link("add it to my licks", lickLink(id)), ". The lick book brings it back after some days, and the band calls for it while you play a song.");
+    // The lick book holds lines. Chords have no place in it.
+    const keep = [];
+    if (lickLink(id)) {
+      keep.push(html("p", "pb-keep", "To keep it: "));
+      keep[0].append(link("add it to my licks", lickLink(id)), ". The lick book brings it back after some days, and the band calls for it while you play a song.");
+    }
     const src = html("p", "pb-src", "Where I took this from: ");
     sourcesOf(id).forEach(([name, href], k) => src.append(k ? ", " : "", link(name, href)));
     const at = ORDER.indexOf(id);
     const after = ORDER[(at + 1) % ORDER.length];
-    const next = button(`Next: ${WORDS[after].name}`, () => { pick(after); if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: "smooth" }); }, "btn");
-    under.replaceChildren(drills, keep, src, next);
+    const next = button(`Next: ${nameOf(after)}`, () => { pick(after); if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: "smooth" }); }, "btn");
+    under.replaceChildren(drills, ...keep, src, next);
   }
 
   // post.html?slug=practice#halfstep opens that trick. The cookbook links here like that.
@@ -217,5 +235,5 @@ export function mount(body) {
   if (DRILLS[asked]) {
     pick(asked, false);
     requestAnimationFrame(() => root.scrollIntoView());
-  } else pick(nextUp(done, ORDER) ?? ORDER[0], false);
+  } else pick(nextUp(done, PATH) ?? PATH[0], false);
 }

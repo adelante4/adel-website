@@ -1,12 +1,12 @@
 // Wires the Songs page: the search, the lists, adding songs from iReal Pro, and one song with its chart.
-import { allSongs, search, addSongs, cleanStore, bandLink } from "./library.js?v=20270101c";
-import { symbol, keyAt } from "./symbols.js?v=20270101c";
-import { parseIReal } from "./ireal.js?v=20270101c";
-import { loadMine } from "../metronome/mine.js?v=20270101c";
-import { detectForm } from "../metronome/sections.js?v=20270101c";
-import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101c";
-import { TUNES } from "../solos/data.js?v=20270101c";
-import { linked } from "../solos/core.js?v=20270101c";
+import { allSongs, search, addSongs, cleanStore, bandLink } from "./library.js?v=20270101d";
+import { symbol, keyAt } from "./symbols.js?v=20270101d";
+import { parseIReal } from "./ireal.js?v=20270101d";
+import { loadMine } from "../metronome/mine.js?v=20270101d";
+import { detectForm } from "../metronome/sections.js?v=20270101d";
+import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101d";
+import { TUNES } from "../solos/data.js?v=20270101d";
+import { linked } from "../solos/core.js?v=20270101d";
 
 const KEY = "adelSongs";
 const TAG = new URL(import.meta.url).searchParams.get("v") || "dev";
