@@ -1,81 +1,45 @@
-// The metronome page: wires the controls to the state, and the state to the audio.
+// The engine of the Songs page: wires the controls to the state, and the state to the audio. The chart and the songs are drawn by ../songs/.
 //
 // Flow: a control changes `state` (choices that tie settings together go through edits.js and apply()),
 // commit() cleans it, saves it, redraws, and tells the
 // transport. Most changes are read by the click generator on its next pull, so they take
 // effect within a fraction of a second. A tempo change calls retempo() so the beat does not
 // jump; a change to the bar structure restarts the run so the bar count stays honest.
-import { createAudio } from "./audio.js?v=20270101k";
-import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20270101k";
-import { barPlays } from "./overlay.js?v=20270101k";
-import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20270101k";
-import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20270101k";
-import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20270101k";
-import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20270101k";
-import { COMP_STYLES } from "./comping.js?v=20270101k";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20270101k";
-import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20270101k";
-import { KEYS, BASSES, KITS } from "./instruments.js?v=20270101k";
-import { BAND_STYLES } from "./bands.js?v=20270101k";
-import * as edits from "./edits.js?v=20270101k";
-import { formPosition, ladderStep } from "./position.js?v=20270101k";
-import { createTuneView } from "./tune.js?v=20270101k";
-import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20270101k";
-import { initRooms } from "./rooms.js?v=20270101k";
-import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20270101k";
-import { initExport } from "./export.js?v=20270101k";
-import { initListen } from "./listen.js?v=20270101k";
-import { createLinePlayer } from "./lineplayer.js?v=20270101k";
-import { initLickRoom } from "./lickroom.js?v=20270101k";
-import { initSitDrill } from "./sitview.js?v=20270101k";
-import { initFormGame } from "./formgameview.js?v=20270101k";
-import { TOP_100 } from "./top100.js?v=20270101k";
-import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20270101k";
-import { MAX_FORM_BARS } from "./share.js?v=20270101k";
+import { createAudio } from "./audio.js?v=20270101n";
+import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20270101n";
+import { barPlays } from "./overlay.js?v=20270101n";
+import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20270101n";
+import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20270101n";
+import { defaultState, normalizeState, encodeShare } from "./share.js?v=20270101n";
+import { ROOTS, QUALITIES, parseChord, formatChord, voiceChord } from "./chords.js?v=20270101n";
+import { COMP_STYLES } from "./comping.js?v=20270101n";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20270101n";
+import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20270101n";
+import { KEYS, BASSES, KITS } from "./instruments.js?v=20270101n";
+import { BAND_STYLES } from "./bands.js?v=20270101n";
+import * as edits from "./edits.js?v=20270101n";
+import { ladderStep } from "./position.js?v=20270101n";
+import { createDnaView } from "./tune.js?v=20270101n";
+import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20270101n";
+import { initRooms } from "./rooms.js?v=20270101n";
+import { initOffline, holdScreen } from "./offline.js?v=20270101n";
+import { initExport } from "./export.js?v=20270101n";
+import { initListen } from "./listen.js?v=20270101n";
+import { createLinePlayer } from "./lineplayer.js?v=20270101n";
+import { initLickRoom } from "./lickroom.js?v=20270101n";
+import { initSitDrill } from "./sitview.js?v=20270101n";
+import { initFormGame } from "./formgameview.js?v=20270101n";
+import { TOP_100 } from "./top100.js?v=20270101n";
+import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20270101n";
+import { MAX_FORM_BARS } from "./share.js?v=20270101n";
 
-// The Songs page uses this module as its engine: it has the same controls in its panels, and draws the chart itself.
-// A part that it leaves out is a spare element that nobody sees.
-const inSongs = document.body.dataset.app === "songs";
-const spare = {};
-const $ = (id) => document.getElementById(id) ?? (inSongs ? (spare[id] ??= document.createElement(["preset", "chord-root", "chord-quality"].includes(id) ? "select" : "div")) : null);
-/** What the Songs page wants to know. Empty on the metronome page. */
+const $ = (id) => document.getElementById(id);
+/** What the Songs page wants to know, and what it does in its own way: see songview.js. */
 const hooks = {};
-const STORE = "adelMetronome";
 
 // ---- state ----
 let state = defaultState();
-let linkProblem = false;
 let mode = "accent"; // what the beat bars set: "accent" or "chance"
-{
-  try {
-    // A new visitor has no old choice to reset (see below).
-    if (!localStorage.getItem(STORE)) localStorage.setItem("adelClickMode2", "1");
-  } catch {
-    /* storage blocked */
-  }
-  const hash = inSongs ? null : /^#p=(.+)$/.exec(location.hash);
-  if (hash) {
-    const fromLink = decodeShare(hash[1]);
-    if (fromLink) state = fromLink;
-    else linkProblem = true;
-  }
-  if (!hash || linkProblem) {
-    try {
-      const saved = localStorage.getItem(STORE);
-      const restored = saved ? decodeShare(saved) : null;
-      if (restored) {
-        state = restored;
-        // Earlier versions silenced the click whenever drums played. Reset that once; the choice is now explicit.
-        if (!localStorage.getItem("adelClickMode2")) {
-          state.mix.autoMute = false;
-          localStorage.setItem("adelClickMode2", "1");
-        }
-      }
-    } catch {
-      /* storage blocked: start from defaults */
-    }
-  }
-}
 
 // ---- audio and transport ----
 const audio = createAudio();
@@ -143,7 +107,6 @@ function stop() {
   if (run) run.stop();
   run = null;
   setPlaying(false);
-  if (!inSongs) releaseScreen(); // a chart on a music stand stays lit
   hooks.stopped?.({ take, restarting });
   clearPlayhead();
   renderTempo();
@@ -166,21 +129,12 @@ function toggle() {
 }
 
 // ---- changing state ----
-function save() {
-  if (hooks.save) return hooks.save(state);
-  try {
-    localStorage.setItem(STORE, encodeShare(state));
-  } catch {
-    /* ignore */
-  }
-}
-
 /** kind: "live" (read on the next pull), "tempo" (smooth tempo change), "restart" (new bar structure). */
 function commit(kind = "live") {
   state = normalizeState(state);
-  save();
+  hooks.save?.(state);
   renderAll();
-  if (!inSongs || transport.running) warm(); // a chart that is only read loads no sounds
+  if (transport.running) warm(); // a chart that is only read loads no sounds
   if (run) {
     run.setMix(state.mix);
     run.setDust(state.groove.dust, state.mix.groove);
@@ -291,7 +245,6 @@ const humanWord = (h) => (h === 0 ? "exact" : pct(h));
 // ---- drawing ----
 const disc = document.querySelector("#dial .disc");
 const els = {
-  form: $("form"),
   beats: $("beats"),
   dial: $("dial"),
 };
@@ -548,25 +501,13 @@ function renderHarmony() {
   if (document.activeElement !== wt) wt.value = formToText(h.form);
   $("delete-go").hidden = !currentMine;
   if (currentMine && document.activeElement !== $("save-name")) $("save-name").value = tuneName;
-  tuneView.render({ form: h.form, sel, beats: state.pattern.beats, tuneName });
+  showDna(h.form, tuneName);
   const cur = parseChord(h.form[sel.bar][sel.k]);
   $("chord-root").value = String(cur.root);
   $("chord-quality").value = cur.quality;
   $("bar-split").textContent = h.form[sel.bar].length === 2 ? "Join bar" : "Split bar";
   $("bar-add").disabled = h.form.length >= MAX_FORM_BARS;
   $("bar-remove").disabled = h.form.length <= 1;
-}
-
-/** Marks the chord that is sounding now, and tells the Now/Next strip. */
-function markChord(beat) {
-  const at = formPosition(state.harmony.form, state.pattern.beats, state.practice.countIn).at(beat);
-  if (!at) {
-    for (const c of els.form.querySelectorAll(".chord.on")) c.classList.remove("on");
-    return;
-  }
-  const want = `${at.formBar}:${at.slot.k}`;
-  for (const c of els.form.querySelectorAll(".chord")) c.classList.toggle("on", `${c.dataset.bar}:${c.dataset.k}` === want);
-  tuneView.follow({ bar: at.formBar, k: at.slot.k }, at.beatInSlot);
 }
 
 async function audition(text) {
@@ -591,15 +532,13 @@ function applyBand(id) {
 
 function setPlaying(on) {
   const b = $("start");
-  b.textContent = on ? "Stop" : inSongs ? "Play" : "Start";
+  b.textContent = on ? "Stop" : "Play";
   b.setAttribute("aria-pressed", String(on));
   hooks.playing?.(on);
 }
 
 function clearPlayhead() {
   els.beats.querySelectorAll(".col.on").forEach((c) => c.classList.remove("on"));
-  els.form.querySelectorAll(".chord.on").forEach((c) => c.classList.remove("on"));
-  tuneView?.follow(null);
   els.dial.style.setProperty("--p", "0");
   // Settle the record back to its starting point instead of snapping.
   disc.classList.add("settle");
@@ -623,7 +562,6 @@ function frame() {
     showBpm(bpm);
     $("tempo-word").textContent = tempoWord(bpm);
     const bar = Math.floor(beat / p.beats);
-    markChord(beat);
     hooks.frame?.(beat);
     const parts = [];
     if (bar < pr.countIn) parts.push(`Count-in, bar ${bar + 1} of ${pr.countIn}`);
@@ -643,8 +581,7 @@ function frame() {
 function notice(text, undo = null, label = "Undo") {
   const el = $("notice");
   el.textContent = text;
-  // Lower on the page, the line comes along at the top of the screen.
-  el.classList.toggle("toast", inSongs || el.parentElement.getBoundingClientRect().bottom < 60);
+  el.classList.add("toast"); // at the top of the screen, wherever the page is scrolled to
   if (undo) {
     const b = document.createElement("button");
     b.type = "button";
@@ -664,36 +601,12 @@ const library = [...MY_STANDARDS, ...TOP_100, ...STANDARDS];
 let tuneName = "";
 let currentMine = null;
 let mine = loadMine();
-let refreshPicker = () => {};
-const loadTune = (id) => {
-  if (hooks.loadTune) return hooks.loadTune(id);
-  $("preset").value = id;
-  $("preset").dispatchEvent(new Event("change"));
-  return null;
-};
 /** The band for a game or a drill: from the first bar of the song. */
 const startWhole = () => {
   hooks.fromTheTop?.();
   return start();
 };
-const tuneView = createTuneView({
-  chart: els.form,
-  nowNext: $("now-next"),
-  lensBar: $("lens"),
-  lensNote: $("lens-note"),
-  dna: $("dna"),
-  formStrip: $("form-strip"),
-  pickBar: (b) => {
-    sel.bar = Math.min(b, state.harmony.form.length - 1);
-    sel.k = 0;
-    renderAll();
-  },
-  library,
-  loadTune: (id) => {
-    loadTune(id);
-    if (!inSongs) notice("Loaded.");
-  },
-});
+const showDna = createDnaView({ dna: $("dna"), library, loadTune: (id) => hooks.loadTune?.(id) });
 // A drill from the Listen report: a few settings laid over the current ones.
 function applyPatch(patch) {
   apply(edits.applyDrill(state, patch));
@@ -714,17 +627,15 @@ var licks = initLickRoom({
     currentMine = t.mine;
     sel.bar = 0;
     sel.k = 0;
-    $("preset-note").textContent = "";
   },
   startBand: start,
   stopBand: stop,
   loadTune: (id) => {
-    loadTune(id);
+    hooks.loadTune?.(id);
     // The page calls for a lick over chords, so they must sound.
     state.harmony.on = true;
     state.bass.on = true;
     commit();
-    if (!inSongs) $("tune").scrollIntoView({ block: "start", behavior: "smooth" });
   },
 });
 var formGame = initFormGame({
@@ -865,54 +776,6 @@ els.beats.addEventListener("keydown", (e) => {
 // Chords
 fillSelect($("chord-root"), range(0, 11), (i) => ROOTS[i]);
 fillSelect($("chord-quality"), QUALITIES.map((q) => q.id), (id) => QUALITIES.find((q) => q.id === id).label);
-{
-  const group = (label, list) => {
-    const g = document.createElement("optgroup");
-    g.label = label;
-    g.append(...list.map((p) => Object.assign(document.createElement("option"), { value: p.id, textContent: p.name })));
-    return g;
-  };
-  const preset = $("preset");
-  const everything = () => [...mine, ...PRESETS, ...MY_STANDARDS, ...TOP_100, ...STANDARDS];
-  const buildPicker = () => {
-    preset.replaceChildren(
-      Object.assign(document.createElement("option"), { value: "", textContent: "Choose one…" }),
-      ...(mine.length ? [group("My progressions", mine)] : []),
-      group("Progressions", PRESETS),
-      group("My standards", MY_STANDARDS),
-      group("Top 100", TOP_100),
-      ...(STANDARDS.length ? [group("Standards", STANDARDS)] : []),
-    );
-  };
-  refreshPicker = buildPicker;
-  buildPicker();
-  preset.addEventListener("change", () => {
-    const p = everything().find((x) => x.id === preset.value);
-    preset.value = "";
-    if (!p) return;
-    tuneName = p.name;
-    currentMine = p.mine ? p.id : null;
-    sel.bar = 0;
-    sel.k = 0;
-    $("preset-note").textContent = p.mine
-      ? `${p.name}: your progression, ${p.form.length} bars.`
-      : STANDARDS.includes(p) || MY_STANDARDS.includes(p) || TOP_100.includes(p)
-        ? `${p.name}: typical changes, ${p.form.length} bars. Check them against your own chart.`
-        : "";
-    if (TOP_100.includes(p) || MY_STANDARDS.includes(p)) $("preset-note").append(" ", Object.assign(document.createElement("a"), { href: `solos.html#${p.id}`, textContent: "Solos on this tune" }));
-    licks.newTune();
-    apply(edits.loadChart(state, p));
-  });
-}
-$("band-style").replaceChildren(
-  Object.assign(document.createElement("option"), { value: "", textContent: "Choose a style…" }),
-  ...BAND_STYLES.map((x) => Object.assign(document.createElement("option"), { value: x.id, textContent: x.name })),
-);
-$("band-style").addEventListener("change", () => {
-  const id = $("band-style").value;
-  $("band-style").value = "";
-  applyBand(id);
-});
 $("harmony-toggle").addEventListener("click", () => {
   state.harmony.on = !state.harmony.on;
   commit();
@@ -921,17 +784,9 @@ $("bass-toggle").addEventListener("click", () => {
   state.bass.on = !state.bass.on;
   commit();
 });
-els.form.addEventListener("click", (e) => {
-  const btn = e.target.closest(".chord");
-  if (!btn) return;
-  sel.bar = Number(btn.dataset.bar);
-  sel.k = Number(btn.dataset.k);
-  renderAll();
-  audition(state.harmony.form[sel.bar][sel.k]);
-});
 /** The chart was changed by hand. The band plays on, unless it started in the middle of the song. */
 const edited = () => {
-  if (hooks.edited) hooks.edited(state.harmony.form);
+  hooks.edited?.(state.harmony.form);
   commit();
 };
 const editChord = () => {
@@ -969,14 +824,7 @@ $("bar-remove").addEventListener("click", () => {
   sel.k = 0;
   edited();
 });
-const transposeForm = (n) => {
-  if (hooks.transpose) return hooks.transpose(n);
-  state.harmony.form = state.harmony.form.map((bar) => bar.map((c) => transposeChord(c, n)));
-  commit();
-};
-$("key-down").addEventListener("click", () => transposeForm(-1));
-$("key-up").addEventListener("click", () => transposeForm(1));
-$("key-fourth").addEventListener("click", () => transposeForm(5));
+$("key-fourth").addEventListener("click", () => hooks.transpose?.(5));
 
 // Writing and saving progressions
 const writeNote = (text) => ($("write-note").textContent = text);
@@ -988,25 +836,8 @@ $("write-apply").addEventListener("click", () => {
   state.harmony.form = r.form;
   sel.bar = 0;
   sel.k = 0;
-  if (!inSongs) {
-    tuneName = "";
-    currentMine = null;
-  }
   edited();
   writeNote(`${r.form.length} bar${r.form.length === 1 ? "" : "s"} set.`);
-});
-$("tune-new").addEventListener("click", () => {
-  licks.newTune();
-  state.harmony.form = [["Cmaj7"], ["Cmaj7"], ["Cmaj7"], ["Cmaj7"]];
-  sel.bar = 0;
-  sel.k = 0;
-  tuneName = "";
-  currentMine = null;
-  $("preset-note").textContent = "";
-  commit();
-  rooms.open("write");
-  $("write-text").focus();
-  $("write-text").select();
 });
 $("save-go").addEventListener("click", () => {
   const name = $("save-name").value.trim();
@@ -1015,7 +846,6 @@ $("save-go").addEventListener("click", () => {
   currentMine = mine[0].id;
   tuneName = name;
   $("save-note").textContent = storeMine(mine) ? `Saved "${name}" on this device. Find it under My progressions.` : "Could not save: this browser blocks storage.";
-  refreshPicker();
   commit();
   hooks.kept?.(currentMine);
 });
@@ -1026,7 +856,6 @@ $("delete-go").addEventListener("click", () => {
   storeMine(mine);
   currentMine = null;
   $("save-note").textContent = `Deleted "${p.name}".`;
-  refreshPicker();
   commit();
   hooks.kept?.(null);
 });
@@ -1081,23 +910,7 @@ $("share-copy").addEventListener("click", async () => {
     notice("Select the link and copy it.");
   }
 });
-$("reset").addEventListener("click", () => {
-  if (hooks.reset) return hooks.reset();
-  state = defaultState();
-  mode = "accent";
-  commit("restart");
-  notice("Back to the defaults.");
-});
-window.addEventListener("hashchange", () => {
-  if (inSongs) return;
-  const hash = /^#p=(.+)$/.exec(location.hash);
-  if (!hash) return;
-  const next = decodeShare(hash[1]);
-  if (next) {
-    state = next;
-    commit("restart");
-  } else notice("That link could not be read.");
-});
+$("reset").addEventListener("click", () => hooks.reset?.());
 
 // Keyboard
 document.addEventListener("keydown", (e) => {
@@ -1116,29 +929,6 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("pagehide", () => transport.running && stop());
 
 renderAll();
-if (!inSongs) warm();
-if (linkProblem) notice("That shared link could not be read, so your last setup is shown.");
-
-// metronome.html?tune=top-body-and-soul loads that tune, once: a reload keeps what the player changed since.
-if (!inSongs) {
-  const id = new URLSearchParams(location.search).get("tune");
-  if (id && library.some((t) => t.id === id)) {
-    $("preset").value = id;
-    $("preset").dispatchEvent(new Event("change"));
-    history.replaceState(null, "", location.pathname);
-    $("tune").scrollIntoView({ block: "start" });
-  }
-}
-
-// metronome.html?lick=... adds a lick to the lick book, once. The practice book makes such links.
-if (!inSongs) {
-  const text = new URLSearchParams(location.search).get("lick");
-  if (text) {
-    licks.addFromLink(text);
-    history.replaceState(null, "", location.pathname);
-    $("licks").scrollIntoView({ block: "start" });
-  }
-}
 
 initOffline();
 initExport({ getState: () => state, getTuneName: () => tuneName });

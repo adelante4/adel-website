@@ -754,6 +754,12 @@ export const songScenes = {
       await page.click("#key");
       await sleep(600);
 
+      // The form over the chart goes with the solo: a press on the section of bar 17 plays from there.
+      const chip = page.locator('#form-strip button[aria-label*="bars 17 to"]');
+      await chip.click();
+      const there = (await watch(5)).seen;
+      checks.push(same("The form goes to bar 17 of the solo", "17 18, marked", `${there.slice(0, 2).map((s) => s.bar + 1).join(" ")}, ${(await chip.getAttribute("aria-pressed")) === "true" ? "marked" : "not marked"}`));
+
       // A part of the song as a loop: bars 9 to 16, round and round.
       const second = page.locator("#chart .sec").nth(1);
       await second.click();
@@ -827,6 +833,7 @@ export const songScenes = {
       const sounds = p.room.heard(from).some((v) => Math.abs(v) > 0.05);
       checks.push(same("A recording", `sound, ${songKey}, 1 Play, no lit bar`, `${sounds ? "sound" : "silence"}, ${await page.innerText("#key")}, ${await plays()} Play, ${(await page.locator("#chart .ch.on").count()) ? "a" : "no"} lit bar`));
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/song-recording.png` });
+      checks.push(same("The form rests beside a recording", "0 buttons to press", `${await page.locator("#form-strip button:enabled").count()} buttons to press`));
       await page.click("#solo-back");
       await page.locator("#solo-kept b").nth(1).waitFor();
       await page.locator('#solo-kept [aria-label^="Remove Take one"]').click();

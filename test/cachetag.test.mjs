@@ -16,7 +16,7 @@ const files = (dir, out = []) => {
 
 test("all cache tags match", () => {
   const tags = new Map();
-  for (const f of [...files("assets/js"), ...files("assets/css"), "metronome.html", "songs.html"]) {
+  for (const f of [...files("assets/js"), ...files("assets/css"), "songs.html"]) {
     for (const m of readFileSync(f, "utf8").matchAll(/\?v=([0-9a-z]+)/g)) tags.set(m[1], f);
   }
   assert.equal(tags.size, 1, `different cache tags: ${[...tags].map(([t, f]) => `${t} (${f})`).join(", ")}`);

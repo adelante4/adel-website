@@ -7,8 +7,8 @@
 //   keys   for each key (0 to 11): [times it came out, times you tried, fastest tempo it came out at]
 //   use    whether the page calls for it when the band plays
 // The book is { licks, days, calls, knock }: `days` are the days you practised, `calls` how often the page calls for a lick.
-import { textToForm, formToText } from "./mine.js?v=20270101k";
-import { keyOf, CYCLE } from "./places.js?v=20270101k";
+import { textToForm, formToText } from "./mine.js?v=20270101n";
+import { keyOf, CYCLE } from "./places.js?v=20270101n";
 
 const STORE = "adelLickBook";
 export const CALLS = [0, 1, 2, "all"];
@@ -119,7 +119,7 @@ const sameNotes = (a, b) => a.length === b.length && a.every((n, i) => n.midi ==
 /** The lick of the book that has this name and these notes, if there is one. */
 export const twinOf = (book, lick) => book.licks.find((l) => l.name === lick.name && sameNotes(l.notes, lick.notes)) ?? null;
 
-/** A lick as the text of a link: metronome.html?lick=... */
+/** A lick as the text of a link: songs.html?lick=... */
 export function lickToLink({ name, over, beats, bpm, notes }) {
   const text = JSON.stringify({ name, over, beats, bpm, notes: notes.map(({ beat, dur, midi }) => ({ beat, dur, midi })) });
   return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

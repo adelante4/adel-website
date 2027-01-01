@@ -1,6 +1,7 @@
 // What the simulated player does, and what a fair page would tell them. Each scene gives a list of checks:
 // { what, meant, said, ok }. `meant` comes from the sound that went into the microphone, `said` from the page.
 import { compare, sleep } from "./player.mjs";
+import { only, write } from "./scenes-band.mjs";
 import { RATE } from "./guitar.mjs";
 import { findTicks, findBeat, meanSd, secondsAt } from "./person.mjs";
 import { zoneOf } from "../../assets/js/metronome/placement.js";
@@ -73,11 +74,11 @@ export const scenes = {
   },
   speakers: {
     says: "The same player with speakers: the band comes back into the microphone.",
-    options: { guitar: "electric", speakers: true },
+    options: { guitar: "electric", speakers: true, path: "/songs.html#new" },
     async run(p, { seed }) {
       await steadySetup(p, 120);
       await p.pick("drums", "groove", "Bossa");
-      if ((await p.page.getAttribute("#bass-toggle", "aria-pressed")) !== "true") await p.page.click("#bass-toggle");
+      await only(p, { bass: true, drums: true, click: "On" });
       await sleep(1500);
       const { played } = await p.take({ bpm: 120, countIn: 2 }, solo(24, { down: 20, up: 4 }), { seed });
       return timing(played, await p.report());
@@ -124,8 +125,9 @@ export const scenes = {
         options: { guitar: "electric" },
         async run(p, { seed }) {
           await p.tempo(140);
+          await p.reach("#sit-target");
           await p.page.locator("#sit-target").getByRole("button", { name: word, exact: true }).click();
-          await p.page.click("#sit-go");
+          await p.press("#sit-go");
           const ask = p.page.locator("#sit-ask");
           await ask.waitFor();
           await sleep(1000);
@@ -162,12 +164,11 @@ export const scenes = {
       `tune-${guitar}`,
       {
         says: `A written line over ii V I in C, five times, on the ${guitar} guitar.`,
-        options: { guitar },
+        options: { guitar, path: "/songs.html#new" },
         async run(p, { seed }) {
-          await p.page.click("#more-write summary");
-          await p.page.fill("#write-text", "Dm7 | G7 | Cmaj7 | Cmaj7");
-          await p.page.click("#write-apply");
-          await p.page.click("#harmony-toggle");
+          await p.type("#write-text", "Dm7 | G7 | Cmaj7 | Cmaj7");
+          await p.press("#write-apply");
+          await only(p, { chords: true, click: "On" });
           await steadySetup(p, 120);
           await p.settle();
           const written = [[0, 62], [0.5, 65], [1, 69], [1.5, 72], [2, 71], [2.5, 69], [3, 65], [3.5, 64], [4, 65], [4.5, 67], [5, 71], [5.5, 74], [6, 73], [6.5, 71], [7, 67], [7.5, 65], [8, 64], [8.5, 67], [9, 71], [9.5, 67], [10, 64]];
@@ -196,11 +197,11 @@ export const scenes = {
   ),
   lick: {
     says: "Adds a lick by playing it once, reads the tab, and saves it.",
-    options: { guitar: "electric" },
+    options: { guitar: "electric", path: "/songs.html#licks" },
     async run(p, { seed }) {
       const page = p.page;
       const midi = [62, 65, 69, 72, 71, 67, 65, 62, 64];
-      await page.click("#lick-add");
+      await p.press("#lick-add");
       await page.getByText("Play your lick").waitFor();
       await sleep(1200);
       const clock = { at: (b) => zero + ((b * 60) / 120) * RATE };
@@ -246,23 +247,22 @@ export const scenes = {
       await p.pick("click", "subdiv", "Eighths");
       await hear("Eighths", 100, 5, even(0.3));
       await p.pick("click", "subdiv", "Quarters");
-      await p.page.click('[data-chip="ladder"]');
-      for (const [id, v] of [["ladder-step", "20"], ["ladder-every", "1"], ["ladder-rungs", "4"]]) await p.page.selectOption(`#${id}`, { label: v });
-      if ((await p.page.getAttribute("#ladder-toggle", "aria-pressed")) !== "true") await p.page.click("#ladder-toggle");
+      for (const [id, v] of [["ladder-step", "20"], ["ladder-every", "1"], ["ladder-rungs", "4"]]) await p.choose(`#${id}`, { label: v });
+      if ((await p.page.getAttribute("#ladder-toggle", "aria-pressed")) !== "true") await p.press("#ladder-toggle");
       await hear("Tempo ladder, 100 to 160", 100, 8, Array.from({ length: 60 }, (_, b) => secondsAt(b, { bpm: 100, ladder: { step: 20, everyBars: 1, rungs: 4 } })));
       return checks;
     },
   },
   form: {
     says: "The form game: counts the bars and taps where each section starts, with a human hand.",
-    options: { guitar: "made" },
+    options: { guitar: "made", path: "/songs.html#new" },
     async run(p, { seed }) {
-      await p.page.selectOption("#preset", { label: "Rhythm changes A (8)" });
-      await p.page.click("#harmony-toggle");
+      await write(p, "Bbmaj7 G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Ebmaj7 Edim7 | Dm7 G7 | Cm7 F7");
+      await only(p, { chords: true, click: "On" });
       await p.pick("countin", "countin", "1 bar");
       await p.tempo(200);
       const from = p.room.now;
-      await p.page.click("#form-go");
+      await p.press("#form-go");
       const left = await p.text("#form-tap-left");
       const choruses = Number(left.match(/(\d+) choruses/)[1]);
       // The first chord hides the last ticks of one bar, so three are enough.

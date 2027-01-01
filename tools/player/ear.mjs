@@ -155,6 +155,7 @@ const CHORDS = {
 /** "Dm7" to its root, the notes that must be there and the notes that may be, as pitch classes. */
 export function chordOf(name) {
   const m = name.replaceAll("♭", "b").replaceAll("♯", "#").match(/^([A-G][b#]?)(.*)$/);
+  if (!CHORDS[m[2]]) throw new Error(`The ear does not know the chord ${name}.`);
   const [must, may] = CHORDS[m[2]];
   const root = ROOT[m[1]];
   return { root, must: must.map((s) => pc(root + s)), may: may.map((s) => pc(root + s)) };

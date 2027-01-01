@@ -1,8 +1,8 @@
 // The page's interface logic: one detail panel per section, chips that show state, the sentence that says
 // what is sounding. The controls themselves stay in metronome.js; this module decides what is visible and
 // what the chips say. Every control exists once in the page.
-import { describeSound } from "./sentence.js?v=20270101k";
-import { toggleDrums } from "./edits.js?v=20270101k";
+import { describeSound } from "./sentence.js?v=20270101n";
+import { toggleDrums } from "./edits.js?v=20270101n";
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,9 +52,6 @@ export function initRooms({ getState, apply, getTuneName }) {
   $("pc-gap").addEventListener("click", () => $("gap-toggle").click());
   $("pc-ladder").addEventListener("click", () => $("ladder-toggle").click());
 
-  // ---- the chord editor appears once a chord is picked ----
-  $("form")?.addEventListener("click", () => ($("chord-editor").hidden = false));
-
   function setSwitch(el, on) {
     const text = on ? "On" : "Off";
     if (el.textContent !== text) el.textContent = text;
@@ -76,7 +73,6 @@ export function initRooms({ getState, apply, getTuneName }) {
       document.querySelector(`[data-chip="${chip}"]`).classList.toggle("lit", on);
     }
     if ($("sentence").textContent !== d.text) $("sentence").textContent = d.text;
-    if ($("chart-note")) $("chart-note").hidden = !(d.chartSilent && (getTuneName?.() ?? ""));
     $("trade-hint").hidden = d.drumsOn;
     $("freeze").hidden = !(s.pattern.density < 1 || s.pattern.freeze);
     // A setting that changes the sound is never hidden away closed.
@@ -92,8 +88,5 @@ export function initRooms({ getState, apply, getTuneName }) {
     sync,
     /** The groove that the drums switch brings back. */
     remember: (groove) => (lastGroove = groove),
-    open(id) {
-      if (id === "write") $("more-write").open = true;
-    },
   };
 }

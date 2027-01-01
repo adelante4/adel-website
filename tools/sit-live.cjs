@@ -26,9 +26,9 @@ const RUNS = [
   let wrong = 0;
 
   async function open() {
-    await page.goto("http://localhost:8765/metronome.html?bench");
+    await page.goto("http://localhost:8765/songs.html?bench#metronome/check");
     await page.evaluate(() => localStorage.clear());
-    await page.goto("http://localhost:8765/metronome.html?bench");
+    await page.reload();
     await page.waitForFunction(() => window.__bench);
     await page.evaluate(async (bpm) => {
       const { audio, applyPatch } = window.__bench;
@@ -48,6 +48,7 @@ const RUNS = [
   }
 
   async function play({ target, ms, spread, held, unknown }) {
+    await page.evaluate(() => (document.querySelector("#sit-more").open = true));
     await page.click(`#sit-target [data-value="${target}"]`);
     await page.evaluate((bpm) => window.__bench.applyPatch({ pattern: { bpm } }), BPM);
     await page.click("#sit-go");

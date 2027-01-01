@@ -2,16 +2,20 @@
 import { sleep } from "./player.mjs";
 import { RATE } from "./guitar.mjs";
 import { between, strikes, chordOf } from "./ear.mjs";
-import { write, only, loaded } from "./scenes-band.mjs";
+import { write, only, loaded, plainName } from "./scenes-band.mjs";
 
 const LICK = [62, 65, 69, 72, 71, 67, 65, 62, 64];
 const WRONG = [60, 61, 60, 59, 60, 61, 63, 61, 60];
 const near = (n) => ((((n % 12) + 18) % 12) - 6);
-const cells = (p) => p.page.locator("#form .cell").evaluateAll((all) => all.map((c) => [...c.querySelectorAll(".chord")].map((b) => b.innerText.trim())));
+const cells = (p) => p.page.locator("#chart .bar").evaluateAll((all) => all.map((c) => [...c.querySelectorAll(".ch")].map((b) => (b.querySelector(".nm") ?? b).textContent))).then((all) => all.map((bar) => bar.map(plainName)));
+
+/** The same chords, however they are spelled: the strip says Dbm7 where the chart says C#m7. */
+const pitch = (name) => name.replace(/^[A-G][b#]?/, () => `${chordOf(name).root} `);
+const same = (here, over) => over.every((name, i) => here[i] && pitch(here[i]) === pitch(name));
 
 /** Adds the lick by playing it. Gives the chords that the page saved with it. */
 async function addLick(p, seed) {
-  await p.page.click("#lick-add");
+  await p.press("#lick-add");
   await p.page.getByText("Play your lick").waitFor();
   await sleep(1200);
   const zero = p.room.now + RATE / 2;
@@ -46,7 +50,7 @@ async function answer(p, clock, { over, bars, seed, how }) {
     let start = null;
     for (let b = Math.max(0, Math.floor(now / 4)); b < now / 4 + chart.length + 1 && start === null; b++) {
       const here = Array.from({ length: over.length }, (_, k) => chart[(b + k) % chart.length]).flat();
-      if (b * 4 > now && b * 4 > after && here.join(" ").startsWith(shown.over.join(" "))) start = b * 4;
+      if (b * 4 > now && b * 4 > after && same(here, shown.over)) start = b * 4;
     }
     if (start === null || start - now > 4.2 || start - now < 1 || start >= bars * 4) continue;
     after = start;
@@ -81,11 +85,12 @@ const setUp = async (p, seed) => {
 export const lickScenes = {
   calls: {
     says: "The band calls for a saved lick during a tune. The player plays it, plays something else, or rests.",
-    options: { guitar: "electric" },
+    options: { guitar: "electric", path: "/songs.html#new" },
     async run(p, { seed }) {
       const over = await setUp(p, seed);
       await write(p, "Dm7 | G7 | Cmaj7 | Cmaj7 | Fm7 | Bb7 | Ebmaj7 | Ebmaj7");
       await only(p, { chords: true, bass: true, click: "Off" });
+      await p.reach("#lick-calls");
       await p.page.locator("#lick-calls").getByRole("button", { name: "Every place" }).click();
       await loaded(p);
       const from = p.room.now;
@@ -114,19 +119,20 @@ export const lickScenes = {
   },
   "twelve-keys": {
     says: "Practises a lick in one key, then in all twelve, and leaves out two of them.",
-    options: { guitar: "electric" },
+    options: { guitar: "electric", path: "/songs.html#new" },
     async run(p, { seed }) {
       const over = await setUp(p, seed);
       await write(p, "Am7 | D7 | Gmaj7 | Gmaj7");
       await only(p, { chords: true, bass: true, click: "Off" });
       await loaded(p);
       const before = JSON.stringify(await cells(p));
+      await p.reach("#lick-list");
       const card = p.page.locator("#lick-list details").first();
       if (!(await card.locator(".lk-key").first().isVisible())) await card.locator("summary").click();
       const practise = async (press, bars, how) => {
         const from = p.room.now;
         await press();
-        const bpm = Number(await p.page.inputValue("#bpm"));
+        const bpm = Number(await p.page.inputValue("#bpm-mini"));
         const clock = { ...(await p.hearCountIn(from, { bpm, countIn: 2 })), countIn: 2 };
         const calls = await answer(p, clock, { over, bars, seed, how });
         await p.page.click("#start");

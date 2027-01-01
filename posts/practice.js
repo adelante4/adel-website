@@ -115,7 +115,7 @@ export function mount(body) {
   const first = body.querySelector("#pb-first");
   for (const a of body.querySelectorAll("a[data-setup]")) {
     const setup = a.dataset.setup === "backbeat" ? { v: 1, p: { bpm: 100, clickOn: "backbeat" } } : { v: 1, p: { bpm: 120 }, r: { gap: { audible: 2, silent: 2 } }, h: { on: true, form: [["Dm7"], ["G7"], ["Cmaj7"], ["Cmaj7"]] }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
-    a.href = `metronome.html#p=${btoa(JSON.stringify(setup)).replace(/=+$/, "")}`;
+    a.href = `songs.html#p=${btoa(JSON.stringify(setup)).replace(/=+$/, "")}`;
   }
 
   // --- The deck ---

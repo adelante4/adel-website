@@ -1,6 +1,6 @@
 // A solo on the chart of its song: which bar of the song sounds at a time, in which key, and when a bar or a part of the song is played. Pure code.
-import { fitForm } from "../transcribe/fitform.js?v=20270101k";
-import { parseChord, chordPitchClasses } from "../metronome/chords.js?v=20270101k";
+import { fitForm } from "../transcribe/fitform.js?v=20270101n";
+import { parseChord, chordPitchClasses } from "../metronome/chords.js?v=20270101n";
 
 const FITS = 0.3; // how well the chords of the solo must go with those of the song. 0 is chance.
 const SURE = 0.02; // how much better than the same song backwards

@@ -1,4 +1,4 @@
-// Service worker for the metronome: saves the app so it opens with no connection, and keeps the sounds
+// Service worker for the Songs page and its metronome: saves the app so it opens with no connection, and keeps the sounds
 // (about 50 MB) once the person asks. The page registers it as sw.js?v=TAG, so a new tag installs a new worker.
 const TAG = new URL(self.location.href).searchParams.get("v") || "dev";
 const APP = `metro-app-${TAG}`;

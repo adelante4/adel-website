@@ -1,6 +1,6 @@
 // Progressions you write yourself: typing them, saving them, and keeping them on this device.
-import { parseChord, cleanChord } from "./chords.js?v=20270101k";
-import { MAX_FORM_BARS } from "./share.js?v=20270101k";
+import { parseChord, cleanChord } from "./chords.js?v=20270101n";
+import { MAX_FORM_BARS } from "./share.js?v=20270101n";
 
 const KEY = "adelProgressions";
 

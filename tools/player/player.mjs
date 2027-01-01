@@ -12,7 +12,7 @@ const playwright = () => createRequire(import.meta.url)("playwright");
 export class Stutter extends Error {}
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function openPlayer({ site = "http://localhost:8765", guitar = "electric", speakers = false, path = "/metronome.html" } = {}) {
+export async function openPlayer({ site = "http://localhost:8765", guitar = "electric", speakers = false, path = "/songs.html#metronome" } = {}) {
   const strum = await openGuitar(guitar);
   const room = await openRoom();
   const browser = await playwright().chromium.launch({
@@ -40,24 +40,55 @@ export async function openPlayer({ site = "http://localhost:8765", guitar = "ele
     errors,
     text,
     async tempo(bpm) {
-      await page.fill("#bpm", String(bpm));
-      await page.press("#bpm", "Enter");
+      await page.fill("#bpm-mini", String(bpm));
+      await page.press("#bpm-mini", "Enter");
+    },
+    /** Opens what hides a control, as a person does: the panel beside the chart, a chip in it, a fold. */
+    async reach(sel) {
+      const it = page.locator(sel).first();
+      const pane = await it.evaluate((e) => e.closest(".pane[hidden]")?.id.replace("pane-", ""));
+      if (pane) await page.click(`#opens [data-open="${pane}"]`);
+      const chip = await it.evaluate((e) => e.closest("[data-panel][hidden]")?.dataset.panel);
+      if (chip) await page.click(`[data-chip="${chip}"]`);
+      for (let i = 0; i < 4; i++) {
+        const fold = await it.evaluateHandle((e) => {
+          let top = null;
+          for (let d = e.parentElement?.closest("details"); d; d = d.parentElement.closest("details")) if (!d.open) top = d;
+          return top?.querySelector("summary") ?? null;
+        });
+        if (!fold.asElement()) break;
+        await fold.asElement().click();
+      }
+      return it;
+    },
+    async press(sel) {
+      await (await me.reach(sel)).click();
+    },
+    async type(sel, words) {
+      await (await me.reach(sel)).fill(words);
+    },
+    async choose(sel, option) {
+      await (await me.reach(sel)).selectOption(option);
     },
     async open(chip) {
-      const c = page.locator(`[data-chip="${chip}"]`);
-      if ((await c.getAttribute("aria-expanded")) !== "true") await c.click();
+      await me.reach(`[data-panel="${chip}"] > *`);
     },
     /** Opens a panel and picks a button in it. */
     async pick(chip, group, label) {
       await me.open(chip);
+      await me.reach(`#${group}`);
       await page.locator(`#${group}`).getByRole("button", { name: label, exact: true }).click();
     },
     async micOn() {
-      if ((await pressed("#listen-mic")) !== "true") await page.click("#listen-mic");
-      await page.waitForFunction(() => document.querySelector("#listen-mic").ariaPressed === "true");
+      if ((await pressed("#listen-mic")) === "true") return;
+      // "Check my solo" opens the microphone and starts the band. The player stops it to get ready.
+      await me.press("#check");
+      await page.waitForFunction(() => document.querySelector("#listen-mic").ariaPressed === "true" && document.querySelector("#start").ariaPressed === "true");
+      await page.click("#start");
+      await sleep(600);
     },
     /** Holds one earcup to the microphone and presses Measure. Gives the delay that the page shows, in ms. */
-    async measure(press = () => page.click("#listen-measure"), shown = "#listen-delay") {
+    async measure(press = () => me.press("#listen-measure"), shown = "#listen-delay") {
       room.bleed = 0.5;
       await press();
       await sleep(4300);
@@ -156,7 +187,8 @@ export async function openPlayer({ site = "http://localhost:8765", guitar = "ele
     },
     /** Reads the report as a person does: tab by tab. */
     async report() {
-      await page.waitForSelector("#listen-report:not([hidden])");
+      await page.waitForSelector("#listen-report:not([hidden])", { state: "attached" });
+      await me.reach("#listen-report > *");
       const out = { cards: {}, findings: [], points: [] };
       out.meta = await text("#listen-report .lr-meta");
       for (const tab of ["Summary", "Time", "Chords", "Licks"]) {
