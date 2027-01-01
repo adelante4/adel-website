@@ -64,6 +64,14 @@ export async function createEngine() {
       dur = buffer.duration; pos = 0;
       return channels;
     },
+    // Other sound of the same length in the place of what was loaded, at the same spot: the record with notes added, or the notes alone.
+    async swap(channels) {
+      const was = playing;
+      api.pause();
+      await node.dropBuffers();
+      await node.addBuffers(channels);
+      if (was) await api.play();
+    },
     async play() {
       if (playing || !dur) return;
       if (ctx.state !== "running") await ctx.resume();
