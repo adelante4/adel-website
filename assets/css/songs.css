@@ -102,10 +102,11 @@ button.ch { cursor: pointer; }
 #neck svg { display: block; width: 100%; height: auto; }
 #neck text { font-family: inherit; }
 #neck .fret { stroke: #aaa; } #neck .nut { stroke: var(--ink); stroke-width: 3; } #neck .string { stroke: #777; }
-#neck .side { font-size: 11px; fill: #5a5a55; } #neck .mid { text-anchor: middle; }
+#neck .edge { font-size: 11px; fill: #5a5a55; } #neck .mid { text-anchor: middle; }
 #neck .dot { fill: var(--ink); } #neck .dot.root { fill: var(--accent); }
-#neck .ring { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
+#neck .ring { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
 #neck .in { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--bg); } #neck .in.small { font-size: 9px; } #neck .in.root { fill: var(--ink); }
+#scales { min-height: 202px; } /* three rows of scales: the panel keeps its height from chord to chord */
 .choose { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .choose .btn { padding: 4px 10px; flex: none; }
 .everywhere { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; }
@@ -239,6 +240,7 @@ body:has(#pane-solos:not([hidden]) #solo-work:not([hidden])) .dock .go:not([aria
   .ch { padding: 3px 1px; }
   .fnum { font-size: 10px; line-height: 11px; }
   .fnum b { display: block; }
+  #scales { min-height: 98px; }
   .choose { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -12px; padding-right: 12px; }
   .nowline { margin: 8px 0 4px; }
   #pane-neck .line { flex-wrap: nowrap; gap: 6px; }
