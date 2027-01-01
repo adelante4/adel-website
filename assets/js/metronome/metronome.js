@@ -5,33 +5,33 @@
 // transport. Most changes are read by the click generator on its next pull, so they take
 // effect within a fraction of a second. A tempo change calls retempo() so the beat does not
 // jump; a change to the bar structure restarts the run so the bar count stays honest.
-import { createAudio } from "./audio.js?v=20270101i";
-import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20270101i";
-import { barPlays } from "./overlay.js?v=20270101i";
-import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20270101i";
-import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20270101i";
-import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20270101i";
-import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20270101i";
-import { COMP_STYLES } from "./comping.js?v=20270101i";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20270101i";
-import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20270101i";
-import { KEYS, BASSES, KITS } from "./instruments.js?v=20270101i";
-import { BAND_STYLES } from "./bands.js?v=20270101i";
-import * as edits from "./edits.js?v=20270101i";
-import { formPosition, ladderStep } from "./position.js?v=20270101i";
-import { createTuneView } from "./tune.js?v=20270101i";
-import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20270101i";
-import { initRooms } from "./rooms.js?v=20270101i";
-import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20270101i";
-import { initExport } from "./export.js?v=20270101i";
-import { initListen } from "./listen.js?v=20270101i";
-import { createLinePlayer } from "./lineplayer.js?v=20270101i";
-import { initLickRoom } from "./lickroom.js?v=20270101i";
-import { initSitDrill } from "./sitview.js?v=20270101i";
-import { initFormGame } from "./formgameview.js?v=20270101i";
-import { TOP_100 } from "./top100.js?v=20270101i";
-import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20270101i";
-import { MAX_FORM_BARS } from "./share.js?v=20270101i";
+import { createAudio } from "./audio.js?v=20270101j";
+import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20270101j";
+import { barPlays } from "./overlay.js?v=20270101j";
+import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20270101j";
+import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20270101j";
+import { defaultState, normalizeState, encodeShare, decodeShare } from "./share.js?v=20270101j";
+import { ROOTS, QUALITIES, PRESETS, parseChord, formatChord, transposeChord, voiceChord } from "./chords.js?v=20270101j";
+import { COMP_STYLES } from "./comping.js?v=20270101j";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20270101j";
+import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20270101j";
+import { KEYS, BASSES, KITS } from "./instruments.js?v=20270101j";
+import { BAND_STYLES } from "./bands.js?v=20270101j";
+import * as edits from "./edits.js?v=20270101j";
+import { formPosition, ladderStep } from "./position.js?v=20270101j";
+import { createTuneView } from "./tune.js?v=20270101j";
+import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20270101j";
+import { initRooms } from "./rooms.js?v=20270101j";
+import { initOffline, holdScreen, releaseScreen } from "./offline.js?v=20270101j";
+import { initExport } from "./export.js?v=20270101j";
+import { initListen } from "./listen.js?v=20270101j";
+import { createLinePlayer } from "./lineplayer.js?v=20270101j";
+import { initLickRoom } from "./lickroom.js?v=20270101j";
+import { initSitDrill } from "./sitview.js?v=20270101j";
+import { initFormGame } from "./formgameview.js?v=20270101j";
+import { TOP_100 } from "./top100.js?v=20270101j";
+import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20270101j";
+import { MAX_FORM_BARS } from "./share.js?v=20270101j";
 
 // The Songs page uses this module as its engine: it has the same controls in its panels, and draws the chart itself.
 // A part that it leaves out is a spare element that nobody sees.

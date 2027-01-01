@@ -2,12 +2,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { allSongs, search, addSongs, cleanStore, cleanAdded, bandFor, bandSetup, plain, songFor } from "../assets/js/songs/library.js";
-import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "../assets/js/songs/steps.js";
+import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "../assets/js/songs/steps.js";
 import { editChart, isWritten } from "../assets/js/songs/changes.js";
 import { byBar, verdict } from "../assets/js/songs/check.js";
 import { toFile, fromFile } from "../assets/js/songs/backup.js";
 import { defaultState, encodeShare } from "../assets/js/metronome/share.js";
-import { neckNotes } from "../assets/js/songs/neck.js";
+import { comingNotes, neckNotes } from "../assets/js/songs/neck.js";
 import { scalesFor } from "../assets/js/metronome/scales.js";
 import { symbol, keyAt, signs, widthOf } from "../assets/js/songs/symbols.js";
 import { parseIReal, unscramble } from "../assets/js/songs/ireal.js";
@@ -244,4 +244,19 @@ test("a longer chord is wider, and its kind counts for less than its root", () =
   const w = (t) => widthOf(symbol(t));
   assert.ok(w("C") < w("C7") && w("C7") < w("Bb7") && w("Bb7") < w("Bb7alt") && w("Bb7") < w("Bb7/D"));
   assert.ok(w("C7") < 2 * w("C"));
+});
+
+test("rings show what the next chord adds, and nothing over a scale", () => {
+  const of = (chord, view, more) => neckNotes(chord, view, more);
+  const names = (list) => [...new Set(list.map((n) => n.label))].sort();
+  const [g, c] = [of("G7", "arpeggio"), of("Cmaj7", "arpeggio")];
+  const coming = comingNotes(g, c, "arpeggio"); // G B D F, then C E G B
+  assert.deepEqual(names(coming), ["3", "R"]);
+  assert.ok(coming.every((n) => !g.some((d) => d.string === n.string && d.fret === n.fret)));
+  assert.deepEqual(comingNotes(c, c, "arpeggio"), []);
+  assert.deepEqual(comingNotes(of("G7", "scale", { scale: "altered" }), of("Cmaj7", "scale"), "scale"), []);
+});
+
+test("the next chord is near two beats before it, or in the second half of a short chord", () => {
+  assert.deepEqual([[2.5, 4], [2, 4], [2, 3], [1.5, 3], [2, 2], [1, 2], [Infinity, 4]].map(([left, span]) => isNear(left, span)), [false, true, false, true, false, true, false]);
 });

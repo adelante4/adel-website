@@ -1,9 +1,9 @@
 // The pictures of one song: a bar of the chart, and the neck with the notes of a chord. Browser only.
-import { signs, symbol, widthOf } from "./symbols.js?v=20270101i";
-import { FRETS } from "./neck.js?v=20270101i";
-import { fretSvg } from "../metronome/tune.js?v=20270101i";
-import { guidesOf, leads } from "../metronome/voicing.js?v=20270101i";
-import { noteName } from "../metronome/analysis.js?v=20270101i";
+import { signs, symbol, widthOf } from "./symbols.js?v=20270101j";
+import { FRETS } from "./neck.js?v=20270101j";
+import { fretSvg } from "../metronome/tune.js?v=20270101j";
+import { guidesOf, leads } from "../metronome/voicing.js?v=20270101j";
+import { noteName } from "../metronome/analysis.js?v=20270101j";
 
 export const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -18,14 +18,14 @@ const svg = (tag, attrs, text) => {
   return e;
 };
 
-/** The neck with the notes of a chord. `coming` are the notes of the next chord, as rings. */
+/** The neck with the notes of a chord. `coming` are the places that the next chord adds, as rings. */
 export function drawNeck(notes, coming, name) {
   const W = 420, left = 22, top = 14, gap = 21;
   const fret = (W - left - 4) / (FRETS + 1);
   const s = svg("svg", { viewBox: `0 0 ${W} ${top + gap * 5 + 28}`, role: "img", "aria-label": `Guitar neck, ${name}` });
   for (let f = 0; f <= FRETS + 1; f++) s.append(svg("path", { d: `M${left + f * fret} ${top}v${gap * 5}`, class: f === 1 ? "nut" : "fret" }));
-  ["E", "B", "G", "D", "A", "E"].forEach((t, k) => s.append(svg("path", { d: `M${left} ${top + k * gap}H${W - 4}`, class: "string" }), svg("text", { x: 2, y: top + k * gap + 4, class: "side" }, t)));
-  for (const f of [3, 5, 7, 9, 12]) s.append(svg("text", { x: left + (f + 0.5) * fret, y: top + gap * 5 + 22, class: "side mid" }, f));
+  ["E", "B", "G", "D", "A", "E"].forEach((t, k) => s.append(svg("path", { d: `M${left} ${top + k * gap}H${W - 4}`, class: "string" }), svg("text", { x: 2, y: top + k * gap + 4, class: "edge" }, t)));
+  for (const f of [3, 5, 7, 9, 12]) s.append(svg("text", { x: left + (f + 0.5) * fret, y: top + gap * 5 + 22, class: "edge mid" }, f));
   const at = (n) => ({ cx: left + (n.fret + 0.5) * fret, cy: top + n.string * gap });
   for (const n of notes) {
     const p = at(n);

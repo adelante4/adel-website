@@ -1,8 +1,8 @@
 // A chart as steps to play through: every chord as it is written, where it starts, and what comes next. Pure code.
-import { transposeChord } from "../metronome/chords.js?v=20270101i";
-import { analyze } from "../metronome/analysis.js?v=20270101i";
-import { scaleFor } from "../metronome/scales.js?v=20270101i";
-import { convertChord } from "./ireal.js?v=20270101i";
+import { transposeChord } from "../metronome/chords.js?v=20270101j";
+import { analyze } from "../metronome/analysis.js?v=20270101j";
+import { scaleFor } from "../metronome/scales.js?v=20270101j";
+import { convertChord } from "./ireal.js?v=20270101j";
 
 /** When each of n chords in a bar starts, in beats. Two share the bar as the band plays them; with more, the first ones are short. */
 function starts(n, beats) {
@@ -45,6 +45,9 @@ export function stepAfter(steps, i, part = null) {
   if (n && (!part || n.bar <= part[1])) return i + 1;
   return part ? steps.findIndex((s) => s.bar === part[0]) : 0;
 }
+
+/** The next chord is near: two beats away, or half of a chord that is shorter than four beats. `left` is the beats until it starts. */
+export const isNear = (left, span) => left <= Math.min(2, span / 2 + 0.01);
 
 /** The bars that the band plays when it starts at bar `from`: all of them, or only a part. `barOf` gives the bar on the chart. */
 export function barsFrom(form, from = 0, part = null) {

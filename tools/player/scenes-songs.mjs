@@ -222,10 +222,64 @@ export const songScenes = {
         },
       });
       checks.push(same("The chord that is lit, while it sounds", "CΔ7 A7 D–7 G7 E–7 A7 D–7 G7 G7 CΔ7", seen.join(" ")));
-      checks.push(same("The next chord shows before the bar line, not two bars early", "nothing in beat 2 of G7, CΔ7 in beat 4", `${ring[7] || "nothing"} in beat 2 of G7, ${ring[8] === "0 4 7 11" ? "CΔ7" : ring[8]} in beat 4`));
+      checks.push(same("The next chord shows before the bar line, not two bars early", "nothing in beat 2 of G7; C and E, the notes of CΔ7 that G7 does not have, in beat 4", `${ring[7] || "nothing"} in beat 2 of G7; ${ring[8] === "0 4" ? "C and E, the notes of CΔ7 that G7 does not have," : ring[8]} in beat 4`));
       const beats = strikes(all.x, RATE, Array.from({ length: 16 }, (_, b) => all.at(b)));
       checks.push({ what: "The band is on the beat of the count-in", meant: "a strike on 16 beats", said: `${beats.filter((v) => v > Math.max(...beats) * 0.05).length}`, ok: beats.filter((v) => v > Math.max(...beats) * 0.05).length >= 15 });
 
+      return checks;
+    },
+  },
+  neckplay: {
+    says: "Watches the neck in every frame while the band plays: no rings over a scale, no note of the last chord that stays, and nothing that moves or fades.",
+    options: { guitar: "made", path: "/songs.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      // Body and Soul has chords of two and of four beats, and lists of scales that take one to three rows.
+      for (const [view, width, height] of [["scale", 1180, 900], ["scale", 700, 900], ["scale", 360, 640], ["arpeggio", 1180, 900]]) {
+        const where = `${view}, ${width} px`;
+        await page.setViewportSize({ width, height });
+        await openSong(page, `${site.url}/songs.html#top-body-and-soul/play`);
+        await page.click(`#pane-neck [data-view="${view}"]`);
+        await bpm(page, 240);
+        await sleep(500);
+        await page.evaluate(() => {
+          const all = (s) => [...document.querySelectorAll(s)];
+          const spot = (c) => `${c.getAttribute("cx")} ${c.getAttribute("cy")}`;
+          const text = (c) => c.firstChild.textContent + (c.querySelector("sup")?.textContent ?? "");
+          window.seen = [];
+          const look = () => {
+            const dots = new Set(all("#neck .dot").map(spot));
+            const rings = all("#neck .ring").map(spot);
+            const box = (s) => document.querySelector(s).getBoundingClientRect();
+            const lit = document.querySelector("#chart .ch.on");
+            window.seen.push({
+              lit: lit.dataset.step,
+              chord: text(lit.querySelector(".nm") ?? lit),
+              now: text(document.querySelector("#now")),
+              rings: rings.length,
+              over: rings.filter((r) => dots.has(r)).length,
+              size: `${Math.round(box("#neck").top - box("#side").top)} ${Math.round(box("#neck").height)} ${Math.round(box("#side").height)}`,
+              fades: document.getAnimations().filter((a) => a.effect.target.closest("#neck")).length,
+            });
+            window.looks = requestAnimationFrame(look);
+          };
+          look();
+        });
+        await page.click("#start");
+        await sleep(9300); // the count-in and eight bars
+        await page.click("#start");
+        const seen = await page.evaluate(() => (cancelAnimationFrame(window.looks), window.seen));
+        const turns = seen.filter((s, i) => i && s.lit !== seen[i - 1].lit);
+        checks.push({ what: `Chords that went by (${where})`, meant: "12 or more", said: String(turns.length), ok: turns.length >= 12 });
+        checks.push(none(`The neck shows the chord that is lit (${where})`, seen.filter((s) => s.now !== s.chord).map((s) => `${s.now} for ${s.chord}`)));
+        checks.push(none(`No ring lies on a note of this chord (${where})`, seen.filter((s) => s.over).map((s) => `${s.over} on ${s.now}`)));
+        checks.push(none(`A new chord starts without rings (${where})`, turns.filter((s) => s.rings).map((s) => s.now)));
+        if (view === "scale") checks.push(none(`No rings on a scale (${where})`, seen.filter((s) => s.rings).map((s) => `${s.rings} on ${s.now}`)));
+        else checks.push(same(`Rings show what the next chord adds (${where})`, true, seen.some((s) => s.rings)));
+        checks.push(same(`The neck and its panel keep their place and size (${where})`, 1, new Set(seen.map((s) => s.size)).size));
+        checks.push(none(`The string names and fret numbers do not fade (${where})`, seen.filter((s) => s.fades).map((s) => `${s.fades} on ${s.now}`)));
+      }
       return checks;
     },
   },
