@@ -1,15 +1,17 @@
-// The drills of the post "practice": one exercise for every trick of the post "twinkle", as music, with its words,
-// a tune to use it in, and where teachers explain it. Pure: no page, no sound.
+// The drills of Chops, the post "practice": one exercise for every trick of the post "twinkle" and for the drills in
+// practice-more.js, as music, with its words, a tune to use it in, and where teachers explain it. Pure: no page, no sound.
 //
 // An exercise is four bars in C, written like the lines in twinkle-tune.js. "*" marks the notes of the trick.
 import { midiOf, parseLine } from "./twinkle-tune.js";
 import { WORDS } from "./twinkle-tricks.js";
+import { MORE, MORE_SRC } from "./practice-more.js";
 
 const REST = "_ _ _ _ _ _ _ _";
 const ii_V_I = "Dm7 | G7 | Cmaj7 | Cmaj7";
 
 // Where teachers and players explain how to practice. One address for each, so a link is fixed in one place.
 const SRC = {
+  ...MORE_SRC,
   shells: ["Shell voicings (Jazz Guitar Lessons)", "https://www.jazzguitarlessons.net/blog/shell-voicings-jazz-guitar"],
   arps: ["Jazz guitar arpeggios (jazzguitar.be)", "https://www.jazzguitar.be/blog/guitar-arpeggios/"],
   keys: ["3 steps to freedom in all 12 keys (Jazzadvice)", "https://www.jazzadvice.com/lessons/3-steps-to-freedom-in-all-12-keys/"],
@@ -182,7 +184,14 @@ export const DRILLS = {
     goal: "You have a few melodies ready that fit over common chords.", one: "A piece of When the Saints Go Marching In. Learn which chord it starts on, then it fits in many songs.",
     tune: ["top-i-got-rhythm", "I Got Rhythm", "The first two bars are a good place for a quote."], src: ["quote", "quoteBass"] },
 };
+Object.assign(DRILLS, MORE);
 for (const d of Object.values(DRILLS)) d.bpm ??= 116;
+
+/** What a drill is called. A trick has the name it has in the cookbook. */
+export const nameOf = (id) => DRILLS[id].name ?? WORDS[id].name;
+
+/** The ten to start with: picked from the ones that come up most in the songs and solos of the cookbook, the easy ones first. */
+export const FIRST = ["sevenths", "arpeggio", "guide", "twofive", "halfstep", "enclosure", "chromatic", "dominants", "bluenote", "minortwofive"];
 
 export const sourcesOf = (id) => DRILLS[id].src.map((key) => SRC[key]);
 
@@ -193,6 +202,14 @@ const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pcOf = (name) => (LETTER[name[0]] + (name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0) + 12) % 12;
 /** The twelve keys in fourths, as half steps from C. No key is more than a tritone away, so a line stays in its range. */
 export const SHIFTS = [0, 5, -2, 3, -4, 1, -6, -1, 4, -3, 2, -5];
+
+/** The keys for one drill. A chord shape has a lowest note on a guitar, so a key that goes under it moves an octave up. */
+export function shiftsOf(id) {
+  const { line, floor } = DRILLS[id];
+  if (!floor) return SHIFTS;
+  const low = Math.min(...parseLine(line).notes.map((n) => n.midi));
+  return SHIFTS.map((n) => (low + n < floor ? n + 12 : n));
+}
 
 /** A line moved by n half steps. */
 export function moveLine(line, n) {
@@ -219,13 +236,13 @@ const rests = (n) => Array(n).fill(REST).join(" | ");
  *   alone   only the band
  */
 export function versionOf(id, kind) {
-  const { line, chords, bpm } = DRILLS[id];
+  const { line, chords, bpm, comping = false } = DRILLS[id];
   const n = bars(chords).length;
-  if (kind === "listen") return { line, chords, bpm };
-  if (kind === "alone") return { line: rests(n), chords, bpm };
+  if (kind === "listen") return { line, chords, bpm, comping };
+  if (kind === "alone") return { line: rests(n), chords, bpm, comping };
   const round = (shift) => ({ line: `${moveLine(line, shift)} | ${rests(n)}`, chords: `${moveChords(chords, shift)} | ${moveChords(chords, shift)}` });
-  const rounds = (kind === "keys" ? SHIFTS : [0]).map(round);
-  return { line: rounds.map((r) => r.line).join(" | "), chords: rounds.map((r) => r.chords).join(" | "), bpm };
+  const rounds = (kind === "keys" ? shiftsOf(id) : [0]).map(round);
+  return { line: rounds.map((r) => r.line).join(" | "), chords: rounds.map((r) => r.chords).join(" | "), bpm, comping };
 }
 
 // --- The other pages ---
@@ -239,10 +256,10 @@ const bandChord = (symbol) => {
 const bandBars = (chords) => bars(chords).map((bar) => bar.trim().split(/\s+/).map(bandChord));
 const pack = (data) => btoa(JSON.stringify(data)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-/** The setup of the metronome for a drill: its chords in all twelve keys, with piano, a walking bass and drums. */
+/** The setup of the metronome for a drill: its chords in all twelve keys, with piano, a walking bass and drums. You are the piano in a comping drill. */
 export function bandSetup(id) {
-  const { chords, bpm } = DRILLS[id];
-  return { v: 1, p: { bpm }, r: { countIn: 1 }, h: { on: true, form: SHIFTS.flatMap((n) => bandBars(moveChords(chords, n))) }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
+  const { chords, bpm, comping = false } = DRILLS[id];
+  return { v: 1, p: { bpm }, r: { countIn: 1 }, h: { on: !comping, form: SHIFTS.flatMap((n) => bandBars(moveChords(chords, n))) }, b: { on: true }, g: { style: "jazz", kit: "bebop" } };
 }
 /** The address that opens the metronome with that setup. It is a share link, as share.js reads it. */
 export const bandLink = (id) => `metronome.html#p=${pack(bandSetup(id))}`;
@@ -251,10 +268,10 @@ export const bandLink = (id) => `metronome.html#p=${pack(bandSetup(id))}`;
 export function lickOf(id) {
   const { line, chords, bpm } = DRILLS[id];
   const round = (x) => Math.round(x * 1000) / 1000;
-  return { name: WORDS[id].name, over: bandBars(chords), beats: 4, bpm, notes: parseLine(line).notes.map((n) => ({ beat: round(n.at / 2), dur: round(n.len / 2), midi: n.midi })) };
+  return { name: nameOf(id), over: bandBars(chords), beats: 4, bpm, notes: parseLine(line).notes.map((n) => ({ beat: round(n.at / 2), dur: round(n.len / 2), midi: n.midi })) };
 }
-/** The address that adds the exercise to the lick book of the metronome, as lickFromLink in book.js reads it. */
-export const lickLink = (id) => `metronome.html?lick=${pack(lickOf(id))}`;
+/** The address that adds the exercise to the lick book of the metronome, as lickFromLink in book.js reads it. Chords are not a lick: null. */
+export const lickLink = (id) => (DRILLS[id].comping ? null : `metronome.html?lick=${pack(lickOf(id))}`);
 
 export const tuneLink = (id) => `metronome.html?tune=${DRILLS[id].tune[0]}`;
 /** The page of Solos for the tune, or null when it has no solo on it. */
@@ -263,7 +280,7 @@ export const solosLink = (id) => (DRILLS[id].solos === false ? null : `solos.htm
 // --- What you did ---
 
 export const PER_TRICK = 3;
-/** The share of all drills that are done, in percent, from { id: [true, false, true] }. */
+/** The share of all drills that are done, in percent, from { id: ["2027-01-01", false, true] }: the day it was ticked, or true for an old tick. */
 export function progress(done, ids = Object.keys(DRILLS)) {
   const count = ids.reduce((sum, id) => sum + (done[id] ?? []).slice(0, PER_TRICK).filter(Boolean).length, 0);
   const all = ids.length * PER_TRICK;
@@ -271,10 +288,11 @@ export function progress(done, ids = Object.keys(DRILLS)) {
 }
 /** The first trick in the order that still has a drill to do, or null. */
 export const nextUp = (done, order) => order.find((id) => (done[id] ?? []).slice(0, PER_TRICK).filter(Boolean).length < PER_TRICK) ?? null;
-/** What is kept on the device, read with care: only known tricks, three yes or no each. */
+const isDay = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
+/** What is kept on the device, read with care: only known drills, three each, with the day, true or false. */
 export function cleanDone(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const id of Object.keys(DRILLS)) if (Array.isArray(raw[id])) out[id] = Array.from({ length: PER_TRICK }, (_, i) => raw[id][i] === true);
+  for (const id of Object.keys(DRILLS)) if (Array.isArray(raw[id])) out[id] = Array.from({ length: PER_TRICK }, (_, i) => isDay(raw[id][i]) ? raw[id][i] : raw[id][i] === true);
   return out;
 }

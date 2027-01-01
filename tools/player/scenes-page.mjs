@@ -798,39 +798,46 @@ export const pageScenes = {
     },
   },
   practice: {
-    says: "Uses the practice book: opens every trick, plays an exercise and its twelve keys and hears the bass change key, ticks drills, and takes a band, a lick and a tune to the metronome.",
+    says: "Uses Chops: opens every exercise, plays one in twelve keys and hears the bass change key, comps and hears the chords go away for the player, hides the notes, ticks drills, and takes a band, a lick and a tune to the metronome.",
     options: { guitar: "made", path: "/post.html?slug=practice" },
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
       const book = page.locator("#pb-book");
       await page.waitForSelector("#pb-book .pb-drills");
-      const [, count, per] = (await page.textContent("#body")).match(/(\d+) tricks, (\d+) drills/).map(Number);
+      const [, count, per] = (await page.textContent("#body")).match(/(\d+) exercises, (\d+) drills/).map(Number);
       const plain = new URL(page.url()).hash;
 
-      // Every trick: its name, notes with the trick marked, three drills, a band, a lick and two sources.
+      // Every exercise: its name, notes with the trick marked, three drills, a band, a lick and two sources. Comping is chords, so it has no lick.
+      // Ears starts with the notes hidden.
       const seen = new Set();
       const bad = [];
-      for (const part of ["Chords", "Notes", "Rhythm"]) {
+      for (const part of ["Warm-up", "Changes", "Notes", "Rhythm", "Comping", "Ears", "Songs"]) {
         await book.locator(".pb-parts button", { hasText: part }).click();
         for (const chip of await book.locator(".tw-list button").all()) {
           const name = await chip.textContent();
           await chip.click();
           const say = (why) => bad.push(`${name}: ${why}`);
           if (!(await book.locator("h3").textContent()).endsWith(name)) say("another heading");
+          const hider = book.locator(".tw-row button", { hasText: /notes$/ });
+          if ((await hider.textContent()) !== (part === "Ears" ? "Show notes" : "Hide notes")) say("the notes start the other way");
+          if (part === "Ears") {
+            if (await book.locator(".tw-note").count()) say("notes that should be hidden");
+            await hider.click();
+          }
           if (!(await book.locator(".tw-note.trick").count())) say("no red notes");
           if ((await book.locator(".pb-drills li").count()) !== per) say("not three drills");
           const links = await book.locator(".tw-under a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-          for (const start of ["metronome.html#p=", "metronome.html?tune=", "metronome.html?lick="]) if (!links.some((l) => l.startsWith(start))) say(`no link to ${start}`);
+          for (const start of ["metronome.html#p=", "metronome.html?tune=", ...(part === "Comping" ? [] : ["metronome.html?lick="])]) if (!links.some((l) => l.startsWith(start))) say(`no link to ${start}`);
           if (links.filter((l) => l.startsWith("https://")).length !== 2) say("not two sources");
           seen.add(name);
         }
       }
-      checks.push({ what: "Tricks to open", meant: `${count}, as the text says`, said: `${seen.size}`, ok: seen.size === count });
-      checks.push(none("Every trick has its name, its notes, three drills and its links", bad));
+      checks.push({ what: "Exercises to open", meant: `${count}, as the text says`, said: `${seen.size}`, ok: seen.size === count });
+      checks.push(none("Every exercise has its name, its notes, three drills and its links", bad));
 
       // The twelve keys of a 2-5-1 go up a fourth each time: C, F, Bb, Eb. So the first bass note of each key is D, G, C, F.
-      await book.locator(".pb-parts button", { hasText: "Chords" }).click();
+      await book.locator(".pb-parts button", { hasText: "Changes" }).click();
       await book.locator(".tw-list").getByRole("button", { name: "2-5-1", exact: true }).click();
       const bpm = 116; // the tempo is not on the page: the bars are timed from the sound below
       const from = p.room.now;
@@ -863,6 +870,43 @@ export const pageScenes = {
       await sleep(1000);
       checks.push({ what: "Stop", meant: "silence", said: level(p.room.heard(quiet), 0, RATE).toFixed(4), ok: level(p.room.heard(quiet), 0, RATE) < 0.002 });
 
+      // Hide notes stays on for the next exercise, and the chords stay on the screen.
+      const shown = async () => `${(await book.locator(".tw-note").count()) ? "notes" : "no notes"}, ${(await book.locator(".tw-chord").count()) ? "chords" : "no chords"}`;
+      const hide = (name) => book.getByRole("button", { name, exact: true }).click();
+      await hide("Hide notes");
+      checks.push(same("Hide notes", "no notes, chords", await shown()));
+      await book.locator(".tw-list button").nth(2).click();
+      checks.push(same("Hide notes, on the next exercise", "no notes, chords", await shown()));
+      await hide("Show notes");
+      checks.push(same("Show notes", "notes, chords", await shown()));
+
+      // Comping. A shell of Dm7 is D3, F3, C4. In the four bars of the player nobody plays chords, so F3 and C4 are gone.
+      await book.locator(".pb-parts button", { hasText: "Comping" }).click();
+      await book.locator(".tw-list").getByRole("button", { name: "Three notes are enough", exact: true }).click();
+      const comps = p.room.now;
+      await book.locator(".tw-switch button", { hasText: "Answer" }).click();
+      const slow = (4 * 60) / 100;
+      let start = null;
+      for (let i = 0; i < 100 && start === null; i++) {
+        await sleep(100);
+        const y = p.room.heard(comps);
+        for (let k = 0; k + 480 < y.length; k += 240) if (level(y, k, 480) > 0.01) { start = k; break; }
+      }
+      await sleep((4.5 * slow + 0.5) * 1000);
+      const y = p.room.heard(comps);
+      await book.locator(".tw-row .btn").click();
+      const power = (at, midi) => strength(y, RATE, start + Math.round((at * slow + 0.1) * RATE), 0.5, midi);
+      for (const [midi, name] of [[53, "F3"], [60, "C4"]]) {
+        const times = power(0, midi) / Math.max(power(4, midi), 1e-9);
+        checks.push({ what: `Comping over Dm7: ${name}`, meant: "there when the page plays, gone when it is your turn", said: `${times.toFixed(1)} times as strong`, ok: times > 3 });
+      }
+      await book.locator("a", { hasText: "Take this band" }).click();
+      await page.waitForSelector("#form .cell");
+      checks.push(same("The band for comping", "Dm7 | G7 | Cmaj7 | A7, chords off, bass on", `${text((await chart(p)).slice(0, 4))}, chords ${(await page.getAttribute("#harmony-toggle", "aria-pressed")) === "true" ? "on" : "off"}, bass ${(await page.getAttribute("#bass-toggle", "aria-pressed")) === "true" ? "on" : "off"}`));
+      await page.goto(`${site.url}/post.html?slug=practice`);
+      await page.waitForSelector("#pb-book .pb-drills");
+      await book.locator(".pb-parts button", { hasText: "Changes" }).click();
+
       // Ticks count in percent and stay after a reload.
       const top = () => page.locator("#pb-progress").innerText().then((t) => t.replace(/\s+/g, " "));
       const first = await book.locator(".tw-list button").first().textContent();
@@ -882,9 +926,12 @@ export const pageScenes = {
       await page.goto("about:blank");
       await page.goto(`${site.url}/post.html?slug=practice`);
       await page.waitForSelector("#pb-book .pb-drills");
-      checks.push(same("A plain link opens the next trick to do", "2-5-1", await heading()));
+      checks.push(same("A plain link opens the next of the first ten", "Arpeggio", await heading()));
       checks.push(same("A plain link stays plain", "", new URL(page.url()).hash));
 
+      await page.goto("about:blank");
+      await page.goto(`${site.url}/post.html?slug=practice#twofive`);
+      await page.waitForSelector("#pb-book .pb-drills");
       // The band of the drill in the metronome: the 2-5-1 in twelve keys, 48 bars.
       await book.locator("a", { hasText: "Take this band" }).click();
       await page.waitForSelector("#form .cell");
@@ -1083,7 +1130,7 @@ export const pageScenes = {
 
       await open("index.html");
       checks.push(same("Circles on the first screen", 4, await inView(".stone")));
-      for (const [title, heading] of [["The Jazz Practice Book", "The Jazz Practice Book"], ["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
+      for (const [title, heading] of [["Chops", "Chops"], ["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
         await open("notes.html");
         await page.locator("#list").getByRole("link", { name: title }).tap();
         await page.waitForFunction((h) => document.querySelector("h1").textContent === h, heading).catch(() => {});

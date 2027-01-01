@@ -1,4 +1,4 @@
-/* Styles for the post "practice". It uses the player and the decks of the post "twinkle". */
+/* Styles for Chops, the post "practice". It uses the player and the decks of the post "twinkle". */
 @import url("twinkle.css");
 
 .pb-top [data-el="chart"] { display: grid; grid-template-columns: 132px 1fr; align-items: center; gap: 24px; }
@@ -16,15 +16,16 @@
 #pb-session .tw-beat span { display: none; }
 #pb-session .tw-beat small { white-space: normal; }
 
-.pb-parts { display: flex; gap: 6px; margin-bottom: 10px; }
+.pb-parts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
 .pb-parts button {
-  flex: 1; min-height: 52px; padding: 6px 10px; border: 1.5px solid var(--ink); background: none; color: inherit;
+  min-height: 52px; padding: 6px 10px; border: 1.5px solid var(--ink); background: none; color: inherit;
   font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer;
 }
 .pb-parts button small { display: block; font-size: 12px; font-weight: 400; }
 .pb-parts button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .tw-list button.done::after { content: " \2713"; color: #c22a12; font-weight: 700; }
 .tw-list button.done[aria-pressed="true"]::after { color: var(--accent); }
+.pb-first { flex-wrap: wrap; margin: 20px 0 0; padding: 0; }
 .pb-goal { font-weight: 700; }
 
 .pb-drills { margin: 24px 0 0; padding: 0; list-style: none; }
@@ -54,10 +55,11 @@
   .pb-top p { font-size: 16px; }
   .pb-top .btn { width: 100%; }
   .pb-rules { grid-template-columns: 1fr; gap: 24px; }
-  .pb-parts { margin-inline: 0; }
-  .pb-parts button { padding: 6px 8px; font-size: 13px; }
+  .pb-parts { grid-template-columns: repeat(4, 1fr); margin-inline: 0; }
+  .pb-parts button { padding: 6px; font-size: 13px; }
   .pb-feel { grid-template-columns: 1fr; }
   .pb-feel .btn { width: 100%; text-align: center; }
+  .pb-first { margin-inline: 0; }
   /* Four versions need two rows on a phone. */
   #pb-book .tw-switch { flex-wrap: wrap; }
   #pb-book .tw-switch button { flex: 1 1 50%; }
