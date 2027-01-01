@@ -171,3 +171,34 @@ summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 @media (max-height: 480px) and (min-width: 641px) {
   .dock { left: 0; right: 0; bottom: 0; transform: none; max-width: none; justify-content: center; border-width: 1.5px 0 0; box-shadow: none; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); }
 }
+
+/* The solo on a guitar, or the original recording */
+#versions { margin-bottom: 10px; }
+#linkBox { flex: 1 1 260px; flex-wrap: nowrap; }
+#original { flex: 1 1 0; }
+#need { margin: 8px 0 12px; }
+#need[hidden], #versions [hidden], #versions[hidden] { display: none; }
+#need p { margin: 0 0 10px; }
+
+/* Inside a song (songs.html) the page shows only what belongs to the recording. */
+.embed :is(.moire, .name-tab, .menu, header.chip) { display: none; }
+.embed .tr-page { padding: 0 0 130px; }
+.embed .tr { gap: 0; }
+.embed .tr .chip { border-top: 1.5px solid var(--ink); padding: 18px 16px; }
+.embed .tr .src { border-top: 0; }
+.embed .cols { gap: 0; }
+.embed.empty :is(.stage, #write, #solo, #band, .cols, .dock), .embed.empty section[aria-labelledby="h-loops"] { display: none; }
+/* With a recording open, opening another one comes after it, and Play is the red button. */
+.embed:not(.empty) .tr .src { order: 1; border-top: 1.5px solid var(--ink); }
+.embed:not(.empty) #collection { order: 2; }
+.embed:not(.empty) .tr .stage { border-top: 0; }
+.embed:not(.empty) .src .btn.go { background: var(--bg); }
+.embed:not(.empty) .dock #play { background: var(--accent); }
+.embed .first { padding: 0 16px; }
+.embed .first #status { margin: 8px 0 0; }
+.embed .first #status:empty { display: none; }
+.embed .dock { left: 0; right: 0; bottom: 0; transform: none; max-width: none; justify-content: center; gap: 6px; border-width: 1.5px 0 0; box-shadow: none; padding: 8px; }
+.embed .dock .btn { min-height: 44px; min-width: 40px; padding: 4px 8px; }
+.embed .dock #play { flex: 1 1 auto; min-width: 60px; max-width: 200px; }
+@media (max-width: 760px) { .embed .dock :is(.sep, .wide, #dockClock) { display: none; } }
+.embed .tr-page { padding-bottom: 90px; }

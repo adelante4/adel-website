@@ -1,6 +1,6 @@
 // Wires the Solos page: the search, the list, and a link straight to one tune.
-import { TUNES } from "./data.js?v=20270101d";
-import { find, linked, address, asked, chartOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20270101d";
+import { TUNES } from "./data.js?v=20270101i";
+import { find, linked, address, asked, songOf, instruments, describe, links, INSTRUMENTS } from "./core.js?v=20270101i";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -46,7 +46,7 @@ function tuneBlock(t, open) {
   else box.append(list);
   const band = el("p", "band");
   const a = el("a", "", "Play this tune with the band");
-  a.href = `metronome.html?tune=${chartOf(t)}`;
+  a.href = `songs.html#${songOf(t)}/play`;
   band.append(a);
   box.append(band);
   return box;

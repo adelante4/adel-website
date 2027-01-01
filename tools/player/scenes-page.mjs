@@ -1163,21 +1163,28 @@ export const pageScenes = {
       const wes = await page.locator(".solo", { hasText: "Wes Montgomery" }).innerText();
       checks.push(same("Wes Montgomery, the year, record and link", "yes", /1963/.test(wes) && /Boss Guitar/.test(wes) && /Video of the transcription/.test(wes) ? "yes" : wes));
       // Oleo has no chart of its own: the band plays rhythm changes in B flat. So What starts on D minor.
-      for (const [tune, first] of [["Oleo", "Bb6"], ["So What", "Dm7"]]) {
+      for (const [tune, first] of [["Oleo", "B♭6"], ["So What", "D–7"]]) {
         await page.goto(`${site.url}/solos.html`);
         await page.fill("#search", tune);
         await page.locator(".tune", { has: page.locator(".name", { hasText: tune }) }).getByRole("link", { name: "Play this tune with the band" }).click();
-        await page.waitForSelector("#form .chord");
-        await page.waitForLoadState("networkidle");
-        checks.push(same(`${tune} with the band starts on`, first, (await chart(p))[0][0]));
+        await page.waitForSelector("#pane-neck:not([hidden])");
+        checks.push(same(`${tune} with the band starts on`, first, await page.locator("#chart .ch").first().innerText()));
       }
-      await page.getByRole("link", { name: "Solos on this tune" }).click();
-      await page.waitForSelector(".tune[open]");
-      checks.push(same("Back from So What, the tune is open", "So What", await p.text(".tune[open] .name")));
+      // The solos on the tune are in the song too. Miles Davis plays the first one on the record.
+      await page.click('[data-open="solos"]');
+      checks.push(same("The solos of So What, beside its chart", true, (await page.innerText("#solo-rows")).includes("Miles Davis")));
+      await page.goto(`${site.url}/solos.html`);
 
       // The tune with the band, and back. Body and Soul in D flat starts on E flat minor.
       await page.fill("#search", "body and soul");
       await page.getByRole("link", { name: "Play this tune with the band" }).click();
+      await page.waitForSelector("#pane-neck:not([hidden])");
+      checks.push(same("The song is open to play along", "Body and Soul, On the neck", `${await page.innerText("#name")}, ${await page.innerText("#side-name")}`));
+      await page.goBack();
+      await page.waitForSelector(".tune");
+
+      // An old link to a tune on the metronome page still works.
+      await page.goto(`${site.url}/metronome.html?tune=top-body-and-soul`);
       await page.waitForSelector("#form .chord");
       await page.waitForLoadState("networkidle");
       const form = await chart(p);
@@ -1235,7 +1242,7 @@ export const pageScenes = {
       checks.push(none("Fields that do not zoom the page", fields), none("Links of the header are high enough for a finger", links));
 
       await open("index.html");
-      checks.push(same("Circles on the first screen", 4, await inView(".stone")));
+      checks.push(same("Circles on the first screen", 5, await inView(".stone")));
       for (const [title, heading] of [["Chops", "Chops"], ["The Data-Driven Jazz Cookbook", "The Data-Driven Jazz Cookbook"], ["Solos by great players", "Solos"]]) {
         await open("notes.html");
         await page.locator("#list").getByRole("link", { name: title }).tap();
@@ -1264,7 +1271,7 @@ export const pageScenes = {
 
       await page.setViewportSize({ width: 844, height: 340 });
       await open("index.html");
-      checks.push(same("Circles on the first screen, the phone on its side", 4, await inView(".stone")));
+      checks.push(same("Circles on the first screen, the phone on its side", 5, await inView(".stone")));
       checks.push(same("The words about the site, the phone on its side", "seen", await page.locator(".intro").evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(120, b.top + 14)) ? "seen" : "covered"; })));
       await open("notes.html");
       checks.push(same("Notes on the first screen, the phone on its side", 2, await inView("#list a")));

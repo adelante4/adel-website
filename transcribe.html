@@ -7,14 +7,14 @@
 <meta name="description" content="A tool for transcribing music by ear: slow a recording down without changing its pitch, loop a phrase, shift the key, pull an instrument forward and check a note. Runs in the browser; files stay on your device.">
 <meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270101d">
-<link rel="stylesheet" href="assets/css/transcribe.css?v=20270101d">
+<link rel="stylesheet" href="assets/css/site.css?v=20270101i">
+<link rel="stylesheet" href="assets/css/transcribe.css?v=20270101i">
 </head>
 <body>
 <div class="moire soft" aria-hidden="true"><i></i><i></i></div>
 <div class="page tr-page">
   <a class="name-tab" href="index.html">Adel Mostafavi</a>
-  <nav class="menu" aria-label="Site"><a href="songs.html">Songs</a><a href="notes.html">Notes</a><a href="metronome.html">Metronome</a><a href="transcribe.html" aria-current="page">Transcribe</a><a href="about.html">About</a></nav>
+  <nav class="menu" aria-label="Site"><a href="songs.html">Songs</a><a href="songs.html#metronome">Metronome</a><a href="transcribe.html" aria-current="page">Transcribe</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
   <main class="tr">
     <header class="chip">
       <p class="back"><a href="index.html">&larr; Home</a></p>
@@ -33,11 +33,24 @@
       <p id="status" role="status"></p>
       <div class="row" id="oldNotesBox" hidden><span class="meta" id="oldNotesInfo"></span><button class="btn sm" id="oldNotes" type="button">Save them as text</button></div>
       <div class="row" id="recent" aria-label="Recent sessions"></div>
+      <div id="need" hidden>
+        <p><strong id="needWho"></strong> is in the Weimar Jazz Database. Its site does not let this page read a file, so you open the zip yourself. Once is enough: after that every solo from it opens with one tap.</p>
+        <div class="row">
+          <a class="btn" href="https://jazzomat.hfm-weimar.de/download/downloads/RELEASE2.0_mid_unquant.zip">1. Download the zip (1.3 MB)</a>
+          <label class="btn filebtn">2. Open it here<input type="file" id="needZip" accept=".zip,application/zip"></label>
+          <a class="btn" id="needMidi" href="#">Or download only this solo</a>
+        </div>
+      </div>
     </section>
 
     <section class="chip stage" aria-label="Timeline">
       <div id="video" hidden></div>
       <div class="titlebar"><strong id="title">Loading</strong><span id="kind"></span></div>
+      <div class="row" id="versions" hidden>
+        <span class="row" id="which" role="group" aria-label="What plays"><button class="btn sm" id="asGuitar" type="button">Guitar</button><button class="btn sm" id="asRecord" type="button">Original</button></span>
+        <span class="row" id="linkBox"><input id="original" type="url" placeholder="YouTube link of the original recording" aria-label="YouTube link of the original recording"><button class="btn sm" id="linkGo" type="button">Add the original</button></span>
+        <button class="btn sm" id="linkEdit" type="button">Change the link</button>
+      </div>
       <canvas id="over" aria-label="The whole recording. Drag to move the view."></canvas>
       <canvas id="wave" tabindex="0" aria-label="Waveform. Click to move the playhead. Drag to set the loop. Drag a loop edge to adjust it. Click a saved loop to go to it."></canvas>
       <div class="under">
@@ -270,6 +283,6 @@
     <span class="num" id="dockClock">0:00.00</span>
   </div>
 </div>
-<script type="module" src="assets/js/transcribe/transcribe.js?v=20270101d"></script>
+<script type="module" src="assets/js/transcribe/transcribe.js?v=20270101i"></script>
 </body>
 </html>

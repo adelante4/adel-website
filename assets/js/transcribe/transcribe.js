@@ -1,22 +1,28 @@
 // The transcribe page: opens a recording, runs the loop and the practice aids, draws the keys and keeps the session.
-import * as C from "./core.js?v=20270101d";
-import { buildPeaks, columns } from "./peaks.js?v=20270101d";
-import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101d";
-import { createEngine } from "./engine.js?v=20270101d";
-import { createYouTube } from "./youtube.js?v=20270101d";
-import { createTimeline } from "./timeline.js?v=20270101d";
-import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101d";
-import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101d";
-import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101d";
-import { createNotesPlayer } from "./notesplayer.js?v=20270101d";
-import { createSoloView } from "./soloview.js?v=20270101d";
-import * as B from "./band.js?v=20270101d";
-import { isZip, chartFrom } from "./collection.js?v=20270101d";
-import { createCollections } from "./collectionview.js?v=20270101d";
-import * as store from "./store.js?v=20270101d";
+import * as C from "./core.js?v=20270101i";
+import { buildPeaks, columns } from "./peaks.js?v=20270101i";
+import { noteLevels, topNotes, noteName, midiHz, LOW } from "./spectrum.js?v=20270101i";
+import { createEngine } from "./engine.js?v=20270101i";
+import { createYouTube } from "./youtube.js?v=20270101i";
+import { createTimeline } from "./timeline.js?v=20270101i";
+import { isMidi, readMidi, soloFrom, onNeck, writeMidi } from "./solo.js?v=20270101i";
+import { heard, soloIn, keyAt, putFound, fixNote, addNote, PLAYED_ON, playedOn } from "./notefinder.js?v=20270101i";
+import { tabKind, readTab, chartOfTab } from "./tabfile.js?v=20270101i";
+import { createNotesPlayer } from "./notesplayer.js?v=20270101i";
+import { createSoloView } from "./soloview.js?v=20270101i";
+import * as B from "./band.js?v=20270101i";
+import { isZip, chartFrom } from "./collection.js?v=20270101i";
+import { createCollections } from "./collectionview.js?v=20270101i";
+import * as store from "./store.js?v=20270101i";
 
 const $ = (id) => document.getElementById(id);
 const all = (sel) => [...document.querySelectorAll(sel)];
+
+// Inside a song (songs.html) the page knows its song: it keeps recordings under it and shows only those.
+const asked = new URLSearchParams(location.search), embed = asked.get("embed") === "1", song = embed ? asked.get("song") || "" : "";
+document.body.classList.toggle("embed", embed); document.body.classList.toggle("empty", embed);
+if (embed) { const top = Object.assign(document.createElement("div"), { className: "first" }); top.append(document.getElementById("need"), document.getElementById("status")); document.querySelector("main.tr").prepend(top); } // what the page says stays at the top
+const tell = (what) => { if (embed && parent !== window) parent.postMessage({ from: "transcribe", ...what }, location.origin); };
 
 let engine = null, player = null, yt = null;
 let S = C.restore(null), meta = { id: "", kind: "", name: "" };
@@ -43,6 +49,7 @@ async function play() {
   const t = now(), from = C.playFrom(t, loop());
   if (from !== t) seek(from); else if (t >= dur() - 0.05) seek(0);
   wantPlay = true; playAt = soughtAt = performance.now();
+  tell({ plays: true });
   await player.play();
 }
 function pause() {
@@ -190,7 +197,7 @@ async function findNotes() {
   renderDraft();
   try {
     say("Loading the note finder (2 MB) ...");
-    finder ??= import("./notemodel.js?v=20270101d");
+    finder ??= import("./notemodel.js?v=20270101i");
     const model = await finder;
     await model.ready();
     const answer = same() && (await model.listen(heard(of.map((c) => c.subarray(Math.floor(a * rate), Math.ceil(b * rate))), rate, S.mode), (part) => { say(`Listening ... ${Math.round(part * 100)}%`); return same(); }));
@@ -222,7 +229,7 @@ async function addDraftNote() {
   const t = now(), rate = engine.rate, from = Math.max(0, t - 0.4), id = meta.id, of = channels;
   let midi = [...S.draft].reverse().find((n) => n.t <= t)?.midi ?? 60;
   try {
-    finder ??= import("./notemodel.js?v=20270101d");
+    finder ??= import("./notemodel.js?v=20270101i");
     const answer = await (await finder).listen(heard(of.map((c) => c.subarray(Math.floor(from * rate), Math.ceil((from + 1.6) * rate))), rate, S.mode));
     const key = keyAt(answer, t - from, S.playedOn);
     if (key.sure >= 0.3) midi = key.midi;
@@ -269,7 +276,7 @@ let chart = null, chords = [], chordsFor = "", kept = null, sentBand = "";
 // The bar lines and chords that belong to these notes, or null. The list loads with the first MIDI file.
 const knownSolos = async () => {
   try {
-    kept ??= fetch("assets/transcribe/changes.json?v=20270101d").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
+    kept ??= fetch("assets/transcribe/changes.json?v=20270101i").then((r) => { if (!r.ok) throw new Error("no list"); return r.json(); });
     return (await kept).solos;
   } catch { kept = null; return {}; }
 };
@@ -415,15 +422,17 @@ function renderOldNotes() {
   $("oldNotesBox").hidden = !n;
   if (n) $("oldNotesInfo").textContent = `This session has ${n} mark${n > 1 ? "s" : ""} from before. The page no longer shows them.`;
 }
+const record = () => ({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, grid: meta.grid, song: meta.song, original: meta.original, guitar: meta.guitar, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened });
 let saveTimer = null;
 function save() {
   if (meta.kind !== "file" && meta.kind !== "yt") return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => store.put({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, grid: meta.grid, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened }), 400);
+  saveTimer = setTimeout(() => store.put(record()), 400);
 }
 async function recent() {
   const box = $("recent"); box.textContent = "";
-  for (const s of await store.list()) {
+  const sessions = await store.list(), ours = sessions.filter((s) => !embed || everything || s.song === song);
+  for (const s of ours) {
     const wrap = document.createElement("span"); wrap.className = "sess";
     const open = document.createElement("button"); open.type = "button";
     const count = (list, word) => { const n = s.state && Array.isArray(s.state[list]) ? s.state[list].length : 0; return n ? ` \u00b7 ${n} ${word}${n > 1 ? "s" : ""}` : ""; };
@@ -434,19 +443,26 @@ async function recent() {
     del.onclick = async () => { await store.remove(s.id); recent(); };
     wrap.append(open, del); box.append(wrap);
   }
+  if (embed && !everything && ours.length < sessions.length) {
+    const more = Object.assign(document.createElement("button"), { type: "button", className: "btn sm", textContent: ours.length ? "All my recordings" : "My recordings of other songs" });
+    more.onclick = () => { everything = true; recent(); };
+    box.append(more);
+  }
 }
+let everything = false;
 function adopt(p, m, saved, defaults, notes = null, found = null, lines = []) {
   if (yt && p !== yt) { yt.destroy(); yt = null; }
   if (player && player !== p && player.kind === "notes") player.destroy();
   solo = p.solo || null; chart = found; bars = lines; chords = []; chordsFor = sentBand = "";
-  player = p; meta = { ...m, opened: Date.now() };
+  player = p; meta = { ...m, song: song || m.song, opened: Date.now() };
+  document.body.classList.remove("empty"); $("need").hidden = true;
   S = C.restore(saved, defaults); onId = null;
   knownDur = p.dur; view = [0, p.dur || 1]; reps = 0; lastT = 0; wantPlay = false; levels = null; version++;
   document.body.classList.toggle("yt", p.kind === "yt"); document.body.classList.toggle("notes", !!solo); $("video").hidden = p.kind !== "yt";
   S.rate = C.snapRate(S.rate, p.rates); p.setRate(S.rate); p.setPitch(S.semis + S.cents / 100); p.setMode(S.mode); p.setBand(S.lo, S.hi); p.setVolume(S.vol);
   if (finding) finding.stop = true;
   soundKey = "record"; noteSound = null; $("findWait").textContent = $("soundWait").textContent = "";
-  applyLoop(); renderOldNotes(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
+  renderVersions(); applyLoop(); renderOldNotes(); renderLoops(); renderSolo(); renderBand(); nameChords(); applyBand(); ui();
   soloView.set(notes ?? shownDraft(), S.locks); soloView.show(showHands());
   applySound();
 }
@@ -457,7 +473,7 @@ async function openFile(file, id, grid) {
   const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer()), tab = tabKind(head, file.name);
   if (!tab && isZip(head)) { status(); $("collection").scrollIntoView({ block: "start" }); return collections.add(file); }
   const bytes = await file.arrayBuffer(), sid = id || store.fileId(file), saved = await store.get(sid);
-  const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile), grid: grid ?? saved?.grid ?? null };
+  const about = { id: sid, kind: "file", name: file.name, hasFile: !!(saved && saved.hasFile), grid: grid ?? saved?.grid ?? null, song: saved?.song, original: saved?.original };
   if (tab || isMidi(new Uint8Array(bytes))) {
     try { await openSolo(tab ? await tabFile(new Uint8Array(bytes)) : readMidi(new Uint8Array(bytes)), new Uint8Array(bytes), about, saved && saved.state); }
     catch (e) { return status(e.message, true); }
@@ -476,7 +492,7 @@ async function openFile(file, id, grid) {
 let reader = null;
 async function tabFile(bytes) {
   status("Loading the tab reader ...");
-  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101d"); await reader; }
+  try { reader ??= import("../vendor/alphatab/alphaTab.core.min.mjs?v=20270101i"); await reader; }
   catch { reader = null; throw new Error("The tab reader did not load. Check the connection and open the file again."); }
   return readTab(await reader, bytes);
 }
@@ -498,7 +514,33 @@ async function setTrack(i) {
   try { await openSolo(soloRaw, soloBytes, meta, { ...rest, track: i, loops: soloFrom(soloRaw, i).phrases }); status(""); save(); }
   catch (e) { status(e.message, true); renderSolo(); }
 }
-async function openYT(text) {
+// A solo from a file has a place for the YouTube link of the record. Then one switch changes between the guitar and the original, and each keeps its own loops and speed.
+let linking = false;
+function renderVersions() {
+  const onYT = player?.kind === "yt", pair = onYT ? !!meta.guitar : !!meta.original;
+  $("versions").hidden = !(onYT ? meta.guitar : solo && meta.kind === "file");
+  $("which").hidden = !pair; $("linkBox").hidden = pair && !linking; $("linkEdit").hidden = !pair || linking || onYT;
+  $("asGuitar").setAttribute("aria-pressed", !onYT); $("asRecord").setAttribute("aria-pressed", onYT);
+  $("original").value = meta.original ? `https://youtu.be/${meta.original}` : "";
+}
+async function addOriginal() {
+  const text = $("original").value.trim(), vid = C.youtubeId(text);
+  if (text && !vid) return status("That is not a YouTube link.", true);
+  meta.original = vid || undefined; linking = false; renderVersions(); save();
+  status(vid ? "The link is kept with this solo. Press Original to hear the record." : "");
+}
+async function toOriginal() {
+  if (player?.kind === "yt") return;
+  const from = meta.id, vid = meta.original;
+  await store.put(record());
+  return openYT(vid, from);
+}
+async function toGuitar() {
+  const s = meta.guitar && (await store.get(meta.guitar));
+  if (!s) return status("The solo on the guitar is not kept any more. Open its file again.", true);
+  return openSession(s);
+}
+async function openYT(text, guitar) {
   const vid = C.youtubeId(text);
   if (!vid) return status("That is not a YouTube link.", true);
   pause(); status("Loading the video ...");
@@ -506,10 +548,10 @@ async function openYT(text) {
   $("video").hidden = false;
   let p;
   try { p = await createYouTube($("video"), vid); }
-  catch (e) { $("video").hidden = true; if (!player) example(); return status(e.message, true); }
+  catch (e) { $("video").hidden = true; if (!player && !embed) example(); return status(e.message, true); }
   yt = p; channels = null; peaks = null;
   const saved = await store.get(`yt:${vid}`);
-  adopt(p, { id: `yt:${vid}`, kind: "yt", name: p.title || (saved && saved.name) || "YouTube video", ytId: vid }, saved && saved.state, {});
+  adopt(p, { id: `yt:${vid}`, kind: "yt", name: p.title || (saved && saved.name) || "YouTube video", ytId: vid, song: saved?.song, guitar: guitar ?? saved?.guitar }, saved && saved.state, {});
   status(saved ? "Your loops and settings are back." : ""); save(); setTimeout(recent, 600);
 }
 async function openSession(s) {
@@ -536,7 +578,25 @@ async function example() {
     line.map((midi, i) => ({ t: i * n, len: i === line.length - 1 ? 1.6 : n, midi, vel: 90 })), null, [0, 1, 2, 3].map((k) => k * 8 * n));
 }
 
-const collections = createCollections({ open: (file, grid) => openFile(file, undefined, grid), known: knownSolos });
+const collections = createCollections({ open: (file, grid) => openFile(file, undefined, grid), known: knownSolos, added: () => { if (needed) setTimeout(() => openNeeded(needed), 0); } });
+// A solo that the song asks for: from a collection on this device, or the way to get one.
+let needed = null;
+async function openNeeded(want) {
+  needed = null;
+  if (await collections.openNamed(want.file)) return;
+  needed = want;
+  pause(); $("need").hidden = false; $("needWho").textContent = want.who; $("needMidi").href = want.midi;
+  $("need").scrollIntoView({ block: "nearest" });
+}
+$("needZip").onchange = (e) => { const f = e.target.files[0]; if (f) collections.add(f); e.target.value = ""; };
+$("linkGo").onclick = addOriginal; $("original").onkeydown = (e) => { if (e.key === "Enter") addOriginal(); };
+$("linkEdit").onclick = () => { linking = true; renderVersions(); $("original").select(); };
+$("asRecord").onclick = toOriginal; $("asGuitar").onclick = toGuitar;
+addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.from !== "songs") return;
+  if (e.data.pause) pause();
+  if (e.data.open) openNeeded(e.data.open);
+});
 
 // ---------- wiring ----------
 $("file").onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
@@ -603,7 +663,7 @@ addEventListener("keydown", (e) => {
   if (tag === "BUTTON" || tag === "INPUT") e.target.blur();
   fn();
 });
-addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "yt") store.put({ id: meta.id, kind: meta.kind, name: meta.name, ytId: meta.ytId, grid: meta.grid, dur: dur(), hasFile: !!meta.hasFile, state: S, opened: meta.opened }); });
+addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "yt") store.put(record()); });
 
 // ---------- start ----------
 (async () => {
@@ -612,8 +672,8 @@ addEventListener("pagehide", () => { if (meta.kind === "file" || meta.kind === "
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
   try { engine = await createEngine(); }
   catch { return status("This browser cannot run the audio engine (no AudioWorklet). A current Chrome, Firefox or Safari works.", true); }
-  const sessions = await store.list(), last = sessions[0];
+  const sessions = await store.list(), last = embed ? sessions.find((s) => s.song === song) : sessions[0];
   recent();
-  if (last && last.kind === "file" && last.hasFile) { const blob = await store.getFile(last.id); if (blob) return openFile(new File([blob], last.name, { type: blob.type }), last.id); }
-  await example();
+  if (last && last.kind === "file" && last.hasFile) { const blob = await store.getFile(last.id); if (blob) { await openFile(new File([blob], last.name, { type: blob.type }), last.id); return tell({ ready: true }); } }
+  if (embed) tell({ ready: true }); else await example();
 })();

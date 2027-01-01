@@ -24,6 +24,7 @@ export function buildManifest() {
     "assets/css/songs.css",
     ...walk("assets/js/metronome").filter((p) => p.endsWith(".js")).map(rel).sort(),
     ...["songs", "solos"].flatMap((d) => walk(`assets/js/${d}`)).filter((p) => p.endsWith(".js")).map(rel).sort(),
+    "assets/js/transcribe/store.js",
     ...walk("assets/icons").filter((p) => p.endsWith(".png")).map(rel).sort(),
   ];
   const audio = walk("assets/audio")

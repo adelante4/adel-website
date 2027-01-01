@@ -42,6 +42,8 @@ export function asked(search) {
 
 /** The chart that the band plays for a tune. */
 export const chartOf = (t) => (t.rank ? t.id : t.mine);
+/** The same tune on the Songs page, where a chart of "My standards" comes before the one of the top 100. */
+export const songOf = (t) => t.mine ?? t.id;
 
 /** The instruments that have a solo, the most common first. */
 export function instruments(tunes) {

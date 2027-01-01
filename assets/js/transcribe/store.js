@@ -1,7 +1,7 @@
 // Saved sessions for the transcribe page, in the browser's IndexedDB: the loop, speed and saved loops in one store, the audio files in another.
 // Nothing leaves the device.
 
-const DB = "transcribe", KEEP = 12;
+const DB = "transcribe", KEEP = 40;
 let db = null;
 const open = () =>
   db ||
@@ -31,7 +31,7 @@ export async function remove(id) {
   await run("files", "readwrite", (s) => s.delete(id)).catch(() => {});
 }
 
-// Sessions, newest first. Sessions past the newest twelve are removed with their audio.
+// Sessions, newest first. Sessions past the newest forty are removed with their audio.
 export async function list() {
   try {
     const all = (await run("sessions", "readonly", (s) => s.getAll())) || [];
