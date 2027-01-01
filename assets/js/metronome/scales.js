@@ -1,7 +1,7 @@
 // What to play over a chord: the scale that fits it, its arpeggio, and a tone to aim for.
 // Pure functions, no DOM, no audio. Semitones are counted up from the chord's root.
-import { parseChord } from "./chords.js?v=20270101c";
-import { classOf, noteName } from "./analysis.js?v=20270101c";
+import { parseChord } from "./chords.js?v=20270101d";
+import { classOf, noteName } from "./analysis.js?v=20270101d";
 
 const pc = (n) => ((n % 12) + 12) % 12;
 
@@ -16,6 +16,31 @@ const SCALES = {
   aeolian: ["Aeolian (natural minor)", [0, 2, 3, 5, 7, 8, 10]],
   locrian: ["Locrian ♮2", [0, 2, 3, 5, 6, 8, 10]],
   wholeHalf: ["Diminished (whole-half)", [0, 2, 3, 5, 6, 8, 9, 11]],
+  // The rest are never the first choice. A player picks them from scalesFor.
+  bebopMajor: ["Bebop major", [0, 2, 4, 5, 7, 8, 9, 11]],
+  majorPenta: ["Major pentatonic", [0, 2, 4, 7, 9]],
+  bebopDom: ["Bebop dominant", [0, 2, 4, 5, 7, 9, 10, 11]],
+  halfWhole: ["Diminished (half-whole)", [0, 1, 3, 4, 6, 7, 9, 10]],
+  wholeTone: ["Whole tone", [0, 2, 4, 6, 8, 10]],
+  phrygDom: ["Phrygian dominant", [0, 1, 4, 5, 7, 8, 10]],
+  melodicMinor: ["Melodic minor", [0, 2, 3, 5, 7, 9, 11]],
+  minorPenta: ["Minor pentatonic", [0, 3, 5, 7, 10]],
+  blues: ["Blues", [0, 3, 5, 6, 7, 10]],
+  locrianFlat9: ["Locrian", [0, 1, 3, 5, 6, 8, 10]],
+};
+export const SCALE_IDS = Object.keys(SCALES);
+export const scaleById = (id) => ({ id, name: SCALES[id][0], semis: SCALES[id][1] });
+
+// The scales that work over each kind of chord, the common ones first.
+const MAJOR = ["ionian", "lydian", "majorPenta", "bebopMajor"];
+const DOMINANT = ["mixo", "bebopDom", "lydDom", "altered", "halfWhole", "wholeTone", "phrygDom", "blues"];
+const MINOR = ["dorian", "aeolian", "phrygian", "minorPenta", "blues"];
+const CHOICES = {
+  maj7: MAJOR, "6": MAJOR, maj: MAJOR,
+  "7": DOMINANT, "9": ["mixo", "bebopDom", "lydDom", "blues"], "13": ["mixo", "bebopDom", "lydDom", "halfWhole"],
+  "7alt": ["altered", "halfWhole", "wholeTone", "phrygDom"], "7#11": ["lydDom", "wholeTone"],
+  m7: MINOR, m9: ["dorian", "aeolian", "minorPenta", "blues"], m: [...MINOR, "melodicMinor"], m6: ["dorian", "melodicMinor", "minorPenta"],
+  m7b5: ["locrian", "locrianFlat9"], dim7: ["wholeHalf"], sus4: ["mixo", "majorPenta", "minorPenta"],
 };
 
 /** The chord's arpeggio, as [semitones, label]. */
@@ -62,6 +87,14 @@ export function scaleFor(chord, next = null, numeral = "") {
   }
   const [name, semis] = SCALES[id];
   return { id, name, semis, root: c.root, quality: c.quality };
+}
+
+/** The scales to choose from over a chord, as { id, name, semis }. The one that scaleFor picks is always there. */
+export function scalesFor(chord, next = null, numeral = "") {
+  const first = scaleFor(chord, next, numeral);
+  if (!first) return [];
+  const list = CHOICES[first.quality] ?? MAJOR;
+  return (list.includes(first.id) ? list : [first.id, ...list]).map(scaleById);
 }
 
 /** Note names of the scale and of the arpeggio. */

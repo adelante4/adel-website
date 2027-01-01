@@ -1,12 +1,10 @@
-// Wires the Songs page: the search, the lists, adding songs from iReal Pro, and one song with its chart.
-import { allSongs, search, addSongs, cleanStore, bandLink } from "./library.js?v=20270101c";
-import { symbol, keyAt } from "./symbols.js?v=20270101c";
-import { parseIReal } from "./ireal.js?v=20270101c";
-import { loadMine } from "../metronome/mine.js?v=20270101c";
-import { detectForm } from "../metronome/sections.js?v=20270101c";
-import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101c";
-import { TUNES } from "../solos/data.js?v=20270101c";
-import { linked } from "../solos/core.js?v=20270101c";
+// Wires the Songs page: the search, the lists, adding songs from iReal Pro, and the way to one song.
+import { allSongs, search, addSongs, cleanStore } from "./library.js?v=20270101d";
+import { keyAt } from "./symbols.js?v=20270101d";
+import { parseIReal } from "./ireal.js?v=20270101d";
+import { loadMine } from "../metronome/mine.js?v=20270101d";
+import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270101d";
+import { createSongView } from "./songview.js?v=20270101d";
 
 const KEY = "adelSongs";
 const TAG = new URL(import.meta.url).searchParams.get("v") || "dev";
@@ -132,75 +130,29 @@ $("add-remove").addEventListener("click", () => {
 
 // ---- One song ----------------------------------------------------------------------------------------
 
-function chordOf(text, shift, key, own) {
-  const c = symbol(text, shift, key, own);
-  const e = el("span", "ch");
-  if (!c) return e;
-  e.append(c.root);
-  if (c.kind) e.append(el("sup", "", c.kind));
-  if (c.bass) e.append(el("small", "", `/${c.bass}`));
-  if (e.textContent.length > 6) e.classList.add("long");
-  return e;
-}
+const view = createSongView({ store: () => store, save });
 
+/** songs.html#top-body-and-soul opens that song, and with /play at the end the page to play along. Without a name the page shows the search. */
 let here = null;
-function showSong() {
-  const shift = shiftOf(here);
-  const key = keyAt(here.key, shift);
-  const parts = new Map((detectForm(here.form)?.sections ?? []).map((s) => [s.start, s.label]));
-  $("name").textContent = here.name;
-  $("key").textContent = key.name;
-  $("key").disabled = !shift;
-  $("key").setAttribute("aria-label", shift ? `${key.name}. Back to ${keyAt(here.key).name}` : key.name);
-  $("play").href = bandLink(here, shift);
-  $("chart").replaceChildren(
-    ...(here.full ?? here.form).map((bar, i) => {
-      const b = el("div", `bar${bar.length > 2 ? " many" : bar.length === 2 ? " n2" : ""}${parts.has(i) ? " part" : ""}`);
-      b.setAttribute("role", "listitem");
-      if (parts.has(i)) b.append(el("i", "", parts.get(i)));
-      b.append(...bar.map((c) => chordOf(c, shift, key, !here.full)));
-      return b;
-    }),
-  );
-  const under = [];
-  const tune = linked(TUNES, here.id);
-  if (tune?.solos.length) {
-    const a = el("a", "", `${tune.solos.length} ${tune.solos.length === 1 ? "solo" : "solos"} on this song`);
-    a.href = `solos.html#${tune.id}`;
-    under.push(a);
-  }
-  if (here.beats !== 4 || here.den !== 4) under.push(el("span", "", `${here.beats}/${here.den}`));
-  if (here.cut) under.push(el("span", "", "The first 64 bars. The chart is longer."));
-  $("under").replaceChildren(...under);
-}
-function move(by) {
-  const n = (shiftOf(here) + by + 12) % 12;
-  if (by && n) store.shift[here.id] = n;
-  else delete store.shift[here.id];
-  save();
-  showSong();
-}
-$("down").addEventListener("click", () => move(-1));
-$("up").addEventListener("click", () => move(1));
-$("key").addEventListener("click", () => move(0));
-
-/** songs.html#top-body-and-soul opens that song. Without a name the page shows the search. */
 let wasAt = 0;
 function route() {
-  const next = songs.find((s) => s.id === location.hash.slice(1)) ?? null;
+  const [, id, step] = /^#([^/]*)(\/play)?$/.exec(location.hash) ?? [];
+  const next = songs.find((s) => s.id === id) ?? null;
   if (next && !here) wasAt = scrollY;
+  const fresh = next !== here;
   here = next;
   $("finder").hidden = Boolean(here);
   $("song").hidden = !here;
   document.title = `${here ? here.name : "Songs"} | Adel Mostafavi`;
   if (here) {
-    store.recent = [here.id, ...store.recent.filter((id) => id !== here.id)].slice(0, 12);
+    store.recent = [here.id, ...store.recent.filter((x) => x !== here.id)].slice(0, 12);
     save();
-    showSong();
-    scrollTo(0, 0);
+    view.show(here, step ? "play" : "chords");
+    if (fresh) scrollTo(0, 0);
     holdScreen(); // a phone on a music stand stays on
     return;
   }
+  view.hide();
   releaseScreen();
   showLists();
   showFound();

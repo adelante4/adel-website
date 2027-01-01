@@ -17,11 +17,15 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 `songs.html` is the quick way to the changes of a song. Type a part of the title and press Enter. The chart shows in the short symbols of a lead sheet (Δ, –, ø, °), with the parts of the form marked. A form of 32 bars fits on one screen of a phone. `songs.html#top-body-and-soul` opens one song.
 
 - **Key**: up or down by a semitone. The page remembers the key of each song. A tap on the key goes back to the key of the chart.
-- **Play with the band** opens the metronome with the chart in this key, and the band, meter and tempo that fit its style.
+- **Play** starts the band under the chart, after one bar of count-in, and the chord that sounds is marked. The space bar does the same. The band, the meter and the tempo fit the style of the song.
+- **Play along** (`#top-body-and-soul/play`) puts the chord on a guitar neck, next to the chart. Two beats before the next chord its notes show as rings. Tap a chord to see it; while the band plays, the band goes to that bar. "Repeat" keeps the band in one part of the form.
+- **On the neck**: the arpeggio, a scale, or under "More" the guide tones, one voicing, and the function of each chord.
+- **Scales**: each chord has the scales that work over it, and starts with the one that fits its place in the song. Pick another for this chord only, or for every chord of its kind. The pick stays with the song, in every key.
+- **Band**: piano, bass and drums on or off, their levels, and another style. The link there takes the song to the metronome page, for the sounds and the practice modes. The tempo and the style stay with the song; the levels are the same for all songs.
 - **Songs from iReal Pro**: paste an `irealb://` link, or open the HTML file that iReal Pro shares. An added song keeps its chords as written, up to four in a bar, with bass notes and alterations. The band plays one or two chords in a bar. An added song takes the place of a song with the same title, and keeps its solos. The songs stay in this browser.
 - **Limits**: the first 64 bars of a chart; repeats are written out. Safari can clear the storage of a site that is not opened for a week, so keep the playlist in iReal Pro. A meter other than 4/4, 3/4 and 5/4 plays without drums.
 
-The code is in `assets/js/songs/`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved) and `ireal.js` (reads the link) are pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`. `songs.js` wires the page.
+The code is in `assets/js/songs/`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved) `ireal.js` (reads the link), `steps.js` (the chart as steps to play, parts, and the scale of each step) and `neck.js` (the notes on the neck) are pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`. `songs.js` wires the list, `songview.js` one song, and `band.js` plays. The scales to choose from are in `assets/js/metronome/scales.js`.
 
 ## Solos
 

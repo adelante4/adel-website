@@ -1,12 +1,13 @@
 // The songs of the Songs page: one list from every source, the search, and the songs that a person adds. Pure code.
-import { TOP_100 } from "../metronome/top100.js?v=20270101c";
-import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101c";
-import { analyze } from "../metronome/analysis.js?v=20270101c";
-import { defaultState, encodeShare, normalizeHarmony } from "../metronome/share.js?v=20270101c";
-import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101c";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101c";
-import { clampBpm } from "../metronome/tempo.js?v=20270101c";
-import { transposeChord } from "../metronome/chords.js?v=20270101c";
+import { TOP_100 } from "../metronome/top100.js?v=20270101d";
+import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101d";
+import { analyze } from "../metronome/analysis.js?v=20270101d";
+import { defaultState, encodeShare, normalizeHarmony } from "../metronome/share.js?v=20270101d";
+import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101d";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101d";
+import { SCALE_IDS } from "../metronome/scales.js?v=20270101d";
+import { clampBpm } from "../metronome/tempo.js?v=20270101d";
+import { transposeChord, parseChord } from "../metronome/chords.js?v=20270101d";
 
 /** Letters and digits only, so "round midnight" finds "'Round Midnight". Letters of any script stay. */
 export const plain = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N} ]/gu, "").replace(/ +/g, " ").trim();
@@ -105,13 +106,37 @@ export function addSongs(added, songs) {
   return { added: [...out.values()].filter(Boolean), fresh: [...now].filter((k) => !before.has(k)).length, again: [...now].filter((k) => before.has(k)).length };
 }
 
-/** What the page remembers: the songs added, the ones opened last, and the key a person moved a song to. */
-export function cleanStore(raw) {
-  const r = raw && typeof raw === "object" ? raw : {};
-  const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 12) : []);
-  const shifts = r.shift && typeof r.shift === "object" ? Object.entries(r.shift).filter(([, n]) => Number.isInteger(n) && n > 0 && n < 12) : [];
-  return { added: cleanAdded(r.added), recent: ids(r.recent), shift: Object.fromEntries(shifts) };
+const object = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+const level = (x, d) => (typeof x === "number" && x >= 0 && x <= 1 ? x : d);
+
+/** What a person chose for one song: its tempo, its band, and a scale for a chord ("G7") or for a kind of chord ("*7"). */
+function cleanChoice(raw) {
+  const r = object(raw);
+  const out = {};
+  if (Number.isFinite(r.bpm)) out.bpm = clampBpm(r.bpm);
+  if (BAND_STYLES.some((b) => b.id === r.band)) out.band = r.band;
+  const scales = Object.entries(object(r.scales)).filter(([c, id]) => (c[0] === "*" || parseChord(c)) && SCALE_IDS.includes(id));
+  if (scales.length) out.scales = Object.fromEntries(scales);
+  return out;
 }
+
+/** What the page remembers: the songs added, the ones opened last, the key and the choices of each song, and the mix of the band. */
+export function cleanStore(raw) {
+  const r = object(raw);
+  const on = object(r.on);
+  const mix = object(r.mix);
+  const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 12) : []);
+  return {
+    added: cleanAdded(r.added),
+    recent: ids(r.recent),
+    shift: Object.fromEntries(Object.entries(object(r.shift)).filter(([, n]) => Number.isInteger(n) && n > 0 && n < 12)),
+    songs: Object.fromEntries(Object.entries(object(r.songs)).map(([id, c]) => [id, cleanChoice(c)]).filter(([, c]) => Object.keys(c).length)),
+    on: { chords: on.chords !== false, bass: on.bass !== false, drums: on.drums !== false },
+    mix: { chords: level(mix.chords, 0.7), bass: level(mix.bass, 0.7), groove: level(mix.groove, 0.7) },
+    view: VIEWS.includes(r.view) ? r.view : "arpeggio",
+  };
+}
+export const VIEWS = ["arpeggio", "scale", "guide", "voicing", "function"];
 
 /** The band that fits a song, by the style on its chart and its meter. */
 export function bandFor(song) {
@@ -120,16 +145,22 @@ export function bandFor(song) {
   return BAND_STYLES.find((b) => b.id === id);
 }
 
-/** The setup for the metronome page, as the text of its link: the chords in the key of the chart, the band, the tempo. */
-export function bandLink(song, shift = 0) {
+/** The bands that can play a song: the ones in its meter. */
+export const bandsOf = (song) => BAND_STYLES.filter((b) => b.meter[0] === song.beats && b.meter[1] === song.den);
+
+/** The setup in which the band plays a song: its chords in a key, a band that fits it, and its tempo. */
+export function bandSetup(song, { shift = 0, band = "", bpm = 0 } = {}) {
   const form = song.form.map((bar) => bar.map((c) => transposeChord(c, shift)));
-  let { setup } = applyBand(defaultState(), bandFor(song));
-  const beats = setup.pattern.beats;
-  setup = loadChart(setup, { form, beats }).setup;
-  if (song.beats !== beats || song.den !== 4) {
+  const style = bandsOf(song).find((b) => b.id === band) ?? bandFor(song);
+  let { setup } = applyBand(defaultState(), style);
+  setup = loadChart(setup, { form, beats: style.meter[1] === 4 ? style.meter[0] : 0 }).setup;
+  if (song.beats !== style.meter[0] || song.den !== style.meter[1]) {
     setup = setMeter(setup, `${song.beats}/${song.den}`)?.setup ?? setup;
-    setup.groove.style = "off"; // no groove for this meter: piano, bass and the click
+    setup.groove.style = "off"; // no groove for this meter: piano and bass
   }
-  if (song.bpm) setup.pattern.bpm = clampBpm(song.bpm);
-  return `metronome.html#p=${encodeShare(setup)}`;
+  if (bpm || (song.bpm && !band)) setup.pattern.bpm = clampBpm(bpm || song.bpm);
+  return setup;
 }
+
+/** The same setup as a link to the metronome page. */
+export const bandLink = (song, choice) => `metronome.html#p=${encodeShare(bandSetup(song, choice))}`;

@@ -1,8 +1,7 @@
 // What a person does on the Songs page: finds a song, reads its chart, moves the key, adds songs from iReal Pro, and calls the band.
 import { sleep } from "./player.mjs";
 import { RATE } from "./guitar.mjs";
-import { bassNote } from "./ear.mjs";
-import { only, hearBars } from "./scenes-band.mjs";
+import { bassNote, strikes, ringing } from "./ear.mjs";
 
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const same = (what, meant, said) => ({ what, meant, said, ok: meant === said });
@@ -41,7 +40,211 @@ const squeezed = (page) =>
     return bad.length ? [`${document.querySelector("#name").textContent}, ${innerWidth} px: ${bad.slice(0, 2).join(", ")}`] : [];
   });
 
+/** Turns off some of the band. */
+const quiet = async (page, parts) => {
+  for (const k of ["chords", "bass", "drums"]) {
+    const b = page.locator(`[data-on="${k}"]`);
+    if (((await b.getAttribute("aria-pressed")) === "true") === parts.includes(k)) await b.click();
+  }
+};
+const bpm = async (page, n) => {
+  await page.fill("#bpm", String(n));
+  await page.press("#bpm", "Enter");
+};
+/** Presses Play on a song, counts in, and keeps some bars. `during` happens while the band plays. */
+async function hearSong(p, { bpm, beats = 4, bars, during = async () => {} }) {
+  await sleep(300);
+  const from = p.room.now;
+  await p.page.click("#play");
+  const clock = await p.hearCountIn(from, { bpm, beats, countIn: 1, hands: 0 });
+  await during(clock);
+  await p.until(clock.at((1 + bars) * beats) + 0.12 * RATE);
+  await p.page.click("#play");
+  const zero = Math.round(clock.at(beats)) - Math.round(0.1 * RATE);
+  const x = p.room.heard(zero);
+  await sleep(500);
+  return { x, at: (b) => clock.at(beats + b) - zero };
+}
+/** The notes on the neck of a guitar in standard tuning, worked out from where the dots are drawn. */
+const neckOf = (page, what = ".dot") =>
+  page.evaluate((sel) => {
+    const lines = [...document.querySelectorAll("#neck .fret, #neck .nut")].map((l) => l.getBBox().x).sort((a, b) => a - b);
+    const strings = [...document.querySelectorAll("#neck .string")].map((l) => l.getBBox().y).sort((a, b) => a - b);
+    const open = [64, 59, 55, 50, 45, 40];
+    const all = [...document.querySelectorAll(`#neck ${sel}`)].map((c) => {
+      const [x, y] = [c.cx.baseVal.value, c.cy.baseVal.value];
+      return (open[strings.findIndex((s) => Math.abs(s - y) < 2)] + lines.filter((l) => l < x).length - 1) % 12;
+    });
+    return { notes: [...new Set(all)].sort((a, b) => a - b).join(" "), dots: all.length };
+  }, what);
+
+const openSong = async (page, url) => {
+  await page.goto("about:blank");
+  await page.goto(url);
+  await page.waitForSelector("#chart .bar");
+};
+/** The chord that is marked on the chart. */
+const litOf = (page) => page.locator("#chart .ch.on").evaluateAll((all) => all.map((c) => c.firstChild.textContent + (c.querySelector("sup")?.textContent ?? "")).join("+"));
+
 export const songScenes = {
+  along: {
+    says: "Plays along with a song: the chord and the neck follow the band, and each chord gets a scale.",
+    options: { guitar: "made", path: "/songs.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const url = `${site.url}/songs.html`;
+      const open = (hash) => openSong(page, `${url}${hash}`);
+      const lit = () => litOf(page);
+      // A list with full chords: four in bar 1, three in bar 2.
+      await page.click("#add-open");
+      await page.fill("#add-text", ireal([["Four Bars", "C", "Medium Swing", "[T44C^7 A7 D-7 G7 |E-7 A7 D-7 |G7 |C^7 Z", 120]]));
+      await page.click("#add-go");
+      await page.fill("#search", "four bars");
+      await open(`${await page.locator("#found a").evaluate((a) => a.hash)}/play`);
+      checks.push(same("The address opens Play along", "Play along", await page.innerText(".steps [aria-current]")));
+
+      // From a chord book: the notes of CΔ7 are C E G B. Each is on every string once in twelve frets, and the open string again at 12.
+      let n = await neckOf(page);
+      checks.push(same("The arpeggio of CΔ7", "0 4 7 11", n.notes));
+      await page.click('.ch[data-step="1"]');
+      checks.push(same("A tap on A7", "1 4 7 9", (await neckOf(page)).notes));
+
+      // Scales: A7 in C. Mixolydian A B C♯ D E F♯ G, altered A B♭ C D♭ E♭ F G.
+      await page.click('[data-view="scale"]');
+      await page.click("#choose >> text=/^Mixolydian$/");
+      checks.push(same("A mixolydian", "1 2 4 6 7 9 11", (await neckOf(page)).notes));
+      await page.uncheck("#everywhere");
+      await page.click("#choose >> text=/^Altered$/");
+      checks.push(same("A altered", "0 1 3 5 7 9 10", (await neckOf(page)).notes));
+      await page.click('.ch[data-step="3"]');
+      const g = await page.innerText("#what");
+      await page.click('.ch[data-step="5"]');
+      checks.push(same("Altered on both A7, and not on G7", "Altered, no", `${await page.innerText("#what")}, ${g === "Altered" ? "yes" : "no"}`));
+      await page.click('.ch[data-step="3"]');
+      await page.check("#everywhere");
+      await page.click("#choose >> text=/^Whole tone$/");
+      await page.click('.ch[data-step="1"]');
+      checks.push(same("Whole tone on every 7 chord", "1 3 5 7 9 11", (await neckOf(page)).notes));
+      await page.click("#up");
+      await page.reload();
+      await page.waitForSelector("#neck svg");
+      await page.click('.ch[data-step="1"]');
+      checks.push(same("After a reload, a semitone up", "B♭7 Whole tone 0 2 4 6 8 10", `${await page.innerText("#now")} ${await page.innerText("#what")} ${(await neckOf(page)).notes}`));
+      await page.click("#key");
+      await page.selectOption("#more", "guide");
+      checks.push(same("Guide tones of A7", "1 7", (await neckOf(page)).notes));
+      await page.selectOption("#more", "voicing");
+      const shape = await neckOf(page);
+      checks.push({ what: "A voicing of A7 a hand can play", meant: "4 notes, with C♯ and G", said: `${shape.dots} notes: ${shape.notes}`, ok: shape.dots === 4 && /\b1\b/.test(shape.notes) && /\b7\b/.test(shape.notes) });
+      await page.selectOption("#more", "function");
+      checks.push(same("The function of D–7 G7 CΔ7", "ii V I", (await page.locator("#chart .num").allInnerTexts()).slice(-3).join(" ")));
+      await page.click('[data-view="arpeggio"]');
+
+      // The chart follows the sound. Looked at in the middle of each chord.
+      const seen = [];
+      const ring = [];
+      const all = await hearSong(p, {
+        bpm: 120,
+        bars: 4,
+        during: async (clock) => {
+          for (const beat of [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7, 9, 11.2, 13]) {
+            await p.until(clock.at(4 + beat));
+            seen.push(await lit());
+            ring.push((await neckOf(page, ".ring")).notes);
+          }
+        },
+      });
+      checks.push(same("The chord that is lit, while it sounds", "CΔ7 A7 D–7 G7 E–7 A7 D–7 G7 G7 CΔ7", seen.join(" ")));
+      checks.push(same("The next chord shows before the bar line, not two bars early", "nothing in beat 2 of G7, CΔ7 in beat 4", `${ring[7] || "nothing"} in beat 2 of G7, ${ring[8] === "0 4 7 11" ? "CΔ7" : ring[8]} in beat 4`));
+      const beats = strikes(all.x, RATE, Array.from({ length: 16 }, (_, b) => all.at(b)));
+      checks.push({ what: "The band is on the beat of the count-in", meant: "a strike on 16 beats", said: `${beats.filter((v) => v > Math.max(...beats) * 0.05).length}`, ok: beats.filter((v) => v > Math.max(...beats) * 0.05).length >= 15 });
+
+      return checks;
+    },
+  },
+  songband: {
+    says: "The band of a song by ear: a part again and again, each player alone, a tap that moves it, another style, and a phone where the chord and the neck stay in sight.",
+    options: { guitar: "made", path: "/songs.html" },
+    async run(p, { site }) {
+      const { page } = p;
+      const checks = [];
+      const url = `${site.url}/songs.html`;
+      const open = (hash) => openSong(page, `${url}${hash}`);
+      const lit = () => litOf(page);
+      await open("#top-body-and-soul/play");
+      await bpm(page, 120);
+      await page.selectOption("#part", { index: 3 });
+      const roots = [];
+      await quiet(page, ["chords", "drums"]);
+      const turn = await hearSong(p, { bpm: 120, bars: 10 });
+      for (const i of [0, 1, 2, 3, 8, 9]) roots.push(NAMES[bassNote(turn.x, RATE, turn.at(i * 4), 0.3) % 12]);
+      checks.push(same("The bridge again and again: bass of bars 1 to 4, then 9 and 10", "D D Gb D D D", roots.join(" ")));
+      await quiet(page, ["bass", "drums"]);
+      const piano = await hearSong(p, { bpm: 120, bars: 4 });
+      const r = ringing(piano.x, RATE, piano.at(12), 1.9);
+      const top = r.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, k]) => k);
+      checks.push({ what: "Piano alone, bar 4 of the bridge (DΔ7)", meant: "F♯ and C♯ among the loudest", said: top.map((k) => NAMES[k]).join(" "), ok: top.includes(6) && top.includes(1) });
+      await quiet(page, ["chords", "bass", "drums"]);
+      const silent = await hearSong(p, { bpm: 120, bars: 2 });
+      const loud = silent.x.slice(Math.round(silent.at(0.5))).reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+      checks.push({ what: "All three off", meant: "silence after the count-in", said: loud < 0.003 ? "silence" : `a level of ${loud.toFixed(3)}`, ok: loud < 0.003 });
+
+      // A tap while the band plays moves it there at once. The space bar stops it.
+      await quiet(page, ["chords", "drums"]);
+      await page.selectOption("#part", "");
+      await page.click("#play");
+      await sleep(3500);
+      const from = p.room.now;
+      await page.click("#chart .bar:nth-child(20) .ch"); // the last bar of bridge line 1, DΔ7
+      await sleep(900);
+      const jump = `${NAMES[bassNote(p.room.heard(from), RATE, 0.35 * RATE, 0.3) % 12]}, ${await lit()}`;
+      checks.push(same("A tap on bar 20 while it plays", "D, DΔ7", jump));
+      await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press("Space");
+      checks.push(same("The space bar stops it", "Play", await page.innerText("#play")));
+      await sleep(600);
+      const rest = p.room.now;
+      await sleep(600);
+      checks.push(same("It is quiet", true, p.room.heard(rest).every((v) => Math.abs(v) < 0.003)));
+
+      // The band can be another one, and it goes to the metronome page as it is.
+      await page.click("#band-open");
+      await page.selectOption("#style", { label: "Bossa nova" }).catch(async () => page.selectOption("#style", { index: 1 }));
+      const style = await page.locator("#style option:checked").innerText();
+      const speed = await page.inputValue("#bpm");
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/along-band.png` });
+      await page.reload();
+      await page.waitForSelector("#chart .bar");
+      checks.push(same("The band after a reload", `${style}, ${speed}`, `${await page.locator("#style option:checked").evaluate((o) => o.textContent)}, ${await page.inputValue("#bpm")}`));
+      await page.click("#band-open");
+      await page.click("#metronome");
+      await page.waitForSelector("#form .cell");
+      checks.push(same("The metronome page has it too", `32 bars, ${speed}`, `${await page.locator("#form .cell").count()} bars, ${await page.inputValue("#bpm")}`));
+
+      // On a phone, the lit bar stays between the neck and the buttons, also at the end of the song.
+      await page.setViewportSize({ width: 390, height: 664 });
+      await open("#top-body-and-soul/play");
+      await bpm(page, 200);
+      await page.click("#chart .bar:nth-child(23) .ch");
+      await page.click("#play");
+      const hidden = [];
+      for (let k = 0; k < 22; k++) {
+        await sleep(600);
+        const out = await page.evaluate(() => {
+          const b = document.querySelector("#chart .on").parentNode.getBoundingClientRect();
+          const [hand, dock] = ["#hand", "#dock"].map((s) => document.querySelector(s).getBoundingClientRect());
+          return b.top < hand.bottom - 1 || b.bottom > dock.top + 1 || hand.top < -1;
+        });
+        if (out) hidden.push(await lit());
+      }
+      checks.push(none("The chord and the neck stay in sight on a phone", hidden));
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/along-phone.png` });
+      await page.click("#play");
+      await page.click(".back a").catch(() => {});
+      return checks;
+    },
+  },
   songs: {
     says: "Finds a song, reads the chart, moves the key, adds songs from iReal Pro, opens every song on a computer and a phone, and calls the band.",
     options: { guitar: "made", path: "/songs.html" },
@@ -69,17 +272,12 @@ export const songScenes = {
       checks.push(same("The key after a reload", "D", await page.innerText("#key")));
 
       // The band plays this chart in this key: the bass has the root on the first beat.
-      await page.click("#play");
-      await page.waitForSelector("#start");
-      await page.waitForLoadState("networkidle");
-      await p.pick("countin", "countin", "1 bar");
-      await only(p, { bass: true });
-      await p.tempo(120);
-      const { x, at } = await hearBars(p, { bpm: 120, bars: 4 });
+      await page.click("#to-play");
+      await quiet(page, ["chords", "drums"]);
+      await bpm(page, 120);
+      const { x, at } = await hearSong(p, { bpm: 120, bars: 4 });
       const roots = [0, 1, 2, 3].map((i) => NAMES[bassNote(x, RATE, at(i * 4), 0.3) % 12] ?? "nothing");
       checks.push(same("The bass on beat 1, bars 1 to 4", "E E D Gb", roots.join(" ")));
-      await page.goBack();
-      await page.waitForSelector("#chart .bar");
       await page.click("#key");
       checks.push(same("Back to the key of the chart", "D♭", await page.innerText("#key")));
       await page.click(".back a");
@@ -97,9 +295,6 @@ export const songScenes = {
       await page.click("#found a");
       b = await bars(page);
       checks.push(same("The chords as in iReal Pro", "E–7/D | A7♭9 | DΔ7 B–7 | E–9 A7sus | CΔ7 C♯°7 D–7 D♯°7 | E–7 | F♯ø7 B7♯9 | E–6", b.join(" | ")));
-      const s = new URL(await page.locator("#play").evaluate((a) => a.href));
-      await page.goto(s.href);
-      await page.waitForSelector("#form .cell");
       checks.push(same("The tempo of the chart", "168", await page.inputValue("#bpm")));
       await page.goto(url);
       await page.fill("#search", "autumn");
@@ -121,6 +316,10 @@ export const songScenes = {
           await page.waitForFunction((x) => location.hash === x && document.querySelectorAll("#chart .bar").length, hash);
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           tight.push(...(await squeezed(page)));
+          await page.evaluate((x) => (location.hash = `${x}/play`), hash);
+          await page.waitForSelector("#hand:not([hidden])");
+          await page.selectOption("#more", "function");
+          tight.push(...(await squeezed(page)));
           if ((await bars(page)).some((x) => !x || /undefined|null|NaN/.test(x))) empty.push(hash);
         }
       }
@@ -128,7 +327,7 @@ export const songScenes = {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto(`${url}#top-body-and-soul`);
       await page.waitForSelector("#chart .bar");
-      const low = await page.evaluate(() => document.querySelector("#chart").getBoundingClientRect().bottom - innerHeight);
+      const low = await page.evaluate(() => document.querySelector("#chart").getBoundingClientRect().bottom - document.querySelector("#dock").getBoundingClientRect().top);
       checks.push({ what: "Body and Soul on one screen of a phone", meant: "yes", said: low <= 0 ? "yes" : `${Math.round(low)} px below`, ok: low <= 0 });
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/songs-phone.png` });
 
