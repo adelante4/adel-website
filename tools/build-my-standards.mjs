@@ -2,7 +2,7 @@
 // iReal Pro playlist file (one rhythm-changes tune, I Got Rhythm, stands for the others), so the changes are the ones from his own charts.
 // Usage: node tools/build-my-standards.mjs <file with the irealb:// link>
 import fs from "node:fs";
-import { parseIReal } from "./ireal.mjs";
+import { parseIReal } from "../assets/js/songs/ireal.js";
 
 const WANT = [
   ["my-all-of-me", /^All Of Me$/i],

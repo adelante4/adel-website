@@ -16,6 +16,7 @@ import { scenes as listening } from "./scenes.mjs";
 import { bandScenes } from "./scenes-band.mjs";
 import { lickScenes } from "./scenes-licks.mjs";
 import { pageScenes } from "./scenes-page.mjs";
+import { songScenes } from "./scenes-songs.mjs";
 import { soloScenes } from "./scenes-solo.mjs";
 import { handScenes } from "./scenes-hands.mjs";
 import { backingScenes } from "./scenes-backing.mjs";
@@ -23,7 +24,7 @@ import { collectionScenes } from "./scenes-collection.mjs";
 import { tabScenes } from "./scenes-tab.mjs";
 import { writeScenes } from "./scenes-write.mjs";
 
-const scenes = { ...listening, ...bandScenes, ...lickScenes, ...pageScenes, ...soloScenes, ...handScenes, ...backingScenes, ...collectionScenes, ...tabScenes, ...writeScenes };
+const scenes = { ...listening, ...bandScenes, ...lickScenes, ...pageScenes, ...songScenes, ...soloScenes, ...handScenes, ...backingScenes, ...collectionScenes, ...tabScenes, ...writeScenes };
 
 const root = path.resolve(process.env.SITE ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm" };
