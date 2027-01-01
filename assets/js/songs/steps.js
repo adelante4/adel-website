@@ -1,8 +1,8 @@
 // A chart as steps to play through: every chord as it is written, where it starts, and what comes next. Pure code.
-import { transposeChord } from "../metronome/chords.js?v=20270101e";
-import { analyze } from "../metronome/analysis.js?v=20270101e";
-import { scaleFor } from "../metronome/scales.js?v=20270101e";
-import { convertChord } from "./ireal.js?v=20270101e";
+import { transposeChord } from "../metronome/chords.js?v=20270101f";
+import { analyze } from "../metronome/analysis.js?v=20270101f";
+import { scaleFor } from "../metronome/scales.js?v=20270101f";
+import { convertChord } from "./ireal.js?v=20270101f";
 
 /** When each of n chords in a bar starts, in beats. Two share the bar as the band plays them; with more, the first ones are short. */
 function starts(n, beats) {
@@ -15,19 +15,25 @@ function starts(n, beats) {
 
 /**
  * The chords of a song in playing order. Each step has its `bar`, its `start` and `span` in beats, the `text` of the
- * chart, the page's own `chord` in the key that is played, the same chord at `home` in the key of the chart, and its
- * `numeral`.
+ * chart, the page's own `chord` in the key that is played, the same chord at `home` in the key of the chart, its
+ * `numeral`, and its place in a cadence: `cadence` is "start", "mid" or "end", and `away` names a key that is not home.
  */
 export function stepsOf(song, shift = 0) {
   const written = song.full ?? song.form;
   const home = written.map((bar) => bar.map((c) => (song.full ? convertChord(c) : c) ?? "Cmaj7"));
-  const an = analyze(home);
+  const an = analyze(home.map((bar) => bar.map((c) => transposeChord(c, shift))));
   const out = [];
   written.forEach((bar, b) => {
     const at = starts(bar.length, song.beats);
-    bar.forEach((text, k) => out.push({ bar: b, start: at[k], span: (at[k + 1] ?? song.beats) - at[k], text, home: home[b][k], chord: transposeChord(home[b][k], shift), numeral: an.slots[out.length].numeral }));
+    bar.forEach((text, k) => out.push({ bar: b, start: at[k], span: (at[k + 1] ?? song.beats) - at[k], text, home: home[b][k], chord: transposeChord(home[b][k], shift), ...jobOf(an, out.length) }));
   });
   return out;
+}
+
+function jobOf(an, i) {
+  const s = an.slots[i];
+  const c = s.cad === null ? null : an.cadences[s.cad];
+  return { numeral: s.numeral, cadence: c ? s.pos : "", away: c?.away && s.pos === "start" ? c.key.name : "" };
 }
 
 /** The step that sounds in a bar, `inBar` beats after its start. */

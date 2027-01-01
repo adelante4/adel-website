@@ -7,12 +7,11 @@
 //   guide     the 3rd and 7th of each chord, with the 7th-to-3rd links that make a line
 //   voicing   a four-string guitar shape per chord, chosen so the hand barely moves
 
-import { analyze, noteName, keyName } from "./analysis.js?v=20270101e";
-import { voiceForm, degreeLabel, guideSemis, handMove } from "./voicing.js?v=20270101e";
-import { buildIndex, sharedPieces, shortName } from "./dna.js?v=20270101e";
-import { parseChord } from "./chords.js?v=20270101e";
-import { detectForm, locate } from "./sections.js?v=20270101e";
-import { playFor, targetFor } from "./scales.js?v=20270101e";
+import { analyze, noteName, keyName } from "./analysis.js?v=20270101f";
+import { voiceForm, degreeLabel, guideSemis, guidesOf, leads, handMove } from "./voicing.js?v=20270101f";
+import { buildIndex, sharedPieces, shortName } from "./dna.js?v=20270101f";
+import { detectForm, locate } from "./sections.js?v=20270101f";
+import { playFor, targetFor } from "./scales.js?v=20270101f";
 
 const LENSES = [
   ["chords", "Chords", "Chord names only."],
@@ -115,25 +114,10 @@ export function createTuneView({ chart, nowNext, lensBar, lensNote, dna, library
 
   /** What the chart shows for a chord under the current lens. */
   function guide(d, i) {
-    const c = parseChord(d.chords[i]) ?? { root: 0, quality: "maj7" };
-    const g = guideSemis(c.quality);
-    const third = (c.root + g.third) % 12;
-    const seventh = (c.root + g.seventh) % 12;
-    return {
-      third,
-      seventh,
-      thirdName: noteName(third, flats(d)),
-      seventhName: noteName(seventh, flats(d)),
-      sevenLabel: g.seventh === 9 && c.quality !== "dim7" ? "6" : g.seventh === 7 ? "5" : "7",
-      quality: c.quality,
-    };
+    const g = guidesOf(d.chords[i]);
+    return { ...g, thirdName: noteName(g.third, flats(d)), seventhName: noteName(g.seventh, flats(d)), sevenLabel: g.called };
   }
-  /** Does the previous chord's 7th fall (a half step) or stay onto this chord's 3rd? */
-  function tied(d, i) {
-    if (i === 0) return false;
-    const gap = (guide(d, i - 1).seventh - guide(d, i).third + 12) % 12;
-    return gap === 0 || gap === 1;
-  }
+  const tied = (d, i) => i > 0 && leads(d.chords[i - 1], d.chords[i]);
 
   function info(d, i) {
     if (lens === "function") return el("span", "num", d.a.slots[i].numeral);

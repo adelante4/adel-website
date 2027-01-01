@@ -1,7 +1,7 @@
 // The form game on the page: hides the chart, takes your taps while the band plays, and shows how you did. Browser only.
-import { chorusesFor, formMarks, scoreForm, nearFor } from "./formgame.js?v=20270101e";
-import { detectForm } from "./sections.js?v=20270101e";
-import { el, button } from "./tabview.js?v=20270101e";
+import { chorusesFor, formMarks, scoreForm, nearFor } from "./formgame.js?v=20270101f";
+import { detectForm } from "./sections.js?v=20270101f";
+import { el, button } from "./tabview.js?v=20270101f";
 
 const $ = (id) => document.getElementById(id);
 
@@ -19,11 +19,11 @@ export function initFormGame({ transport, getState, getTuneName, startBand, stop
     document.body.classList.toggle("form-game", on);
     bar.hidden = !on;
     $("tap").disabled = on; // the tempo must not change under the game
-    if (on) bar.style.bottom = `${document.querySelector(".transport").offsetHeight}px`;
+    if (on) bar.style.bottom = `${document.querySelector(".transport, .dock").offsetHeight}px`;
   }
   async function begin() {
     const s = getState();
-    if (!s.harmony.on && !s.bass.on) return notice("Switch Chords or Bass on in Sound first: you need to hear the changes.");
+    if (!s.harmony.on && !s.bass.on) return notice("Switch Chords or Bass on first: you need to hear the changes.");
     if (s.harmony.form.length < 8) return notice("Pick a tune with eight bars or more first.");
     stopBand();
     resultBox.hidden = true;

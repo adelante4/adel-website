@@ -8,8 +8,9 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `notes.html`: posts as tracks on a spinning vinyl, three per record
 - `post.html?slug=...`: a single note
 - `about.html`
-- `songs.html`: find a song, see its chords in any key, play it with the band, and add songs from iReal Pro
-- `metronome.html`, `transcribe.html`: practice tools
+- `songs.html`: find a song, and do everything with it beside its chart: play with the band, practise, check a solo, licks, solos, transcribe. `songs.html#metronome` is the click alone and `songs.html#licks` the lick book
+- `transcribe.html`: slow down and write down any recording. The same page opens inside a song
+- `metronome.html`: the old metronome page. Everything on it is in `songs.html` too
 - `solos.html`: in the Notes section. Recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
 ## Songs
@@ -18,15 +19,22 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 
 - **Key**: up or down by a semitone. The page remembers the key of each song. A tap on the key goes back to the key of the chart.
 - **Play** starts the band under the chart, after one bar of count-in, and the chord that sounds is marked. The space bar does the same. The band, the meter and the tempo fit the style of the song.
-- **One view**: the chart stays. "Neck" and "Band" open beside it, and close again with the cross, Escape or the same button; the music goes on. On a phone they open between the chart and the buttons.
+- **One view**: the chart stays. Neck, Band, Practice, Check, Licks, Solos and More open beside it, one at a time, and close again with the cross, Escape or the same button; the music goes on. On a phone they open between the chart and the buttons. A red dot on a button says that something in there is on.
 - **Neck** (`#top-body-and-soul/play`) shows the chord on a guitar neck. Two beats before the next chord its notes show as rings. Tap a chord to open the neck on it; while the band plays, the band goes to that bar. "Repeat" keeps the band in one part of the form.
 - **On the neck**: the arpeggio, a scale, or under "More" the guide tones, one voicing, and the function of each chord.
 - **Scales**: each chord has the scales that work over it, and starts with the one that fits its place in the song. Pick another for this chord only, or for every chord of its kind. The pick stays with the song, in every key.
-- **Band**: piano, bass and drums go on or off with the buttons. Their levels and another style are in the panel. The tempo and the style stay with the song; the levels are the same for all songs.
+- **Band**: piano, bass and drums go on or off with the buttons. In the panel are the style, the levels, and every sound, comping, bass line, groove, kit, feel and click setting. Each song keeps its own setup; the levels and what is on are the same for all songs.
+- **Practice**: repeat a part, count-in, gap trainer, tempo ladder, trading fours, and the form game.
+- **Check my solo**: one button opens the microphone and starts the band. After Stop each bar of the chart has a colour and the share of chord tones in it, and one sentence names the weakest bar. The full report and the Sit drill are folded under it.
+- **Licks**: the licks that you saved, and when the band calls for them. A lick that you practise takes the place of the chart, and "Back to the song" brings the song back.
+- **Solos**: the free written solos on the song, and the transcribe page in the panel. "Learn it here" opens a solo from the Weimar Jazz Database. That site does not let a page read its files, so you download its zip and open it once. A solo from a file has a place for the YouTube link of the record; then "Guitar" and "Original" change between the two, each with its own loops. Recordings, loops and notes are kept under their song.
+- **More**: change the chords (kept for this song, with a way back to the first chart), write and save a progression, shared pieces, export, offline, a link to this setup, and reset.
+- **Another device**: "Move to another device" under the list saves one file with songs, setups, licks and loops, and opens it again. Recordings are not in it.
+- **Old links** with `#p=`, `?tune=` and `?lick=` work on `songs.html` too.
 - **Songs from iReal Pro**: paste an `irealb://` link, or open the HTML file that iReal Pro shares. An added song keeps its chords as written, up to four in a bar, with bass notes and alterations. The band plays one or two chords in a bar. An added song takes the place of a song with the same title, and keeps its solos. The songs stay in this browser.
 - **Limits**: the first 64 bars of a chart; repeats are written out. Safari can clear the storage of a site that is not opened for a week, so keep the playlist in iReal Pro. A meter other than 4/4, 3/4 and 5/4 plays without drums.
 
-The code is in `assets/js/songs/`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved) `ireal.js` (reads the link), `steps.js` (the chart as steps to play, parts, and the scale of each step) and `neck.js` (the notes on the neck) are pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`. `songs.js` wires the list, `songview.js` one song, and `band.js` plays. The scales to choose from are in `assets/js/metronome/scales.js`.
+The code is in `assets/js/songs/`. Pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved), `ireal.js` (reads the link), `steps.js` (the chart as steps to play, parts, and the scale of each step), `neck.js` (the notes on the neck), `changes.js` (a chart changed by hand), `check.js` (chord tones by bar) and `backup.js` (the file for another device). `songs.js` wires the list, `songview.js` one song with its panels, `draw.js` draws the neck and the chords, and `solosview.js` is the panel Solos. The engine is the one of the metronome page: `metronome.js` exports it as `desk`.
 
 ## Solos
 
@@ -40,7 +48,7 @@ Most solos (111) come from the [Weimar Jazz Database](https://jazzomat.hfm-weima
 
 Checked on 25 December 2026: all links to the Weimar site open. Of the 38 links to other sites, about half were opened; the rest are as the index page of their site gives them.
 
-`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Songs page, ready to play along. `metronome.html?tune=top-body-and-soul` still loads a tune on the metronome page.
+`solos.html#top-body-and-soul` opens one tune. Its link "Play this tune with the band" opens the song on the Songs page, ready to play along. `metronome.html?tune=top-body-and-soul` loads a tune on the old metronome page, `songs.html?tune=` in the song view.
 
 ## Transcribe
 

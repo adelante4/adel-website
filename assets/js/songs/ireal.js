@@ -5,7 +5,7 @@
 // title=composer==style=key=transpose=MUSIC=...; MUSIC starts with a fixed prefix and is
 // scrambled in 50-character blocks. Unscrambled it is a short markup: bar lines, repeats,
 // endings and chords. This reads the bars and chords and ignores the rest.
-import { cleanChord } from "../metronome/chords.js?v=20270101e";
+import { cleanChord } from "../metronome/chords.js?v=20270101f";
 
 const PREFIX = "1r34LbKcu7";
 export const MAX_IMPORT_BARS = 64;

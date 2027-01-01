@@ -77,7 +77,7 @@ async function networkFirst(req) {
     const any = { ignoreSearch: true };
     const hit = (await cache.match(req)) || (await cache.match(req, any)) || (await caches.match(req, any));
     if (hit) return hit;
-    const page = req.mode === "navigate" && (await cache.match("metronome.html", any));
+    const page = req.mode === "navigate" && (await cache.match("songs.html", any));
     if (page) return page;
     throw new Error("offline and not saved");
   }

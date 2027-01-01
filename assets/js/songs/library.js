@@ -1,13 +1,13 @@
 // The songs of the Songs page: one list from every source, the search, and the songs that a person adds. Pure code.
-import { TOP_100 } from "../metronome/top100.js?v=20270101e";
-import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101e";
-import { analyze } from "../metronome/analysis.js?v=20270101e";
-import { defaultState, normalizeHarmony } from "../metronome/share.js?v=20270101e";
-import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101e";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270101e";
-import { SCALE_IDS } from "../metronome/scales.js?v=20270101e";
-import { clampBpm } from "../metronome/tempo.js?v=20270101e";
-import { transposeChord, parseChord } from "../metronome/chords.js?v=20270101e";
+import { TOP_100 } from "../metronome/top100.js?v=20270101f";
+import { STANDARDS, MY_STANDARDS } from "../metronome/standards.js?v=20270101f";
+import { analyze } from "../metronome/analysis.js?v=20270101f";
+import { defaultState, normalizeHarmony, decodeShare } from "../metronome/share.js?v=20270101f";
+import { applyBand, loadChart, setMeter } from "../metronome/edits.js?v=20270101f";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270101f";
+import { SCALE_IDS } from "../metronome/scales.js?v=20270101f";
+import { clampBpm } from "../metronome/tempo.js?v=20270101f";
+import { transposeChord, parseChord, PRESETS } from "../metronome/chords.js?v=20270101f";
 
 /** Letters and digits only, so "round midnight" finds "'Round Midnight". Letters of any script stay. */
 export const plain = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N} ]/gu, "").replace(/ +/g, " ").trim();
@@ -28,7 +28,7 @@ function named(text) {
 }
 
 const ownSongs = (() => {
-  const out = [];
+  const out = PRESETS.map((t) => ({ id: `basic-${t.id}`, name: t.name, key: analyze(t.form).key.name, beats: 4, den: 4, form: t.form, full: null, style: "", bpm: 0, by: "", group: "basic", cut: false }));
   const seen = new Set();
   const take = (list, group) => {
     for (const t of list) {
@@ -53,6 +53,12 @@ export function allSongs(added = [], saved = []) {
   }
   const own = saved.map((p) => ({ id: p.id, name: p.name, key: analyze(p.form).key.name, beats: p.beats, den: 4, form: p.form, full: null, style: "", bpm: 0, by: "", group: "saved", cut: false }));
   return [...byTitle.values(), ...own].sort((a, b) => plain(a.name).localeCompare(plain(b.name)));
+}
+
+/** The song on this page for a tune of the library: the same tune can be there under another id. */
+export function songFor(id, songs) {
+  const t = [...MY_STANDARDS, ...TOP_100, ...STANDARDS].find((x) => x.id === id);
+  return songs.find((s) => s.id === id) ?? (t && songs.find((s) => same(s.name) === same(named(t.name).name))) ?? null;
 }
 
 /** The songs that hold every word of the search. Titles that start with it come first. */
@@ -109,12 +115,18 @@ export function addSongs(added, songs) {
 const object = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const level = (x, d) => (typeof x === "number" && x >= 0 && x <= 1 ? x : d);
 
-/** What a person chose for one song: its tempo, its band, and a scale for a chord ("G7") or for a kind of chord ("*7"). */
+/** What a person chose for one song: its whole setup without the chords, the band it came from, a chart changed by hand, and a scale for a chord ("G7") or for a kind of chord ("*7"). */
 function cleanChoice(raw) {
   const r = object(raw);
   const out = {};
   if (Number.isFinite(r.bpm)) out.bpm = clampBpm(r.bpm);
   if (BAND_STYLES.some((b) => b.id === r.band)) out.band = r.band;
+  if (typeof r.setup === "string" && decodeShare(r.setup)) out.setup = r.setup;
+  if (typeof r.groove === "string") out.groove = line(r.groove, 20);
+  if (object(r.chart).form) {
+    const [c] = cleanAdded([{ id: "chart", name: "chart", form: r.chart.form, full: r.chart.full }]);
+    if (c) out.chart = { form: c.form, full: c.full };
+  }
   const scales = Object.entries(object(r.scales)).filter(([c, id]) => (c[0] === "*" || parseChord(c)) && SCALE_IDS.includes(id));
   if (scales.length) out.scales = Object.fromEntries(scales);
   return out;
@@ -136,6 +148,8 @@ export function cleanStore(raw) {
     view: VIEWS.includes(r.view) ? r.view : "arpeggio",
   };
 }
+/** A setup and the chords that go with it. */
+export const withForm = (setup, form) => ({ ...setup, harmony: { ...setup.harmony, form: form.map((bar) => [...bar]) } });
 export const VIEWS = ["arpeggio", "scale", "guide", "voicing", "function"];
 
 /** The band that fits a song, by the style on its chart and its meter. */
@@ -148,7 +162,7 @@ export function bandFor(song) {
 /** The bands that can play a song: the ones in its meter. */
 export const bandsOf = (song) => BAND_STYLES.filter((b) => b.meter[0] === song.beats && b.meter[1] === song.den);
 
-/** The setup in which the band plays a song: its chords in a key, a band that fits it, and its tempo. */
+/** The setup in which the band plays a song the first time: its chords in a key, a band that fits it, and its tempo. */
 export function bandSetup(song, { shift = 0, band = "", bpm = 0 } = {}) {
   const form = song.form.map((bar) => bar.map((c) => transposeChord(c, shift)));
   const style = bandsOf(song).find((b) => b.id === band) ?? bandFor(song);

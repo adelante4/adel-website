@@ -1,8 +1,12 @@
 // The Songs page: the list, the search, the songs from iReal Pro, and how a chord is written.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allSongs, search, addSongs, cleanStore, cleanAdded, bandFor, bandSetup, plain } from "../assets/js/songs/library.js";
+import { allSongs, search, addSongs, cleanStore, cleanAdded, bandFor, bandSetup, plain, songFor } from "../assets/js/songs/library.js";
 import { stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "../assets/js/songs/steps.js";
+import { editChart, isWritten } from "../assets/js/songs/changes.js";
+import { byBar, verdict } from "../assets/js/songs/check.js";
+import { toFile, fromFile } from "../assets/js/songs/backup.js";
+import { defaultState, encodeShare } from "../assets/js/metronome/share.js";
 import { neckNotes } from "../assets/js/songs/neck.js";
 import { scalesFor } from "../assets/js/metronome/scales.js";
 import { symbol, keyAt } from "../assets/js/songs/symbols.js";
@@ -187,4 +191,47 @@ test("the neck shows the right notes at the right frets", () => {
   assert.deepEqual(shape, [{ string: 2, fret: 5, label: "R", root: true }, { string: 1, fret: 5, label: "3", root: false }]);
   assert.ok(neckNotes("Cdim7", "arpeggio").some((n) => n.label === "♭♭7"));
   assert.deepEqual(neckNotes("nonsense", "arpeggio"), []);
+});
+
+test("a changed chart is kept in the key of the chart, and what did not change stays as it is written", () => {
+  const own = { form: [["Dm7"], ["G7"], ["Cmaj7"]], full: [["D-9"], ["G7b9sus"], ["C6"]] };
+  // Two semitones up, the middle bar becomes two chords.
+  const two = editChart(own, [["Em7"], ["A7", "Eb7"], ["Dmaj7"]], 2);
+  assert.deepEqual(two.form.map((b) => b.map((c) => c.replace("C#", "Db"))), [["Dm7"], ["G7", "Db7"], ["Cmaj7"]]);
+  assert.deepEqual([two.full[0], two.full[2]], [["D-9"], ["C6"]]);
+  assert.equal(isWritten(two, own), false);
+  assert.equal(editChart(own, [["Dm7"], ["Cmaj7"]]).full.length, 2);
+  assert.ok(isWritten(editChart(two, [["Dm7"], ["G7"], ["Cmaj7"]]), own));
+});
+
+test("a solo is counted by the bar of the chart, and the sentence names the weakest bar", () => {
+  const slot = (bar, root, guides) => ({ bar, root, guides });
+  const rows = (bar, kinds) => kinds.map((kind) => ({ kind, slot: slot(bar, 7, [4, 10]) }));
+  const all = [...rows(0, Array(6).fill("chord")), ...rows(1, ["guide", "scale", "scale", "scale"]), ...rows(2, Array(6).fill("guide"))];
+  const at = byBar(all, (b) => b + 8); // the band started in bar 9
+  assert.deepEqual([...at].map(([b, t]) => [b, t.n, t.share]), [[8, 6, 1], [9, 4, 0.25], [10, 6, 1]]);
+  const said = verdict(all, at, () => "G7");
+  assert.equal(said.text, "81% of your 16 notes are chord tones. Fewest in bar 10, over G7: 25%. Aim for B or F there.");
+  assert.equal(verdict(all.slice(0, 5), at, () => "").enough, false);
+});
+
+test("the file for another device holds what was kept, and another file is refused", () => {
+  const kept = { adelSongs: '{"recent":["top-misty"]}', adelLickBook: "[]", other: "secret" };
+  const f = fromFile(toFile((k) => kept[k] ?? null, [{ id: "a", kind: "yt", name: "Misty", hasFile: true, song: "top-misty" }], "2027-01-01"));
+  assert.deepEqual(f.kept, { adelSongs: kept.adelSongs, adelLickBook: "[]" });
+  assert.deepEqual(f.sessions, [{ id: "a", kind: "yt", name: "Misty", hasFile: false, song: "top-misty" }]);
+  for (const bad of ["", "{}", "[1]", '{"file":"something else","kept":{}}']) assert.equal(fromFile(bad), null);
+  assert.deepEqual(fromFile('{"file":"adel-website songs","kept":{"adelSongs":"{broken","adelX":"1"}}').kept, {});
+});
+
+test("a tune of a link is found in the list, also under another id", () => {
+  const all = allSongs();
+  for (const id of ["top-body-and-soul", "my-autumn-leaves", "top-autumn-leaves"]) assert.ok(songFor(id, all), id);
+  assert.equal(songFor("no-such-tune", all), null);
+});
+
+test("the setup and the changed chart of a song are kept", () => {
+  const setup = encodeShare(defaultState());
+  const s = cleanStore({ songs: { a: { setup, groove: "swing", chart: { form: [["Dm7"]], full: null } }, b: { setup: "broken!" } } });
+  assert.deepEqual(s.songs, { a: { setup, groove: "swing", chart: { form: [["Dm7"]], full: null } } });
 });
