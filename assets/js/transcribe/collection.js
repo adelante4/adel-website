@@ -1,8 +1,8 @@
 // A collection of solos: reads a zip file on this device, says what is in it, finds a solo, and gives a solo its bar lines and chords. Pure code.
-import { readMidi, isMidi, idOf } from "./solo.js?v=20270101j";
-import { layForm } from "./fitform.js?v=20270101j";
-import { TOP_100 } from "../metronome/top100.js?v=20270101j";
-import { MY_STANDARDS } from "../metronome/standards.js?v=20270101j";
+import { readMidi, isMidi, idOf } from "./solo.js?v=20270101k";
+import { layForm } from "./fitform.js?v=20270101k";
+import { TOP_100 } from "../metronome/top100.js?v=20270101k";
+import { MY_STANDARDS } from "../metronome/standards.js?v=20270101k";
 
 // ---- zip ----
 export const isZip = (b) => b.length > 22 && b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5);

@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { allSongs, search, addSongs, cleanStore, cleanAdded, bandFor, bandSetup, plain, songFor } from "../assets/js/songs/library.js";
 import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "../assets/js/songs/steps.js";
+import { layOver, barOf, playedAt, stretchOf } from "../assets/js/songs/follow.js";
+import { transposeChord } from "../assets/js/metronome/chords.js";
 import { editChart, isWritten } from "../assets/js/songs/changes.js";
 import { byBar, verdict } from "../assets/js/songs/check.js";
 import { toFile, fromFile } from "../assets/js/songs/backup.js";
@@ -259,4 +261,47 @@ test("rings show what the next chord adds, and nothing over a scale", () => {
 
 test("the next chord is near two beats before it, or in the second half of a short chord", () => {
   assert.deepEqual([[2.5, 4], [2, 4], [2, 3], [1.5, 3], [2, 2], [1, 2], [Infinity, 4]].map(([left, span]) => isNear(left, span)), [false, true, false, true, false, true, false]);
+});
+
+// ---- a solo on the chart
+const LEAVES = "Cm7|F7|Bbmaj7|Ebmaj7|Am7b5|D7|Gm|Gm".split("|");
+const FORM = [...LEAVES, ...LEAVES, "Am7b5", "D7", "Gm", "Gm", "Cm7", "F7", "Bbmaj7", "Ebmaj7", "Am7b5", "D7", "Gm", "Gm", "Am7b5", "D7", "Gm", "Gm"].map((c) => [c]);
+/** A solo over these bars of the form, two seconds a bar, `up` semitones higher. */
+const soloOn = (order, up = 0) => ({ bars: order.map((b, i) => ({ t: i * 2, n: 4, chords: b < 0 ? [null] : [transposeChord(FORM[b][0], up)] })), end: order.length * 2 });
+const run = (from, n) => Array.from({ length: n }, (_, i) => (from + i) % 32);
+
+test("follow: a solo finds its key and its bars on the chart, also with a pickup and over two choruses", () => {
+  for (const [up, from] of [[0, 0], [2, 0], [7, 31], [10, 16]]) {
+    const got = layOver(soloOn(run(from, 50), up), FORM);
+    assert.equal(got.key, up);
+    assert.deepEqual(got.at, run(from, 50));
+  }
+});
+test("follow: other changes and no changes light nothing", () => {
+  const blues = "C7|F7|C7|C7|F7|F7|C7|A7|Dm7|G7|C7|G7".split("|").map((c) => [c]);
+  assert.equal(layOver(soloOn(run(0, 48)), blues), null);
+  assert.equal(layOver(null, FORM), null);
+  assert.equal(layOver({ bars: [], end: 0 }, FORM), null);
+  assert.equal(layOver(soloOn(Array(20).fill(-1)), FORM), null);
+});
+test("follow: the bar at a time, and none outside the solo", () => {
+  const chart = soloOn(run(0, 4));
+  assert.deepEqual(barOf(chart, 3), { i: 1, into: 0.5 });
+  assert.equal(barOf(chart, -0.5), null);
+  assert.equal(barOf(chart, 8), null);
+});
+test("follow: a tap on a bar stays in the chorus that plays, else it takes the nearest", () => {
+  const at = run(31, 65); // a pickup and two choruses
+  assert.equal(playedAt(at, 0, 30), 1);
+  assert.equal(playedAt(at, 0, 40), 33);
+  assert.equal(playedAt(at, 31, 5), 32);
+  assert.equal(playedAt(run(0, 8), 20), -1);
+});
+test("follow: a part of the song as a stretch of the solo", () => {
+  const at = run(31, 65), chart = soloOn(at);
+  assert.deepEqual(stretchOf(chart, at, [8, 15], 0), { a: 18, b: 34 }); // the pickup is a time of its own, so the nearest
+  assert.deepEqual(stretchOf(chart, at, [8, 15], 50), { a: 82, b: 98 });
+  const short = run(12, 10);
+  assert.deepEqual(stretchOf(soloOn(short), short, [8, 15]), { a: 0, b: 8 }); // it begins in the middle of this part
+  assert.equal(stretchOf(soloOn(run(0, 8)), run(0, 8), [16, 23]), null);
 });

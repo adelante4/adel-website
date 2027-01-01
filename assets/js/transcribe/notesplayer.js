@@ -1,12 +1,12 @@
 // Plays a solo that is notes, not a recording: a sampled electric guitar, one note after the other. It has the same controls as the
 // audio engine (engine.js), so loops, speed, pitch and the practice aids work the same. A slower speed moves the notes apart; the guitar keeps its sound.
 // It also keeps the band under the solo in step (backing.js).
-import { placeOf, due } from "./solo.js?v=20270101j";
-import { clamp, fingering, OPEN, TOP_FRET } from "./hands.js?v=20270101j";
-import { recording, touch } from "./touch.js?v=20270101j";
-import { createBacking } from "./backing.js?v=20270101j";
+import { placeOf, due } from "./solo.js?v=20270101k";
+import { clamp, fingering, OPEN, TOP_FRET } from "./hands.js?v=20270101k";
+import { recording, touch } from "./touch.js?v=20270101k";
+import { createBacking } from "./backing.js?v=20270101k";
 
-const DIR = "assets/transcribe/guitar/", V = "?v=20270101j";
+const DIR = "assets/transcribe/guitar/", V = "?v=20270101k";
 const AHEAD = 1.3; // seconds of notes handed to the sound card at a time, enough for a page in the background
 const SLUR = 0.012; // a slurred note begins this far into the recording, behind the pick
 
