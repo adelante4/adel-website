@@ -52,7 +52,7 @@ Open it with `python3 -m http.server 8000` at `http://localhost:8000/app/`.
 
 **Selling it.** `app/js/config.js` holds the switch `SELLING`, the prices, the addresses of the shop and the seller. While `SELLING` is false, everything is open. When it is true, the first tune is free, seven days are open for a try, and a licence key opens the rest. `tools/app/licence.mjs` makes the key pair and signs keys. A year key carries its last day, so sign year keys for each sale or in batches. Sending the key after a sale is not built: the shop does it. GitHub Pages does not allow a commercial service, so `node tools/app/pack.mjs <folder>` writes the whole app into one folder for another host, with a `_headers` file.
 
-**Known limits.** Through loudspeakers the microphone loses about one note in twelve. A trombone is heard about 0.15 s late. Nobody has played it on a real instrument, a real phone or in Safari yet.
+**Known limits.** Through loudspeakers the band plays at half its level, so that the microphone hears the player; it can still lose a note in twelve. A trombone is heard about 0.15 s late. Nobody has played it on a real instrument, a real phone or in Safari yet.
 
 ## Solos
 

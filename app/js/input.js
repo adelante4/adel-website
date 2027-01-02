@@ -75,12 +75,15 @@ export function openMicrophone() {
           for (const f of strikers) f({ beat: band.beatAt(n.t, micLag()), source: "mic" });
         }
         const s = ear.state;
+        // Through speakers the band covers the player, so it steps back. With headphones it need not.
+        band.level(s.mode === "headphones" ? 1 : 0.5);
         if (s.mode === "speakers" && s.roundTrip && Math.abs(s.roundTrip - cal) > 0.002) localStorage.setItem(CAL, String((cal = s.roundTrip)));
       }, { source: node });
       const track = stream?.getAudioTracks()[0];
       mic = { ...open, stream, node, inputLatency: track?.getSettings?.().latency ?? 0, close: () => (open.close(), stream?.getTracks().forEach((t) => t.stop())) };
       track?.addEventListener("ended", closeMicrophone);
       mode = "mic";
+      band.level(0.5);
       return "";
     } catch (err) {
       band.audio.setRecording(false);
@@ -94,6 +97,7 @@ export function closeMicrophone() {
   mic?.close();
   mic = ear = notes = null;
   band.audio.setRecording(false);
+  band.level(1);
   if (mode === "mic") mode = "screen";
 }
 /** Connects MIDI keyboards. Gives "" when one is there, or the words to show. */

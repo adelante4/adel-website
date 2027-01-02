@@ -318,7 +318,7 @@ export const appScenes = {
       await page.getByLabel("How you play").selectOption({ label: "Microphone" });
       await page.getByRole("button", { name: "Close" }).click();
       await open(page, "#track/porch/roots");
-      out.push(same("The first step is played, not a question", "find", await kind(page)));
+      out.push(same("The first step is played, not a question", "along", await kind(page)));
       await page.locator(".how").click();
       await mic(page);
       for (let n = 0; n < (await page.locator(".dots i").count()); n++) {

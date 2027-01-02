@@ -16,6 +16,9 @@ let setup = defaultState();
 const transport = createTransport(() => setup);
 let now = null; // what plays: { run, timer, end, lead, lines, onEnd }
 let asked = 0;
+let soft = 1;
+/** The band plays at this share of its level from the next start on. Softer when a microphone hears it through speakers. */
+export const level = (share) => (soft = share);
 
 function setupFor({ form, bpm, band = "swing", mute = "", click = 0, countIn = 1 }) {
   const { setup: s } = applyBand(defaultState(), BAND_STYLES.find((b) => b.id === band) ?? BAND_STYLES.find((b) => b.id === "swing"));
@@ -26,6 +29,7 @@ function setupFor({ form, bpm, band = "swing", mute = "", click = 0, countIn = 1
   s.groove.intensity = 0.5;
   s.groove.fills = false;
   s.mix = { ...s.mix, click, chords: mute === "chords" || mute === "all" ? 0 : 0.7, bass: mute === "bass" || mute === "all" ? 0 : 0.75, groove: mute === "all" ? 0 : 0.7 };
+  for (const part of ["chords", "bass", "groove"]) s.mix[part] *= soft;
   return s;
 }
 /** Loads the sounds of a band before it is needed. */
