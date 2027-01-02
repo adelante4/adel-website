@@ -65,7 +65,7 @@ async function play(skill) {
   const go = page.locator(".foot").getByRole("button", { name: /^(Start|Count me in|Listen and answer|Try again|Play again)$/ });
   if (!["find", "along", "rhythm", "echo", "solo"].includes(kind)) return `This step is not played. ${await look()}`;
   if (kind !== "find") {
-    await go.click();
+    if (await go.count()) await go.click();
     await sleep(200);
     if (await page.locator("dialog[open]").count()) return `A question first. ${await look()}`;
   }
@@ -90,8 +90,9 @@ async function play(skill) {
       last = key;
       await sleep(Math.random() * 280);
       const t = tonesOf(s.chord);
-      const pc = s.want === "?" ? (Math.random() < 0.7 ? t[/root/.test(s.title) ? "root" : /7th/.test(s.title) ? "seventh" : "third"] : t.fifth) : pcOf(s.want);
+      const pc = s.want === "?" ? (Math.random() < 0.7 ? t[/root/.test(s.title) ? "root" : /7th/.test(s.title) ? "seventh" : "third"] : t.fifth) : pcOf(s.want.split(" ")[0]);
       await hit(miss(pc));
+      if (s.want.includes(" ")) await hit(miss(pcOf(s.want.split(" ")[1])));
       if (kind === "solo") for (const d of [t.fifth, t.seventh, t.root].slice(0, Math.floor(Math.random() * 4))) await sleep(250), await hit(miss(d));
     } else if (kind === "echo") {
       const phase = await page.locator(".phase").innerText();

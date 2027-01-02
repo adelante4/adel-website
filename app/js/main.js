@@ -4,9 +4,10 @@ import { sleeveBox, cat, colourOf } from "./art.js?v=20270102c";
 import { createStore, tapes } from "./store.js?v=20270102c";
 import { TUNES, tuneOf } from "./tunes.js?v=20270102c";
 import { tracksOf, trackSteps, aboutOf, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102c";
-import { GOALS, LEVELS, streak, week, today, rank, xpOf, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
+import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
 import { INSTRUMENTS, instrumentOf } from "./theory.js?v=20270102c";
 import { readChart, nameKey } from "./addtune.js?v=20270102c";
+import { transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
 import { readLicence, planOf, mayOpen } from "./licence.js?v=20270102c";
 import { NAME, SELLING, CHECKOUT, PRICE, TRIAL_DAYS } from "./config.js?v=20270102c";
 import { run } from "./runner.js?v=20270102c";
@@ -20,7 +21,7 @@ const plan = () => planOf(store.get(), licence, today());
 const go = (hash) => (location.hash === hash ? draw() : (location.hash = hash));
 const player = (tune) => {
   const s = store.get();
-  return { instrument: s.profile?.instrument, pace: tune ? s.pace[tune.id] ?? LEVELS.find((l) => l.id === s.profile?.level)?.pace : LEVELS.find((l) => l.id === s.profile?.level)?.pace, names: s.settings.names };
+  return { level: s.profile?.level, seen: Object.keys(s.skills), instrument: s.profile?.instrument, pace: tune ? s.pace[tune.id] ?? LEVELS.find((l) => l.id === s.profile?.level)?.pace : LEVELS.find((l) => l.id === s.profile?.level)?.pace, names: s.settings.names };
 };
 const tunes = () => [...TUNES, ...store.get().own];
 const now = () => tuneOf(store.get().current, store.get().own) ?? TUNES[0];
@@ -54,18 +55,23 @@ function learn() {
   const done = doneIn(tune);
   const row = streak(s.days, today());
   const day = s.days[today()] ?? { sec: 0, xp: 0 };
+  const played = Object.keys(s.days).filter((d) => s.days[d].xp > 0).sort();
+  const total = played.length;
+  const away = total ? daysBetween(played.at(-1), today()) : 0;
   const min = day.sec ? Math.max(1, Math.round(day.sec / 60)) : 0;
   const open = mayOpen(plan(), tune.id);
   frame("learn",
     h("section.day", { "aria-label": "Today" },
       h("div.week", {}, week(s.days, today()).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, { title: d.day }, d.letter))),
-      h("p", {}, row.n > 1 ? h("b", {}, `${row.n} days in a row`) : h("b", {}, row.n ? "Day 1" : "No run yet"), h("span", {}, `${min} of ${s.profile.goal} minutes today`))),
+      h("p", {}, h("b", {}, row.n > 1 ? `${row.n} days in a row` : row.today ? "Day 1 is done" : row.n ? "Day 2 is waiting" : row.best > 1 ? `Best run: ${row.best} days` : "Day 1 is waiting"), h("span", {}, `${min} of ${s.profile.goal} min today`))),
+    away > 3 ? h("p.back", {}, h("b", {}, "Good to have you back."), ` Everything you earned is still here: ${total} ${total === 1 ? "day" : "days"} of practice and ${xpOf(s)} points.`) : null,
     h("section.tune-head", { style: `--c:${colourOf(tune)}` },
       sleeveBox(tune, done / list.length),
       h("div", {}, h("h1", {}, tune.name), h("p", {}, aboutOf(tune, s.profile.instrument)),
         !open ? h("button.primary", { onclick: offer }, "Open this tune") : next ? h("a.primary.play", { href: `#track/${next.key}` }, icon("play"), done || Object.keys(s.tracks).some((k) => k.startsWith(`${tune.id}/`)) ? "Continue" : "Start", h("small", {}, next.name)) : h("a.primary.play", { href: `#jam/${tune.id}` }, icon("play"), "Play it", h("small", {}, "You know this tune")),
         next ? null : h("a.second", { href: "#tunes" }, "Pick the next tune"))),
-    due(s, today()).length >= 3 ? h("a.due", { href: "#run/review" }, h("span", {}, h("b", {}, "Refresh what you know"), h("small", {}, `${due(s, today()).length} things are getting rusty`)), icon("next")) : null,
+    due(s, today()).length >= 3 && (total > 1 || away > 3) ? h("a.due", { href: "#run/review" }, h("span", {}, h("b", {}, away > 3 ? "Start with something short" : "Keep it fresh"), h("small", {}, "4 minutes with things you learned")), icon("next")) : null,
+    installHint(),
     [0, 1, 2, 3].map((w) => {
       const all = list.filter((t) => t.week === w);
       const left = all.filter((t) => !isDone(s, t.key));
@@ -74,6 +80,27 @@ function learn() {
         left.length && w < 3 && open ? h("button.quiet", { onclick: () => skip(tune, all, w) }, "I know this, skip the week") : null);
     }),
   );
+}
+// An app on the home screen keeps its progress: a browser may clear the data of a page that is not visited for a week.
+let prompt = null;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  prompt = e;
+});
+function installHint() {
+  const s = store.get();
+  if (!Object.keys(s.tracks).length) return null;
+  navigator.serviceWorker?.controller?.postMessage("sounds");
+  const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const phone = /iPhone|iPad|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  if (inApp || s.settings.hinted || !(prompt || phone)) return null;
+  const done = () => (store.set({ ...store.get(), settings: { ...store.get().settings, hinted: true } }), draw());
+  return h("div.install", {}, h("span", {}, h("b", {}, "Put the app on your home screen"), h("small", {}, "It opens without a connection, and your browser does not clear your progress.")),
+    h("button.second", { onclick: async () => {
+      if (prompt) return void (await prompt.prompt(), done());
+      const ios = /iPhone|iPad|Mac/.test(navigator.userAgent);
+      sheet("On your home screen", (close) => h("div.picks", {}, h("p", {}, ios ? "Tap the share button of Safari, then \"Add to Home Screen\"." : "Open the menu of your browser, then \"Add to Home screen\" or \"Install app\"."), h("button.primary", { onclick: () => (close(), done()) }, "Done")));
+    } }, "Show me"), h("button.round", { "aria-label": "Not now", onclick: done }, icon("close")));
 }
 function trackRow(t, n, isNext, open) {
   const s = store.get().tracks[t.key];
@@ -118,7 +145,7 @@ function practise() {
   const list = due(s, today());
   const row = (href, title, text) => h("a.row-link", { href }, h("span", {}, h("b", {}, title), h("small", {}, text)), icon("next"));
   frame("practise", h("h1", {}, "Practise"),
-    h("a.hero", { href: "#run/review" }, h("span", {}, h("b", {}, "Refresh"), h("small", {}, list.length ? `${list.length} ${list.length === 1 ? "thing is" : "things are"} due today. About 4 minutes.` : Object.keys(s.skills).length ? "Nothing is due. A mix of what you know." : "A short mix of notes, ears and time.")), h("span.go", {}, icon("play"))),
+    h("a.hero", { href: "#run/review" }, h("span", {}, h("b", {}, "Refresh"), h("small", {}, list.length ? `${list.length} ${list.length === 1 ? "thing" : "things"} to keep fresh. About 4 minutes.` : Object.keys(s.skills).length ? "A mix of what you learned. About 4 minutes." : "A short mix of notes, ears and time.")), h("span.go", {}, icon("play"))),
     h("section", {}, h("h2", {}, "One thing at a time"), h("div.rows", {}, DRILLS.map((d) => row(`#run/${d.id}`, d.name, d.text)))),
     h("section", {}, h("h2", {}, "Play with the band"), h("div.rows", {}, knownTunes().map((t) => row(`#jam/${t.id}`, t.name, `${t.form.length > 16 ? 2 : 4} times through, and it is recorded`)))));
 }
@@ -139,19 +166,23 @@ function shelf() {
 }
 function addTune() {
   sheet("Add a tune", (close) => {
+    const ins = instrumentOf(store.get().profile.instrument);
+    const pitch = ins.up ? h("select", { id: "t-pitch" }, h("option", { value: "written" }, `Written for my ${ins.name.toLowerCase().replace(/ or .*/, "")}`), h("option", { value: "concert" }, "Concert pitch, like a piano reads them")) : null;
     const name = h("input", { id: "t-name", autocomplete: "off", maxlength: 60 });
     const text = h("textarea", { id: "t-chords", rows: 6, spellcheck: "false", placeholder: "Dm7 | G7 | Cmaj7 | A7" });
     const style = h("select", { id: "t-band" }, [["swing", "Swing"], ["bossa", "Bossa"], ["ballad", "Ballad"]].map(([v, n]) => h("option", { value: v }, n)));
     const said = h("p.warn", { role: "status" });
     const save = () => {
       const r = readChart(text.value);
+      const as = pitch?.value === "written" && !/ireal/i.test(text.value);
+      const back = (c) => (as ? transposeChord(c, -ins.up) : c);
       if (r.error) return void (said.textContent = r.error);
-      const t = { id: `own-${Date.now().toString(36)}`, name: name.value.trim() || r.name || "My tune", key: r.key ?? nameKey(r.form), band: r.band ?? style.value, bpm: r.bpm || { swing: 130, bossa: 124, ballad: 66 }[style.value], form: r.form };
+      const t = { id: `own-${Date.now().toString(36)}`, name: name.value.trim() || r.name || "My tune", key: back(r.key ?? nameKey(r.form)), band: r.band ?? style.value, bpm: r.bpm || { swing: 130, bossa: 124, ballad: 66 }[style.value], form: r.form.map((b) => b.map(back)), kinds: Object.fromEntries(Object.entries(r.kinds ?? {}).map(([c, k]) => [back(c), k])) };
       store.set({ ...store.get(), own: [...store.get().own, t], current: t.id });
       close();
       go("#learn");
     };
-    return h("div.form", {}, h("label", { for: "t-name" }, "Name"), name, h("label", { for: "t-chords" }, "Chords, or an iReal Pro link"), text, h("label", { for: "t-band" }, "Band"), style, said, h("button.primary", { onclick: save }, "Add this tune"));
+    return h("div.form", {}, h("label", { for: "t-name" }, "Name"), name, h("label", { for: "t-chords" }, "Chords, or an iReal Pro link"), text, pitch ? h("label", { for: "t-pitch" }, "These chords are") : null, pitch, h("label", { for: "t-band" }, "Band"), style, said, h("button.primary", { onclick: save }, "Add this tune"));
   });
 }
 function removeTune() {
@@ -184,7 +215,7 @@ function you() {
       h("div", {}, h("dt", {}, "Days in a row"), h("dd", {}, String(row.n))),
       h("div", {}, h("dt", {}, "Practised"), h("dd", {}, total < 3600 ? `${Math.round(total / 60)} min` : `${(total / 3600).toFixed(1)} h`)),
       h("div", {}, h("dt", {}, "Tunes you know"), h("dd", {}, String(learned.length)))),
-    h("section", {}, h("h2", {}, "The last five weeks"), h("div.cal", { role: "img", "aria-label": `${days.filter((d) => s.days[d]?.xp).length} days with practice in five weeks` }, days.map((d) => h("i", { title: d, "data-l": !s.days[d]?.xp ? 0 : s.days[d].sec < 300 ? 1 : s.days[d].sec < (s.profile.goal || 10) * 60 ? 2 : 3 }))), h("p.note", {}, `You can miss two days a month without losing your run. ${row.rest} left this month.`)),
+    h("section", {}, h("h2", {}, "The last five weeks"), h("div.cal", { role: "img", "aria-label": `${days.filter((d) => s.days[d]?.xp).length} days with practice in five weeks` }, days.map((d) => h("i", { title: d, "data-l": !s.days[d]?.xp ? 0 : s.days[d].sec < 300 ? 1 : s.days[d].sec < (s.profile.goal || 10) * 60 ? 2 : 3 }))), h("p.note", {}, `You can miss two days a month and your run goes on. ${row.rest ? `${row.rest} left this month.` : ""}${row.best > row.n ? ` Your best run is ${row.best} days.` : ""}`)),
     h("section", {}, h("h2", {}, "What sticks"), areas.some((a) => a.n) ? h("div.areas", {}, areas.map((a) => h("div.area", {}, h("span", {}, a.name), h("div.meter", {}, h("i", { style: `width:${Math.round((a.now ?? 0) * 100)}%` })), h("b", {}, a.now === null ? "" : `${Math.round(a.now * 100)}%`)))) : h("p.lead", {}, "After your first track you see here which skills are strong and which ones fade.")),
     h("section", {}, h("h2", {}, "Your solos"), s.takes.length ? h("ul.takes", {}, [...s.takes].reverse().slice(0, 12).map(takeRow)) : h("p.lead", {}, "When you play the gig of a tune, the recording is kept here. In a year you will want to hear the first one.")));
 }
@@ -217,6 +248,7 @@ function settings() {
     choose("s-goal", "Goal for a day", GOALS.map((g) => [g, `${g} minutes`]), s().profile.goal, (v) => put({ profile: { ...s().profile, goal: Number(v) } })),
     choose("s-in", "How you play", [["", "Ask me"], ["mic", "Microphone"], ["midi", "MIDI keyboard"], ["screen", "On the screen"]], s().settings.input, (v) => put({ settings: { ...s().settings, input: v } })),
     choose("s-theme", "Colours", [["", "Like the device"], ["light", "Light"], ["dark", "Dark"]], s().settings.theme, (v) => put({ settings: { ...s().settings, theme: v } })),
+    check("s-free", "Hands free: start and go on without a tap, and ask only what I can play", s().settings.free, (v) => put({ settings: { ...s().settings, free: v } })),
     check("s-names", "Show the names of the notes while the band plays", s().settings.names, (v) => put({ settings: { ...s().settings, names: v } })),
     check("s-sounds", "Play a sound for right and wrong", s().settings.sounds, (v) => (put({ settings: { ...s().settings, sounds: v } }), band.setQuiet(!v))),
     h("h3", {}, "A reminder"), h("button.second", { onclick: remind }, "Add practice to my calendar"),
@@ -323,4 +355,4 @@ async function start() {
 }
 addEventListener("hashchange", draw);
 start();
-if ("serviceWorker" in navigator && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && (!/^(localhost|127\.)/.test(location.hostname) || new URLSearchParams(location.search).has("offline"))) navigator.serviceWorker.register(`sw.js?v=${new URL(import.meta.url).searchParams.get("v")}`).catch(() => {});

@@ -3,19 +3,30 @@
 // Each view gets a box and `go`: go.foot(...) fills the bar at the bottom, go.verdict(ok, title, text) shows how it went
 // and go.next(score) ends the step.
 import { h, icon, chordText } from "./dom.js?v=20270102c";
-import { chordOf } from "./theory.js?v=20270102c";
+import { chordOf, instrumentOf } from "./theory.js?v=20270102c";
+import { createPad } from "./pads.js?v=20270102c";
 import * as band from "./band.js?v=20270102c";
 
 const primary = (text, press) => h("button.primary", { onclick: press }, text);
 export const hear = (what, label = "Hear it") => h("button.hear", { onclick: () => band.sound(what) }, icon("sound"), label);
 
-export function cardView(box, step, go) {
+export function cardView(box, step, go, store) {
   const c = step.chord ? chordOf(step.chord, step.flats) : null;
   box.append(h("h1", {}, step.title), h("p.lead", {}, step.text));
   if (c) {
     const notes = c.tones.map((t) => t.semis);
     const low = 53 + ((chordOf(step.sounds).root - 53 + 120) % 12);
     box.append(h("div.tones", { role: "group", "aria-label": `The notes of ${c.label}` }, h("button.tone.whole", { onclick: () => band.sound({ chord: notes.map((n) => low + n) }) }, chordText(c.name, c.kind), h("small", {}, "all")), c.tones.map((t) => h("button.tone", { onclick: () => band.key(low + t.semis) }, t.name, h("small", {}, t.degree === "1" ? "root" : t.degree)))));
+  }
+  if (step.pair) box.append(h("div.options.two", {}, step.pair.map((p) => h("button.option.tap", { onclick: () => band.sound({ chord: p.notes }) }, icon("sound"), h("span", {}, p.name)))));
+  if (step.places) {
+    // Where the note is, on the keys or the neck of this player. It can be tapped and heard.
+    const pad = createPad(instrumentOf(store.get().profile?.instrument), step.flats);
+    pad.show(step.roots ?? []);
+    pad.show(step.places, "aim");
+    box.append(h("div.pad", {}, pad.el));
+    document.body.classList.add("has-pad");
+    go.leave(() => document.body.classList.remove("has-pad"));
   }
   go.foot(primary("Continue", () => go.next(null)));
 }
@@ -72,7 +83,7 @@ export function orderView(box, step, go) {
     go.verdict(ok, ok ? "Right" : "Not yet", ok ? "" : `It goes ${step.answer.join(", ")}.`);
     go.foot(primary("Continue", () => go.next(right / step.answer.length)));
   });
-  box.append(h("h1", {}, step.q), h("button.hear", { onclick: () => band.play({ form: step.form, bpm: step.bpm, band: step.band }) }, icon("sound"), "Hear these four bars"), row, pool);
+  box.append(h("h1", {}, step.q), h("button.hear", { onclick: () => band.playing() ? band.stop() : band.play({ form: step.form, bpm: step.bpm, band: step.band }) }, icon("sound"), "Hear these four bars"), row, pool);
   draw();
   go.foot(check);
 }
@@ -129,7 +140,7 @@ export function listenView(box, step, go) {
     label();
   } });
   label();
-  box.append(h("h1", {}, step.title), h("p.lead", {}, step.head ? "Hear it once through. Follow the chords with your eyes and hum the melody." : "Hear the band play your chart once through. Follow the chords with your eyes."), button, c.el);
+  box.append(h("h1", {}, step.title), h("p.lead", {}, step.head ? "Hear it once through. Follow the chords with your eyes and hum the melody." : "Hear the band play your chart once through. Follow the chords with your eyes.", step.written ? ` The chords and the notes are written for ${step.written}.` : ""), button, c.el);
   go.foot(primary("Continue", () => go.next(null)));
   go.leave(() => cancelAnimationFrame(raf));
 }

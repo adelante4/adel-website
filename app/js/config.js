@@ -7,3 +7,5 @@ export const PRICE = { year: "€59", life: "€129" };
 export const TRIAL_DAYS = 7;
 /** The public half of the key that signs licences. tools/app/licence.mjs makes both halves. */
 export const LICENCE_KEY = null;
+/** Name, address and mail of the one who sells it, one line each. The law asks for it on the terms and the privacy page. */
+export const SELLER = "";

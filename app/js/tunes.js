@@ -50,12 +50,12 @@ export const TUNES = [
     head: "F4 - D4 F4 Ab4 - G4 F4 | G4 - Eb4 G4 Bb4 - _ _ | F4 - D4 F4 Ab4 - G4 F4 | D4 - Bb3 - _ _ _ _ | G4 - Eb4 G4 Db5 - C5 Bb4 | G4 - E4 G4 Db5 - _ _ | D5 - Bb4 - F4 - D4 - | _ B3 D4 F4 Ab4 - G4 F4 | Eb4 - G4 - Bb4 - G4 - | A4 - C5 - Eb5 - C5 - | D5 - Bb4 - B4 - G4 - | C5 - G4 - A4 - F4 -",
     licks: [
       { name: "Two, five, one", from: 8, line: "C4 Eb4 G4 Bb4 A4 - _ _ | _ _ _ _ _ _ _ _", why: "Up {Cm7}, then {B♭} falls a half step into {A}. That one step is the move from the 2 chord to the 5 chord." },
-      { name: "The dark door", from: 7, line: "F4 D4 B3 D4 Ab4 G4 F4 D4 | Eb4 - G4 - _ _ _ _", why: "{G7} is not in the key. {B} and {A♭} are its two strange notes, and both lean into {Cm7}." },
+      { name: "The dark door", from: 7, line: "F4 D4 B3 D4 Ab4 G4 F4 D4 | Eb4 - G4 - _ _ _ _", why: "{B} is not in the key. It is the 3rd of {G7} and leans up into {C}. {A♭} leans the other way, down into {G}." },
       { name: "Around the corner", from: 10, line: "Bb4 F4 D4 F4 B4 G4 F4 D4 | Eb4 G4 C5 G4 A4 - _ _", why: "Four notes for each chord. This turn back to the top is called a turnaround." },
     ],
     rhythm: { name: "Push", hits: [0, 2.5], why: "The second hit comes before beat 4, and it pulls the music forward." },
     ideas: [
-      { title: "Same blues, more road", text: "Still 12 bars, still three lines. But now line 2 climbs through {Edim7}, and line 3 goes {Cm7}, {F7}, {B♭}: a two-five-one.", chord: "Cm7" },
+      { title: "A blues with more chords", text: "A blues has 12 bars in three lines. Bebop players added chords to it: here line 2 climbs through {Edim7}, and line 3 goes {Cm7}, {F7}, {B♭}, a two-five-one.", chord: "Cm7" },
       { title: "Two-five-one", text: "Count up the key: {C} is note 2, {F} is note 5, {B♭} is note 1. Jazz moves home like this more than any other way.", chord: "F7" },
       { title: "The 7th falls into the 3rd", text: "{B♭} is the 7th of {Cm7}. It falls a half step to {A}, the 3rd of {F7}. Follow that one voice and you hear the whole progression.", chord: "Cm7" },
       { title: "A chord from outside", text: "{G7} has a {B}, and the key has none. It is there to push into {Cm7}. When you see it, play its 3rd.", chord: "G7alt" },

@@ -4,7 +4,7 @@ import { parseChord, cleanChord } from "../../assets/js/metronome/chords.js?v=20
 
 /** The many ways to write a chord, as one that the band knows. "" when it is not a chord. */
 export function plainChord(text) {
-  const t = text.trim().replace(/♭/g, "b").replace(/♯/g, "#").replace(/\/[A-G][#b]?$/, "");
+  const t = text.trim().replace(/♭/g, "b").replace(/♯/g, "#").replace(/∆/g, "Δ").replace(/^H/, "B").replace(/\/[A-G][#b]?$/, "");
   const m = /^([A-Ga-g])([#b]?)(.*)$/.exec(t);
   if (!m) return "";
   const q = m[3].replace(/[()\s]/g, "");
@@ -13,6 +13,8 @@ export function plainChord(text) {
     : /^(m|min|-|mi)$/.test(q) ? "m" : /^(m6|-6|min6|m69)$/.test(q) ? "m6" : /^(m|min|-|mi)(7|9|11|13)$/.test(q) ? "m7" : /^(mmaj7|-maj7|mM7|-Δ7?|-\^7?)$/.test(q) ? "m6" : /sus/.test(q) ? "sus4" : /^(7|9|13)$/.test(q) ? q : /^7#11$/.test(q) ? "7#11" : /^(7|9|13|\+7?|aug7?|alt|7alt).*/.test(q) ? "7alt" : null;
   return kind === null ? "" : cleanChord(m[1].toUpperCase() + m[2] + kind, "");
 }
+/** The signs after the root as the player typed them, without a bass note: "G7(b9)/B" gives "7♭9". */
+export const typedKind = (text) => text.trim().replace(/^[A-Ha-h][#b♭♯]?/, "").replace(/\/[A-G][#b♭♯]?$/, "").replace(/[()\s]/g, "").replace(/b/g, "♭").replace(/#/g, "♯").replace(/∆/g, "Δ").slice(0, 10);
 /** The key from the chords: the last chord, when it can be a home, else the first. */
 export function nameKey(form) {
   const flat = form.flat();
@@ -20,7 +22,7 @@ export function nameKey(form) {
   const minor = /^m(?!aj)/.test(home.quality);
   return `${["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"][home.root]}${minor ? "m" : ""}`;
 }
-/** @returns {{ form: string[][], name?: string, bpm?: number, band?: string } | { error: string }} */
+/** @returns {{ form: string[][], kinds?: Record<string, string>, name?: string, bpm?: number, band?: string } | { error: string }} */
 export function readChart(text) {
   const t = text.trim();
   if (!t) return { error: "Write the chords first." };
@@ -35,6 +37,8 @@ export function readChart(text) {
     }
   }
   const form = [];
+  const kinds = {};
+  const wrong = [];
   const bars = t.replace(/\|\||\[|\]/g, "|").split(/[|\n]/).map((b) => b.trim()).filter(Boolean);
   for (const bar of bars) {
     const words = bar.split(/[\s,]+/).filter((w) => w && w !== "/");
@@ -43,13 +47,20 @@ export function readChart(text) {
       form.push([...form.at(-1)]);
       continue;
     }
-    if (words.length > 2) return { error: bars.length === 1 ? "Put a line | between the bars." : `Bar ${form.length + 1} has ${words.length} chords. Two is the most for now.` };
+    if (words.length === 1 && /^N\.?C\.?$/i.test(words[0]) && form.length) {
+      // No chord: the band stays on the one before.
+      form.push([form.at(-1).at(-1)]);
+      continue;
+    }
+    if (words.length > 2 && bars.length === 1) return { error: "Put a line | between the bars." };
+    if (words.length > 2) wrong.push(`bar ${form.length + 1} has ${words.length} chords, and two is the most for now`);
     const chords = words.map(plainChord);
-    const bad = words[chords.indexOf("")];
-    if (bad) return { error: `Bar ${form.length + 1}: "${bad}" is not a chord I know.` };
+    words.forEach((w, i) => (chords[i] ? (kinds[chords[i]] ??= typedKind(w)) : wrong.push(`bar ${form.length + 1}: I do not know the chord "${w}"`)));
     form.push(chords);
   }
+  // All of it at once, so that nobody has to try again for each bar.
+  if (wrong.length) return { error: `Please change ${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}.` };
   if (form.length < 4) return { error: "A tune needs four bars or more." };
   if (form.length > 64) return { error: "64 bars is the most for now." };
-  return { form };
+  return { form, kinds };
 }

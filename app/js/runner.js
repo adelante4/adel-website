@@ -3,22 +3,59 @@ import { h, icon, sheet } from "./dom.js?v=20270102c";
 import { cat } from "./art.js?v=20270102c";
 import { cardView, quizView, orderView, listenView } from "./askview.js?v=20270102c";
 import { findView, alongView, rhythmView, echoView, soloView } from "./playview.js?v=20270102c";
-import { used, paced, practised, finished, pointsFor, starsFor, streak, today } from "./state.js?v=20270102c";
+import { used, paced, practised, finished, pointsFor, starsFor, streak, today, week, rank, xpOf } from "./state.js?v=20270102c";
 import * as band from "./band.js?v=20270102c";
 import { closeMicrophone } from "./input.js?v=20270102c";
 import { tapes } from "./store.js?v=20270102c";
 
+/** A track that was left in the middle goes on from there, on the same day or the next. */
+const resume = {
+  key: "sitin.resume",
+  read(track) {
+    try {
+      const r = JSON.parse(localStorage.getItem(this.key));
+      return r.track === track && r.v === import.meta.url && Date.now() - r.time < 36 * 3600e3 && r.at < r.steps.length ? r : null;
+    } catch {
+      return null;
+    }
+  },
+  write(r) {
+    try {
+      localStorage.setItem(this.key, JSON.stringify({ ...r, v: import.meta.url, time: Date.now() }));
+    } catch {}
+  },
+  drop() {
+    try {
+      localStorage.removeItem(this.key);
+    } catch {}
+  },
+};
 const VIEWS = { card: cardView, quiz: quizView, order: orderView, listen: listenView, find: findView, along: alongView, rhythm: rhythmView, echo: echoView, solo: soloView };
 
+/** What to work on, in the words of a player. */
+function weakWords(skill, step) {
+  const [a, b] = skill.split(":");
+  if (a === "form") return "the order of the chords";
+  if (a === "line") return "playing phrases back by ear";
+  if (a === "ear") return b === "kind" ? "hearing what kind of chord it is" : "hearing one note of a chord";
+  if (a === "time") return `the rhythm "${step.title}"`;
+  if (a === "solo") return "the notes you land on when the chord changes";
+  return { root: "the roots", third: "the 3rds", seventh: "the 7ths", voice: "the voice that moves by small steps" }[a === "play" ? b : a] ?? "finding the notes";
+}
 /**
  * `track`: its key when it is one of a tune. `tune`: the tune whose tempo follows the player. `leave(next)` closes the
  * runner. `after`: what comes next, { name, go }.
  */
 export function run(root, { title, steps: first, track = "", tune = "", store, leave, after = null }) {
-  const steps = first.map((s) => ({ ...s }));
-  const scores = [];
+  const free = store.get().settings.free;
+  const kept = track ? resume.read(track) : null;
+  // Hands free there are only steps that an instrument can answer.
+  const own = free ? first.filter((s) => !["quiz", "order"].includes(s.t)) : first;
+  const steps = kept?.steps ?? (own.length ? own : first).map((s) => ({ ...s }));
+  const scores = kept?.scores ?? [];
   const told = []; // { skill, score }
-  let at = 0;
+  let at = kept?.at ?? 0;
+  const save = () => track && at > 0 && at < steps.length && resume.write({ track, at, steps, scores });
   let leaving = null;
   let keys = null;
   let since = performance.now();
@@ -41,22 +78,43 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
   el.addEventListener("pointerdown", count);
   const onKey = (e) => {
     if (e.target.closest?.("dialog")) return;
-    if (e.key === "Enter" && !e.target.closest("button")) foot.querySelector(".primary:not([disabled])")?.click();
+    if (["Enter", "PageDown", "ArrowRight"].includes(e.key) && !e.target.closest("button")) foot.querySelector(".primary:not([disabled])")?.click();
     else keys?.(e.key);
   };
   addEventListener("keydown", onKey);
   const hidden = () => (document.hidden ? count() : (since = performance.now()));
   document.addEventListener("visibilitychange", hidden);
 
+  // Hands free: the next button is pressed by itself after a while. The seconds show on the button.
+  let wait = 0;
+  const calmDown = () => clearInterval(wait);
+  function soon(sec) {
+    calmDown();
+    const b = foot.querySelector(".primary");
+    if (!b) return;
+    const text = b.textContent;
+    let left = sec;
+    b.textContent = `${text} (${left})`;
+    wait = setInterval(() => {
+      if (!b.isConnected || document.querySelector("dialog[open]")) return calmDown();
+      b.textContent = `${text} (${--left})`;
+      if (left <= 0) calmDown(), b.click();
+    }, 1000);
+  }
+  const autoStart = () => soon(steps[at].t === "card" ? 12 : steps[at].t === "listen" ? 40 : 5);
+
   const go = {
+    live: (on) => el.classList.toggle("live", on),
     foot: (...kids) => foot.replaceChildren(...kids),
     clear() {
       verdict.replaceChildren();
       el.dataset.verdict = "";
     },
     verdict(ok, head, text) {
-      el.dataset.verdict = ok ? "ok" : "no";
-      verdict.replaceChildren(cat(ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), text ? h("p", {}, text) : null));
+      el.classList.remove("live");
+      el.dataset.verdict = ok === "mid" ? "mid" : ok ? "ok" : "no";
+      if (free) setTimeout(() => soon(7));
+      verdict.replaceChildren(cat(ok === "mid" ? "calm" : ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), text ? h("p", {}, text) : null));
     },
     keys: (f) => (keys = f),
     leave: (f) => (leaving = f),
@@ -79,6 +137,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
     },
   };
   function tidy() {
+    calmDown();
+    go.live(false);
     leaving?.();
     leaving = keys = null;
     band.stop();
@@ -95,6 +155,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
     main.className = `step step-${steps[at].t}`;
     if (steps[at].again) main.append(h("p.again", {}, "One more time"));
     VIEWS[steps[at].t](main, steps[at], go, store, { keep });
+    save();
+    if (free) autoStart();
     main.focus({ preventScroll: true });
     main.scrollTo(0, 0);
   }
@@ -123,7 +185,7 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
   function quit() {
     if (at === 0 || at >= steps.length) return close();
     band.stop();
-    sheet("Stop here?", (shut) => h("div.picks", {}, h("p", {}, "Your minutes count. The track starts from the beginning next time."), h("button.primary", { onclick: () => {
+    sheet("Stop here?", (shut) => h("div.picks", {}, h("p", {}, track ? "Your minutes count, and the track goes on from here next time." : "Your minutes count."), h("button.primary", { onclick: () => {
       count();
       store.set(practised(store.get(), today(), { xp: Math.min(10, at), sec: Math.round(sec) }));
       shut();
@@ -133,6 +195,7 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
 
   function finish() {
     count();
+    resume.drop();
     const day = today();
     const score = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 1;
     const xp = track || scores.length ? pointsFor(score) : 5;
@@ -144,6 +207,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
     const now = streak(s.days, day);
     const goal = (s.profile?.goal ?? 10) * 60;
     const done = s.days[day].sec;
+    const was = rank(xpOf(s) - xp);
+    const level = rank(xpOf(s));
     const weak = told.filter((t) => t.score < 0.8 && t.step.t !== "quiz").sort((a, b) => a.score - b.score)[0] ?? told.filter((t) => t.score < 0.8)[0];
     const passed = stars > 0;
     bar.style.width = "100%";
@@ -153,12 +218,14 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       cat(passed ? "glad" : "calm"),
       h("h1", {}, passed ? `${title}: done` : `${title}: not there yet`),
       h("div.stars", { role: "img", "aria-label": `${stars} of 3 stars` }, [1, 2, 3].map((i) => h(`span${i <= stars ? ".on" : ""}`, {}, icon("star")))),
+      !before.today ? h("div.week.big", { "aria-hidden": "true" }, week(s.days, day).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, {}, d.letter))) : "",
+      level.name !== was.name ? h("p.rank", {}, h("small", {}, "New rank"), h("b", {}, level.name)) : "",
       h("dl.facts", {},
-        h("div", {}, h("dt", {}, "Right"), h("dd", {}, `${Math.round(score * 100)}%`)),
+        ...(steps.every((x) => x.t === "solo") ? [] : [h("div", {}, h("dt", {}, "Right"), h("dd", {}, `${Math.round(score * 100)}%`))]),
         h("div", {}, h("dt", {}, "Points"), h("dd", {}, `+${xp}`)),
         h("div", {}, h("dt", {}, "Today"), h("dd", {}, `${Math.max(1, Math.round(done / 60))} of ${goal / 60} min`))),
-      h("p.lead", {}, !before.today ? (now.n === 1 ? "Day 1. Come back tomorrow and it is a run." : `${now.n} days in a row.`) : done >= goal && done - sec < goal ? "That is your goal for today." : ""),
-      weak ? h("p.lead", {}, `To work on: ${weak.step.title ?? weak.step.q ?? "finding the notes"}${/[.?!]$/.test(weak.step.title ?? weak.step.q ?? "") ? "" : "."}`) : "",
+      h("p.lead", {}, !before.today ? (now.n === 1 ? "That is day 1. Play tomorrow too and you have two in a row." : `${now.n} days in a row!`) : done >= goal && done - sec < goal ? "That is your goal for today." : ""),
+weak && weak.score < 0.8 ? h("p.lead", {}, `Next time: ${weakWords(weak.skill, weak.step)}.`) : "",
     );
     go.foot(...(passed && after ? [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => close(after.go) }, `Next: ${after.name}`)] : passed ? [h("button.primary", { onclick: () => close() }, "Done")] : [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => {
       steps.splice(0, steps.length, ...first.map((x) => ({ ...x })));

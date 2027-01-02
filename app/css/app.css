@@ -312,3 +312,66 @@ small { font-size: .84rem; }
   .step { padding-top: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+/* after the first round of tests */
+.run[data-verdict="mid"] .foot { background: color-mix(in srgb, var(--gold) 20%, var(--paper)); border-color: transparent; }
+.run[data-verdict="mid"] .second { background: color-mix(in srgb, var(--paper) 70%, transparent); }
+.heard { display: flex; gap: 8px; align-items: baseline; justify-content: flex-end; }
+.heard small { font-size: .8rem; font-weight: 500; color: var(--dim); }
+.option.tap { background: var(--soft); border-color: transparent; }
+.back { background: var(--soft); border-radius: 14px; padding: 14px 16px; }
+.week.big { gap: 8px; justify-content: center; }
+.week.big i { width: 34px; height: 34px; font-size: .9rem; }
+.week.big .now { animation: pop .6s .2s backwards; }
+.rank { display: grid; gap: 2px; }
+.rank small { color: var(--dim); }
+.rank b { font-size: 1.5rem; font-weight: 850; }
+/* While the band plays only the music is on the screen, and the keys never hide. */
+.live .lead, .live .how { display: none; }
+.live .step h1 { font-size: 1.1rem; }
+.live .stage-line { min-height: 0; justify-content: flex-end; }
+.step > .pad:not(:empty) { position: sticky; bottom: -18px; z-index: 2; background: var(--paper); padding: 8px 0 18px; margin-bottom: -18px; }
+.run:is([data-verdict="ok"], [data-verdict="mid"], [data-verdict="no"]) .step > .pad { position: static; }
+@media (max-width: 400px) { .week { gap: 3px; } .week i { width: 24px; height: 24px; } .week.big i { width: 32px; height: 32px; } }
+/* A tablet on a music stand: the chord and the next one can be read from two metres away. */
+@media (min-width: 760px) and (min-height: 700px) {
+  .run-top, .step, .foot-in, .verdict { max-width: 980px; }
+  .live .now { font-size: 6.5rem; }
+  .live .tones-of { font-size: 2.6rem; }
+  .live .next { font-size: 2.6rem; }
+  .live .stage { min-height: 170px; }
+  .live .count { font-size: 7rem; }
+  .live .phase { font-size: 2.8rem; }
+  .step .chart.small .bar, .step .chart .bar { min-height: 92px; }
+  .step .ch { font-size: 1.9rem; }
+  .step .two .ch { font-size: 1.3rem; }
+  .step .ch em { font-size: 1.25rem; }
+  .live .line { height: 240px; }
+  .live .line i { font-size: 1.2rem; height: 34px; }
+}
+
+/* the pages about the app */
+.paper-top, .paper-in { max-width: 860px; margin: 0 auto; padding: 16px 20px; }
+.paper-top { display: flex; justify-content: space-between; align-items: center; }
+.paper-top .brand { font-size: 1.5rem; font-weight: 850; font-stretch: 80%; text-decoration: none; }
+.paper-in { display: grid; gap: 34px; }
+.paper-in section { display: grid; gap: 12px; }
+.paper-in h1 { font-size: clamp(2rem, 6vw, 3.1rem); }
+.paper-in h2 { font-size: 1.4rem; }
+.paper-in section > p, .paper-in details p, .paper-in li { max-width: 64ch; }
+.paper-in .hero-in { grid-template-columns: 1fr 250px; gap: 40px; align-items: center; }
+.hero-in > div { display: grid; gap: 16px; justify-items: start; }
+.hero-in img { width: 100%; height: auto; border: 1.5px solid var(--line); border-radius: 26px; }
+.weeks { padding-left: 1.3em; display: grid; gap: 12px; }
+.weeks b { display: block; }
+.plain { padding-left: 1.2em; display: grid; gap: 8px; }
+.price { font-size: 1.25rem; font-weight: 750; }
+#prices { display: grid; gap: 12px; justify-items: start; }
+.paper-in details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.paper-in summary { font-weight: 700; cursor: pointer; }
+.paper-in details p { padding-top: 8px; }
+footer.paper-in { display: flex; gap: 10px; padding-bottom: 40px; }
+@media (max-width: 640px) { .paper-in .hero-in { grid-template-columns: 1fr; } .hero-in img { max-width: 250px; justify-self: center; } }
+.install { background: var(--soft); border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.install span { display: grid; }
+.install small { color: var(--dim); }
