@@ -1,7 +1,7 @@
 // One file with everything a person keeps on this device, to open it on another one. Pure code.
 
 /** What goes into the file, by its name in localStorage. */
-export const KEPT = ["adelSongs", "adelProgressions", "adelLickBook", "adelMetronome", "adelSitDrill", "adelListenTakes", "adelListenLines"];
+export const KEPT = ["adelSongs", "adelProgressions", "adelLickBook", "adelMetronome", "adelSitDrill", "adelListenTakes", "adelListenLines", "adelPath", "adelChopsSessions"];
 const MARK = "adel-website songs";
 
 /** The text of the file. `sessions` are the loops and settings of recordings, without the sound. */

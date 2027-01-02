@@ -26,9 +26,9 @@ const SOUNDS = {
 };
 
 // Recorded hits (Versilian Community Sample Library, CC0). Each voice has three files.
-import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20270102a";
-import { createSampler } from "./sampler.js?v=20270102a";
-import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20270102a";
+import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20270102b";
+import { createSampler } from "./sampler.js?v=20270102b";
+import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20270102b";
 
 const SYNTH_KEYS = new Set(["rhodes", "organ", "pad", "juno", "drone", "glass", "supersaw"]);
 // Bass bus voicing; the makeup keeps the level where the per-sound trims were measured.
@@ -292,6 +292,7 @@ export function createAudio(options = {}) {
       setMix(mix);
       return {
         trims: new Map(),
+        basses: [],
         out: clickBus,
         countOut: countBus,
         chords: chordBus,
@@ -380,6 +381,9 @@ export function createAudio(options = {}) {
       tone.Q.value = 0.5;
       voice.connect(tone);
       tone.connect(via(run, "bass", art === "dead" ? trimOf(BASSES, "round") * level : trim));
+      // The notes that are over leave the graph, so a long session costs no more than a short one.
+      run.basses = run.basses.filter((b) => b.until > ctx.currentTime || b.tone.disconnect());
+      run.basses.push({ tone, until: when + seconds + 2 });
       const prev = run.lastBass;
       if (prev && prev.until > when) {
         prev.voice.gain.setValueAtTime(1, Math.max(prev.when, when - 0.004));
@@ -417,6 +421,7 @@ export function createAudio(options = {}) {
           env.gain.value = Math.max(0.0002, gain);
           src.connect(env);
           env.connect(dest);
+          src.onended = () => env.disconnect();
           src.start(when);
           return;
         }
@@ -436,6 +441,7 @@ export function createAudio(options = {}) {
       env.gain.exponentialRampToValueAtTime(0.0001, when + decay);
       osc.connect(env);
       env.connect(dest);
+      osc.onended = () => env.disconnect();
       osc.start(when);
       osc.stop(when + decay + 0.03);
     },

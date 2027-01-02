@@ -1424,6 +1424,9 @@ export const pageScenes = {
           count++;
         }
       };
+      await page.goto(`${site.url}/songs.html#today`);
+      await page.waitForSelector("#today-steps li");
+      await press();
       // In a song every panel is there. The click has the rest of them in its own place.
       await page.goto(`${site.url}/songs.html#top-body-and-soul`);
       await page.waitForSelector("#chart .bar");
@@ -1455,7 +1458,7 @@ export const pageScenes = {
     async run(p, { site }) {
       const { page } = p;
       const checks = [];
-      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "songs.html#metronome", "transcribe.html", "solos.html", "songs.html"];
+      const all = ["index.html", "notes.html", "post.html?slug=soon-1", "post.html?slug=twinkle", "post.html?slug=practice", "about.html", "listening.html", "songs.html#metronome", "transcribe.html", "solos.html", "songs.html", "songs.html#today"];
       const links = new Set();
       for (const [w, h, word] of [[1180, 900, "computer"], [390, 844, "phone size"]]) {
         await page.setViewportSize({ width: w, height: h });

@@ -1,5 +1,5 @@
 // Changes that a person makes to a chart, kept in the key of the chart, so the key can still move. Pure code.
-import { transposeChord } from "../metronome/chords.js?v=20270102a";
+import { transposeChord } from "../metronome/chords.js?v=20270102b";
 
 const same = (a, b) => a.length === b.length && a.every((c, i) => c === b[i]);
 const moved = (form, by) => form.map((bar) => bar.map((c) => transposeChord(c, by)));

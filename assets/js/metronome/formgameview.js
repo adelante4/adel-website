@@ -1,7 +1,7 @@
 // The form game on the page: hides the chart, takes your taps while the band plays, and shows how you did. Browser only.
-import { chorusesFor, formMarks, scoreForm, nearFor } from "./formgame.js?v=20270102a";
-import { detectForm } from "./sections.js?v=20270102a";
-import { el, button } from "./tabview.js?v=20270102a";
+import { chorusesFor, formMarks, scoreForm, nearFor } from "./formgame.js?v=20270102b";
+import { detectForm } from "./sections.js?v=20270102b";
+import { el, button } from "./tabview.js?v=20270102b";
 
 const $ = (id) => document.getElementById(id);
 
@@ -58,6 +58,7 @@ export function initFormGame({ transport, getState, getTuneName, startBand, stop
     const way = off > 0 ? "late" : "early";
     return n === beats ? `1 bar ${way}` : `${n} beat${n === 1 ? "" : "s"} ${way}`;
   }
+  /** Shows how it went, and gives it back. */
   function results({ marks, taps, beats }) {
     const r = scoreForm(marks, taps, beats, nearFor(getState().pattern.bpm));
     const good = r.marks.filter((m) => m.verdict === "right").length;
@@ -83,6 +84,7 @@ export function initFormGame({ transport, getState, getTuneName, startBand, stop
     resultBox.replaceChildren(head, list, el("p", "note", text + tip), row);
     resultBox.hidden = false;
     resultBox.scrollIntoView({ block: "center", behavior: "smooth" });
+    return r;
   }
 
   $("form-go").addEventListener("click", begin);
@@ -114,8 +116,8 @@ export function initFormGame({ transport, getState, getTuneName, startBand, stop
       if (beat - game.lead < game.total + game.beats * 0.75) return;
       const done = game;
       stopBand();
-      results(done);
-      onDone(getTuneName());
+      const r = results(done);
+      onDone(getTuneName(), r);
     },
     /** The band stopped. */
     onStop() {
