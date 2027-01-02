@@ -1,0 +1,17 @@
+{
+  "name": "Sit In: learn jazz with a band that listens",
+  "short_name": "Sit In",
+  "description": "Learn jazz tunes step by step on your own instrument. The band plays, listens and tells you what to work on.",
+  "id": "./",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["music", "education"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

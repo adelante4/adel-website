@@ -1,0 +1,269 @@
+// What a person does in the app Sit In (app/): the first start, and every kind of step, played on recorded instruments.
+//
+// The player reads the words and the chart on the screen and plays what they ask for. Which note is right comes from
+// music theory in this file, never from the app.
+import { sleep } from "./player.mjs";
+import { RATE } from "./guitar.mjs";
+
+const same = (what, meant, said) => ({ what, meant, said, ok: meant === said });
+const has = (what, meant, said, re) => ({ what, meant, said, ok: re.test(said) });
+const shot = async (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+
+const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** "B♭m7" to its root, 3rd and 7th as pitch classes. */
+export function tonesOf(name) {
+  const m = /^([A-G])([♭♯]?)(.*)$/.exec(name.replace(/\s/g, ""));
+  const root = PC[m[1]] + (m[2] === "♭" ? -1 : m[2] === "♯" ? 1 : 0);
+  const k = m[3];
+  const minor = /^m(?!aj)|^dim/.test(k);
+  const seventh = /^maj7/.test(k) ? 11 : /6$|dim/.test(k) ? 9 : 10;
+  return { root: (root + 12) % 12, third: (root + (minor ? 3 : 4)) % 12, fifth: (root + (/dim|♭5/.test(k) ? 6 : 7)) % 12, seventh: (root + seventh) % 12 };
+}
+/** A note of this name near the middle of the guitar. */
+const near = (pc, low = 48) => low + ((((pc - low) % 12) + 12) % 12);
+
+const meet = async (page, { instrument = "Guitar", level = "I know some jazz" } = {}) => {
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: instrument, exact: true }).click();
+  await page.getByRole("button", { name: level }).click();
+  await page.getByRole("button", { name: /^10 minutes/ }).click();
+};
+const open = async (page, hash) => {
+  await page.evaluate((h) => (location.hash = h), hash);
+  await sleep(500);
+};
+const main = (page) => page.locator("main.step");
+const press = (page, name) => page.locator(".foot").getByRole("button", { name }).click();
+const told = async (page) => {
+  await page.locator(".verdict b").waitFor({ timeout: Number(process.env.WAIT ?? 90000) });
+  return (await page.locator(".verdict").innerText()).replace(/\n+/g, " ");
+};
+const kind = async (page) => (await main(page).getAttribute("class")).match(/step-(\w+)/)[1];
+const mic = async (page) => {
+  const pick = page.getByRole("button", { name: /^Play my|^Sing/ });
+  await pick.waitFor({ timeout: 6000 }).catch(() => {});
+  if (await pick.isVisible()) await pick.click();
+  await sleep(900);
+};
+/** Goes past the steps before one of this kind. A question is answered with its first option. */
+async function until(page, want, nth = 1) {
+  for (let i = 0; i < 30; i++) {
+    const k = await kind(page);
+    if (k === want && --nth === 0) return;
+    if (k === "quiz") {
+      await page.locator(".option").first().click();
+      await press(page, "Check");
+    } else if (k === "find") {
+      for (let n = await page.locator(".dots i").count(); n > 0; n--) {
+        await press(page, "Show me");
+        const name = (await page.locator(".say").innerText()).trim();
+        await page.locator(`.pad [aria-label="${name}"]`).first().click();
+        await sleep(950);
+      }
+    } else if (k !== "card" && k !== "listen") throw new Error(`No way past "${k}"`);
+    await press(page, "Continue");
+    await sleep(250);
+  }
+}
+const bars = (page) => page.locator(".chart .bar").evaluateAll((all) => all.map((b) => [...b.querySelectorAll(".sym")].map((c) => c.innerText.replace(/\s/g, ""))));
+const tempo = async (page) => Number(await page.locator(".tempo b").innerText());
+
+/** Plays one note for each chord of the chart on the screen. `spoil` are the chords to play wrong. */
+async function playAlong(p, which, { seed, spoil = [], low = 48 }) {
+  const { page } = p;
+  const chart = await bars(page);
+  const bpm = await tempo(page);
+  const line = chart.flatMap((b, i) => b.map((c, k) => ({ beat: 4 + i * 4 + k * 2, chord: c, long: b.length > 1 ? 0.5 : 1 })));
+  const notes = line.map((n, i) => ({ ...n, midi: near(tonesOf(n.chord)[which] + (spoil.includes(i) ? 1 : 0), low), kind: "down" }));
+  await sleep(900);
+  const from = p.room.now;
+  await press(page, /^(Start|Try again)$/);
+  const clock = await p.hearCountIn(from, { bpm, countIn: 1, hands: 1 });
+  p.play(clock, notes, { seed, end: clock.at(4 + chart.length * 4) });
+  return { said: await told(page), n: notes.length, wrong: spoil.length };
+}
+
+const along = (track, which, extra = {}) => ({
+  says: `The player opens ${track} and plays the ${which} of each chord with the band.`,
+  options: { path: "/app/index.html", ...extra.options },
+  async run(p, { seed }) {
+    const { page } = p;
+    await meet(page, extra);
+    await open(page, `#track/${track}`);
+    // The steps before are done on the screen. The microphone is chosen at the played one.
+    await page.evaluate(() => 0);
+    await until(page, "along");
+    await page.locator(".how").click();
+    await mic(page);
+    const out = [];
+    const good = await playAlong(p, which, { seed, low: extra.low });
+    await shot(page, `app-${track.replace("/", "-")}`);
+    out.push(has(`All ${good.n} notes right`, `at least ${good.n - 1} of ${good.n}`, good.said, new RegExp(`^(${good.n}|${good.n - 1}) of ${good.n}\\b`)));
+    const bad = await playAlong(p, which, { seed: seed + 1, spoil: [1, 4, 6], low: extra.low });
+    out.push(has("Three notes a half step too high", `${bad.n - 3} of ${bad.n}`, bad.said, new RegExp(`^${bad.n - 3} of ${bad.n}\\b`)));
+    return out;
+  },
+});
+
+/** Notes of the three phrases of "The blue third", by hand, as they sound on a guitar. */
+const BLUE = [[0, 53], [0.5, 55], [1, 56], [1.5, 57], [2, 60]];
+
+export const appScenes = {
+  app: {
+    says: "A new person starts the app, chooses guitar and plays the first track to its end, on the screen and with the guitar.",
+    options: { path: "/app/index.html" },
+    async run(p, { seed }) {
+      const { page } = p;
+      const out = [];
+      await meet(page);
+      await page.getByRole("heading", { name: "Porch Light" }).waitFor();
+      const from = p.room.now;
+      await page.getByRole("button", { name: "Play the tune" }).click();
+      await sleep(6000);
+      const loud = p.room.heard(from).reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+      out.push({ what: "The tune is heard", meant: "sound", said: loud.toFixed(2), ok: loud > 0.05 && loud <= 1 });
+      const lit = await page.locator(".bar.on").count();
+      out.push(same("One bar of the chart is lit", 1, lit));
+      await press(page, "Continue");
+      // Every question is answered from theory.
+      let asked = 0;
+      let right = 0;
+      for (let i = 0; i < 20 && (await kind(page)) !== "end"; i++) {
+        const k = await kind(page);
+        if (k === "quiz") {
+          const q = await main(page).getByRole("heading").innerText();
+          const m = /the (root|3rd|7th) of (\S+)\?/.exec(q);
+          if (m) {
+            const want = tonesOf(m[2])[{ root: "root", "3rd": "third", "7th": "seventh" }[m[1]]];
+            const all = await page.locator(".option span").allInnerTexts();
+            await page.locator(".option").nth(all.findIndex((o) => tonesOf(o).root === want)).click();
+            asked++;
+          } else await page.locator(".option").first().click();
+          await press(page, "Check");
+          if (m && /^Right/.test(await told(page))) right++;
+        } else if (k === "order") {
+          for (let t = 0; t < 4; t++) await page.locator(".order-tiles .tile:not([disabled])").first().click();
+          await press(page, "Check");
+        } else if (k === "find") {
+          await page.locator(".how").click();
+          await mic(page);
+          for (let n = 0; n < 3; n++) {
+            const chord = (await page.locator(".ask-big b").innerText()).trim();
+            await sleep(500);
+            p.room.play(p.room.now + RATE * 0.3, (await guitar())(near(tonesOf(chord).root), 0.9, 0.35, n + 1));
+            await page.locator(`.dots i:nth-child(${n + 1})[data-on]`).waitFor({ timeout: 5000 }).catch(() => {});
+            await sleep(1000);
+          }
+          const say = await told(page);
+          out.push(has("Three roots found with the guitar", "All of them, first time", say, /first time/));
+          await shot(page, "app-find");
+        }
+        await press(page, "Continue");
+        await sleep(300);
+      }
+      out.push(same("Questions on notes, answered from theory", asked, right));
+      const end = (await main(page).innerText()).replace(/\n+/g, " ");
+      out.push(has("The end of the track", "done, points, day 1", end, /done.*\+\d+.*Day 1/));
+      await shot(page, "app-end");
+      await press(page, "Done for now");
+      await sleep(400);
+      out.push(has("The page Learn", "day 1, and the next track", (await page.locator("main").innerText()).replace(/\n+/g, " "), /Day 1.*Continue The melody/));
+      await page.reload();
+      await sleep(600);
+      out.push(has("After a reload", "the same", (await page.locator("main").innerText()).replace(/\n+/g, " "), /Day 1.*Continue The melody/));
+      return out;
+    },
+  },
+  approots: along("porch/roots", "root", { low: 41 }),
+  appthirds: along("booth/thirds", "third"),
+  appspeakers: along("porch/roots", "root", { low: 48, options: { speakers: true } }),
+  appecho: {
+    says: "The player hears a phrase and plays it back, first right, then other notes.",
+    options: { path: "/app/index.html" },
+    async run(p, { seed }) {
+      const { page } = p;
+      await meet(page);
+      await open(page, "#track/porch/line");
+      await until(page, "echo");
+      await page.locator(".how").click();
+      await mic(page);
+      const out = [];
+      for (const [name, up, want] of [["The phrase, an octave lower", 0, /^That is the phrase|^[45] of 5/], ["Other notes", 2, /^[0-3] of 5/]]) {
+        const bpm = await tempo(page);
+        await sleep(900);
+        const from = p.room.now;
+        await press(page, /^(Listen and answer|Try again)$/);
+        const clock = await p.hearCountIn(from, { bpm, countIn: 1, hands: 1 });
+        const swing = (b) => Math.floor(b) + (b % 1 ? 2 / 3 : 0);
+        const line = [1, 3].flatMap((k) => BLUE.map(([b, midi]) => ({ beat: 4 + k * 8 + swing(b), midi: midi + up, kind: b % 1 ? "up" : "down" })));
+        p.play(clock, line, { seed });
+        const said = await told(page);
+        out.push(has(name, String(want), said, want));
+        await shot(page, `app-echo-${up}`);
+      }
+      return out;
+    },
+  },
+  apprhythm: {
+    says: "The player hits a muted rhythm on the guitar: the Charleston right, and then on every beat.",
+    options: { path: "/app/index.html" },
+    async run(p, { seed }) {
+      const { page } = p;
+      await meet(page);
+      await page.evaluate(() => {
+        const s = JSON.parse(localStorage["sitin.v1"]);
+        s.settings.input = "mic";
+        localStorage["sitin.v1"] = JSON.stringify(s);
+      });
+      await page.reload();
+      await open(page, "#track/porch/time");
+      const out = [];
+      const swing = (b) => Math.floor(b) + (b % 1 ? 2 / 3 : 0);
+      for (const [name, hits, want] of [["The Charleston", [0, 1.5], /^[78] of 8/], ["Every beat", [0, 1, 2, 3], /too many|^[0-5] of 8/]]) {
+        const bpm = await tempo(page);
+        await sleep(900);
+        const from = p.room.now;
+        await press(page, /^(Start|Try again)$/);
+        const clock = await p.hearCountIn(from, { bpm, countIn: 1, hands: 1 });
+        p.play(clock, [0, 1, 2, 3].flatMap((b) => hits.map((h) => ({ beat: 4 + 16 + b * 4 + swing(h), midi: 50, long: 0.15, kind: "down" }))), { seed });
+        out.push(has(name, String(want), await told(page), want));
+      }
+      await shot(page, "app-rhythm");
+      return out;
+    },
+  },
+  appsolo: {
+    says: "The player plays the gig of Porch Light: three times through, landing on a 3rd at each chord. The take is kept and plays back.",
+    options: { path: "/app/index.html" },
+    async run(p, { seed }) {
+      const { page } = p;
+      await meet(page, { level: "I play standards" });
+      await open(page, "#track/porch/gig");
+      await page.locator(".how").click();
+      await mic(page);
+      const chart = await bars(page);
+      const bpm = await tempo(page);
+      await sleep(600);
+      const from = p.room.now;
+      await press(page, "Count me in");
+      const clock = await p.hearCountIn(from, { bpm, countIn: 1, hands: 1 });
+      const line = [0, 1, 2].flatMap((k) => chart.map((b, i) => ({ beat: 4 + (k * 12 + i) * 4, midi: near(tonesOf(b[0]).third), long: 1, kind: "down" })));
+      p.play(clock, line, { seed });
+      const said = await told(page);
+      const out = [has("All landings are 3rds", "90% or more on the chord", said, /^(100|9\d)% of your landings/)];
+      await shot(page, "app-gig");
+      await press(page, "Continue");
+      await press(page, /Done/);
+      await open(page, "#you");
+      await page.getByRole("button", { name: /^Play the take/ }).click();
+      await sleep(1500);
+      const long = await page.locator("audio").evaluate((a) => ({ at: a.currentTime, error: a.error?.code ?? 0 }));
+      out.push({ what: "The recording plays", meant: "moving, no error", said: JSON.stringify(long), ok: long.at > 0.3 && !long.error });
+      await shot(page, "app-you");
+      return out;
+    },
+  },
+};
+import { openGuitar } from "./guitar.mjs";
+let strum = null;
+const guitar = async () => (strum ??= await openGuitar("electric"));

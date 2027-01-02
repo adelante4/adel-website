@@ -1,4 +1,4 @@
-// Real recorded guitars for the simulated player. The recordings are fetched once and kept outside the repo.
+// Real recorded guitars, and a few other instruments, for the simulated player. The recordings are fetched once and kept outside the repo.
 // They are from tonejs-instruments (github.com/nbrosowsky/tonejs-instruments), CC BY 3.0.
 import fs from "node:fs";
 import os from "node:os";
@@ -12,6 +12,13 @@ const DIR = process.env.GUITARS ?? path.join(os.tmpdir(), "player-guitars");
 const FILES = {
   electric: ["E2", "A2", "C3", "A3", "C4", "A4", "C5", "A5", "C6"],
   acoustic: ["D2", "E2", "F2", "G2", "A2", "B2", "C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5"],
+  saxophone: ["Cs3", "E3", "G3", "B3", "D4", "F4", "G4", "As4", "C5", "Ds5", "F5", "Gs5"],
+  trumpet: ["F3", "A3", "C4", "Ds4", "F4", "G4", "As4", "D5", "F5", "A5"],
+  trombone: ["F2", "As2", "D3", "F3", "As3", "D4", "F4"],
+  flute: ["C4", "E4", "A4", "C5", "E5", "A5", "C6"],
+  violin: ["A3", "C4", "E4", "G4", "A4", "C5", "E5", "G5", "A5"],
+  piano: ["A2", "C3", "D3", "A3", "C4", "D4", "A4", "C5", "D5", "A5"],
+  "bass-electric": ["E1", "G1", "As1", "Cs2", "E2", "G2", "As2", "Cs3"],
   nylon: ["B1", "D2", "E2", "A2", "B2", "D3", "E3", "G3", "A3", "B3", "E4", "A4", "B4", "E5", "G5", "A5"],
 };
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -24,7 +31,7 @@ async function strings(name) {
     FILES[name].map(async (file) => {
       const mp3 = path.join(dir, `${file}.mp3`);
       if (!fs.existsSync(mp3)) {
-        const r = await fetch(`${FROM}/guitar-${name}/${file}.mp3`);
+        const r = await fetch(`${FROM}/${["electric", "acoustic", "nylon"].includes(name) ? `guitar-${name}` : name}/${file}.mp3`);
         if (!r.ok) throw new Error(`No recording of ${name} ${file}: ${r.status}`);
         fs.writeFileSync(mp3, Buffer.from(await r.arrayBuffer()));
       }
@@ -35,7 +42,7 @@ async function strings(name) {
       // The note starts where the level first passes a twentieth of the attack.
       let start = 0;
       while (Math.abs(x[start]) < 0.05 * peak) start++;
-      return { midi: 12 * (Number(file.at(-1)) + 1) + STEP[file[0]], x, start, peak };
+      return { midi: 12 * (Number(file.at(-1)) + 1) + STEP[file[0]] + (file[1] === "s" ? 1 : 0), x, start, peak };
     }),
   );
 }

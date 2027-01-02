@@ -1,0 +1,9 @@
+// What is for sale, and where. Until `SELLING` is true everything is open and the app says so.
+export const NAME = "Sit In";
+export const SELLING = false;
+/** The address of the shop's checkout. A shop that is the merchant of record also handles the tax. */
+export const CHECKOUT = "";
+export const PRICE = { year: "€59", life: "€129" };
+export const TRIAL_DAYS = 7;
+/** The public half of the key that signs licences. tools/app/licence.mjs makes both halves. */
+export const LICENCE_KEY = null;
