@@ -8,25 +8,14 @@
 <meta name="description" content="Chord charts of jazz standards. Find a song, see its changes in any key, and play it with a band.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=20270102b">
-<link rel="stylesheet" href="assets/css/metronome.css?v=20270102b">
-<link rel="stylesheet" href="assets/css/songs.css?v=20270102b">
+<link rel="stylesheet" href="assets/css/site.css?v=20270102c">
+<link rel="stylesheet" href="assets/css/metronome.css?v=20270102c">
+<link rel="stylesheet" href="assets/css/songs.css?v=20270102c">
 </head>
 <body data-app="songs">
 <div class="page songs-page">
   <a class="name-tab" href="index.html">Adel Mostafavi</a>
-  <nav class="menu" aria-label="Site"><a href="songs.html#today">Today</a><a href="songs.html" aria-current="page">Jam</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
-
-  <main class="songs path" id="today-page" hidden>
-    <h1>Today</h1>
-    <div class="ask"><p id="streak" role="status"></p><button class="q" type="button" aria-expanded="false" aria-controls="q-streak" aria-label="Help: days in a row">?</button></div>
-    <p class="note" id="q-streak" hidden>One step a day is enough, also when you do not pass it. A practice in Chops counts too. Two days off a month do not break the row.</p>
-    <ol class="days" id="days" aria-label="The last seven days"></ol>
-    <section class="nowcard" id="today-now" aria-labelledby="today-step"></section>
-    <h2 id="today-week"></h2>
-    <ol class="steps" id="today-steps"></ol>
-    <div id="today-later"></div>
-  </main>
+  <nav class="menu" aria-label="Site"><a href="songs.html" aria-current="page">Jam</a><a href="notes.html">Notes</a><a href="about.html">About</a></nav>
 
   <main class="songs" id="finder">
     <h1 class="sr">Jam</h1>
@@ -60,7 +49,7 @@
     <details class="more" id="carry">
       <summary>Move to another device</summary>
       <div class="more-body">
-        <p class="note">One file holds your songs, keys, setups, licks, loops and your path in Today. Recordings are not in it: open them again on the other device, and their loops come back.</p>
+        <p class="note">One file holds your songs, keys, setups, licks and loops. Recordings are not in it: open them again on the other device, and their loops come back.</p>
         <div class="line">
           <button class="btn" id="carry-save" type="button">Save a file</button>
           <label class="btn filebtn">Open a file<input type="file" id="carry-open" accept=".json,application/json"></label>
@@ -84,7 +73,6 @@
     <div class="stage" id="stage">
       <div id="sheet">
         <p class="lent" id="lent" role="status" hidden><span id="lent-text"></span> <button class="btn" id="lent-back" type="button">Back to the song</button></p>
-        <section class="guide" id="guide" aria-labelledby="guide-name" hidden></section>
         <div id="plain" hidden>
           <div class="dialhead">
           <div class="dial vinyl" id="dial">
@@ -547,6 +535,6 @@
 </div>
 <p class="says" id="band-status" role="status" aria-live="polite"></p>
 <div><p class="note" id="notice" role="status" aria-live="polite"></p></div>
-<script type="module" src="assets/js/songs/songs.js?v=20270102b"></script>
+<script type="module" src="assets/js/songs/songs.js?v=20270102c"></script>
 </body>
 </html>

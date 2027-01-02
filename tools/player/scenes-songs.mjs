@@ -698,6 +698,8 @@ export const songScenes = {
       // Everything in one file, opened on another device.
       await page.goto("about:blank");
       await page.goto(url);
+      const days = JSON.stringify([{ day: "2027-01-01", minutes: 10, drills: [] }]);
+      await page.evaluate((d) => localStorage.setItem("adelChopsSessions", d), days);
       await page.click("#carry summary");
       const [down] = await Promise.all([page.waitForEvent("download"), page.click("#carry-save")]);
       const file = await down.path();
@@ -710,6 +712,7 @@ export const songScenes = {
       await other.goto(`${url}#top-body-and-soul/practice`);
       const g = await other.locator('[data-chip="gap"] .cv').evaluate((e) => e.textContent);
       checks.push({ what: "The gap trainer on the other device", meant: "2 on, 2 off", said: g, ok: /2.*2/.test(g) });
+      checks.push(same("The days of Chops on the other device", days, await other.evaluate(() => localStorage.getItem("adelChopsSessions"))));
       await other.context().close();
       return checks;
     },
