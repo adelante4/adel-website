@@ -1,12 +1,12 @@
 // Runs the note model on a recording, in a worker: sound in, and for every 12 ms how likely each key sounds and starts. Needs a browser.
 // The model and TensorFlow.js (about 2 MB together) load with the first recording that is listened to.
-import { PIECE, KEYS, piece, keep, piecesOf, rowsOf } from "./notefinder.js?v=20270102c";
+import { PIECE, KEYS, piece, keep, piecesOf, rowsOf } from "./notefinder.js?v=20270102d";
 
 let worker = null, next = 0;
 const waiting = new Map();
 function ask(message, transfer = []) {
   if (!worker) {
-    worker = new Worker(new URL("./notemodel-worker.js?v=20270102c", import.meta.url));
+    worker = new Worker(new URL("./notemodel-worker.js?v=20270102d", import.meta.url));
     worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.yes(data); };
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("The note finder stopped.")); waiting.clear(); worker = null; };
   }

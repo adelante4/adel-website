@@ -5,33 +5,33 @@
 // transport. Most changes are read by the click generator on its next pull, so they take
 // effect within a fraction of a second. A tempo change calls retempo() so the beat does not
 // jump; a change to the bar structure restarts the run so the bar count stays honest.
-import { createAudio } from "./audio.js?v=20270102c";
-import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20270102c";
-import { barPlays } from "./overlay.js?v=20270102c";
-import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20270102c";
-import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20270102c";
-import { defaultState, normalizeState, encodeShare } from "./share.js?v=20270102c";
-import { ROOTS, QUALITIES, parseChord, formatChord, voiceChord } from "./chords.js?v=20270102c";
-import { COMP_STYLES } from "./comping.js?v=20270102c";
-import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20270102c";
-import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20270102c";
-import { KEYS, BASSES, KITS } from "./instruments.js?v=20270102c";
-import { BAND_STYLES } from "./bands.js?v=20270102c";
-import * as edits from "./edits.js?v=20270102c";
-import { ladderStep } from "./position.js?v=20270102c";
-import { createDnaView } from "./tune.js?v=20270102c";
-import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20270102c";
-import { initRooms } from "./rooms.js?v=20270102c";
-import { initOffline, holdScreen } from "./offline.js?v=20270102c";
-import { initExport } from "./export.js?v=20270102c";
-import { initListen } from "./listen.js?v=20270102c";
-import { createLinePlayer } from "./lineplayer.js?v=20270102c";
-import { initLickRoom } from "./lickroom.js?v=20270102c";
-import { initSitDrill } from "./sitview.js?v=20270102c";
-import { initFormGame } from "./formgameview.js?v=20270102c";
-import { TOP_100 } from "./top100.js?v=20270102c";
-import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20270102c";
-import { MAX_FORM_BARS } from "./share.js?v=20270102c";
+import { createAudio } from "./audio.js?v=20270102d";
+import { createTransport, routeEvents, dueEvents } from "./transport.js?v=20270102d";
+import { barPlays } from "./overlay.js?v=20270102d";
+import { clampBpm, tempoWord, createTapTempo } from "./tempo.js?v=20270102d";
+import { SIGNATURES, groupingOptions, groupingLabel, accentsFromGrouping, matchGrouping } from "./meter.js?v=20270102d";
+import { defaultState, normalizeState, encodeShare } from "./share.js?v=20270102d";
+import { ROOTS, QUALITIES, parseChord, formatChord, voiceChord } from "./chords.js?v=20270102d";
+import { COMP_STYLES } from "./comping.js?v=20270102d";
+import { GROOVE_STYLES, GROOVE_NAMES, grooveFits, grooveMeter } from "./groove.js?v=20270102d";
+import { BASS_STYLES, BASS_STYLE_NAMES, BASS_STYLE_NOTES } from "./bassline.js?v=20270102d";
+import { KEYS, BASSES, KITS } from "./instruments.js?v=20270102d";
+import { BAND_STYLES } from "./bands.js?v=20270102d";
+import * as edits from "./edits.js?v=20270102d";
+import { ladderStep } from "./position.js?v=20270102d";
+import { createDnaView } from "./tune.js?v=20270102d";
+import { formToText, textToForm, loadMine, storeMine, withSaved } from "./mine.js?v=20270102d";
+import { initRooms } from "./rooms.js?v=20270102d";
+import { initOffline, holdScreen } from "./offline.js?v=20270102d";
+import { initExport } from "./export.js?v=20270102d";
+import { initListen } from "./listen.js?v=20270102d";
+import { createLinePlayer } from "./lineplayer.js?v=20270102d";
+import { initLickRoom } from "./lickroom.js?v=20270102d";
+import { initSitDrill } from "./sitview.js?v=20270102d";
+import { initFormGame } from "./formgameview.js?v=20270102d";
+import { TOP_100 } from "./top100.js?v=20270102d";
+import { STANDARDS, MY_STANDARDS } from "./standards.js?v=20270102d";
+import { MAX_FORM_BARS } from "./share.js?v=20270102d";
 
 const $ = (id) => document.getElementById(id);
 /** What the Songs page wants to know, and what it does in its own way: see songview.js. */

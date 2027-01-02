@@ -1,9 +1,9 @@
 // The pictures of one song: a bar of the chart, and the neck with the notes of a chord. Browser only.
-import { signs, symbol, widthOf } from "./symbols.js?v=20270102c";
-import { FRETS } from "./neck.js?v=20270102c";
-import { fretSvg } from "../metronome/tune.js?v=20270102c";
-import { guidesOf, leads } from "../metronome/voicing.js?v=20270102c";
-import { noteName } from "../metronome/analysis.js?v=20270102c";
+import { signs, symbol, widthOf } from "./symbols.js?v=20270102d";
+import { FRETS } from "./neck.js?v=20270102d";
+import { fretSvg } from "../metronome/tune.js?v=20270102d";
+import { guidesOf, leads } from "../metronome/voicing.js?v=20270102d";
+import { noteName } from "../metronome/analysis.js?v=20270102d";
 
 export const el = (tag, cls, text) => {
   const e = document.createElement(tag);

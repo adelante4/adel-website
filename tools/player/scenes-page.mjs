@@ -1521,6 +1521,14 @@ export const pageScenes = {
       await page.waitForLoadState("networkidle");
       const small = await page.evaluate(() => [...document.querySelectorAll(".dock button, .chip, .sw")].filter((b) => b.offsetParent && (b.offsetHeight < 24 || b.offsetWidth < 24)).map((b) => b.id || b.textContent));
       checks.push(none("Main buttons at phone size", small, "all at least 24 px"));
+      // Today is gone. A saved link to it, or to a step of it, still leads to something a person can use.
+      await page.goto("about:blank");
+      await page.goto(`${site.url}/songs.html#today`);
+      checks.push(same("An old link to Today opens the list of songs", "yes, Jam Notes About", `${(await page.getByPlaceholder(/song|title/i).first().isVisible().catch(() => false)) ? "yes" : "no"}, ${(await page.locator("nav.menu a").allTextContents()).join(" ")}`));
+      await page.goto("about:blank");
+      await page.goto(`${site.url}/songs.html#my-autumn-leaves/roots`);
+      await page.waitForSelector("#chart .bar", { timeout: 5000 }).catch(() => {});
+      checks.push(same("An old link to a step opens the song", "Autumn Leaves", (await page.title()).split(" | ")[0]));
       // The host of the notes gives 404 for a post that is not written, and the page says so.
       p.errors.splice(0, p.errors.length, ...p.errors.filter((e) => !/404 for \/posts\/soon-1/.test(e)));
       return checks;
