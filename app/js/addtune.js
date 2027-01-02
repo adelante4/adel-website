@@ -38,29 +38,38 @@ export function readChart(text) {
   }
   const form = [];
   const kinds = {};
+  const typed = [];
   const wrong = [];
-  const bars = t.replace(/\|\||\[|\]/g, "|").split(/[|\n]/).map((b) => b.trim()).filter(Boolean);
+  // What a band chart has beside its chords: rehearsal letters, the metre, jumps and words. A repeat is written out.
+  const plain = t.replace(/\b(D\.?\s?[SC]\.?(\s+al\s+(Coda|Fine))?|To Coda|Coda|Fine|Solos?|Intro|Verse|Bridge|Ending)(?![\w#])/gi, " ").replace(/\b[34]\/4\b/g, " ").replace(/\[[A-Z]\d?\]/g, " ").replace(/(^|\n|\|)\s*[A-Z]\d?\s*:(?!\|)/g, "$1 ").replace(/\(\s*(N\.?C\.?)\s*\)/gi, "$1").replace(/[‖]/g, "||");
+  const open = plain.replace(/\|\s*:([^:]*?):\s*\|/g, (_, part) => `| ${part} | ${part} |`);
+  const bars = open.replace(/\|\||\[|\]/g, "|").split(/[|\n]/).map((b) => b.replace(/^:|:$/g, "").trim()).filter(Boolean);
   for (const bar of bars) {
-    const words = bar.split(/[\s,]+/).filter((w) => w && w !== "/");
+    const words = bar.split(/[\s,]+/).filter((w) => w && !/^\/+$/.test(w));
+    if (!words.length) continue;
     if (words.length === 1 && /^(%|-|x)$/.test(words[0])) {
       if (!form.length) return { error: "The first bar needs a chord." };
       form.push([...form.at(-1)]);
+      typed.push([...typed.at(-1)]);
       continue;
     }
     if (words.length === 1 && /^N\.?C\.?$/i.test(words[0]) && form.length) {
       // No chord: the band stays on the one before.
       form.push([form.at(-1).at(-1)]);
+      typed.push([typed.at(-1).at(-1)]);
       continue;
     }
     if (words.length > 2 && bars.length === 1) return { error: "Put a line | between the bars." };
     if (words.length > 2) wrong.push(`bar ${form.length + 1} has ${words.length} chords, and two is the most for now`);
     const chords = words.map(plainChord);
-    words.forEach((w, i) => (chords[i] ? (kinds[chords[i]] ??= typedKind(w)) : wrong.push(`bar ${form.length + 1}: I do not know the chord "${w}"`)));
+    typed.push(words.map(typedKind));
+    // One sign for a chord when it is asked without its bar. A chord that was typed in two ways gets the plain one.
+    words.forEach((w, i) => (chords[i] ? (kinds[chords[i]] = (kinds[chords[i]] ?? typedKind(w)) === typedKind(w) ? typedKind(w) : null) : wrong.push(`bar ${form.length + 1}: I do not know the chord "${w}"`)));
     form.push(chords);
   }
   // All of it at once, so that nobody has to try again for each bar.
-  if (wrong.length) return { error: `Please change ${wrong.slice(0, 5).join("; ")}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ""}.` };
+  if (wrong.length) return { error: ["Please change:", ...wrong.slice(0, 8).map((w) => w[0].toUpperCase() + w.slice(1)), ...(wrong.length > 8 ? [`And ${wrong.length - 8} more`] : [])].join("\n") };
   if (form.length < 4) return { error: "A tune needs four bars or more." };
   if (form.length > 64) return { error: "64 bars is the most for now." };
-  return { form, kinds };
+  return { form, typed, kinds: Object.fromEntries(Object.entries(kinds).filter(([, k]) => k !== null)) };
 }

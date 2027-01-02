@@ -17,7 +17,7 @@ export const LEVELS = [
 ];
 
 export function fresh() {
-  return { v: 1, profile: null, days: {}, tracks: {}, skills: {}, pace: {}, own: [], current: "", takes: [], licence: "", trial: "", settings: { input: "", free: false, hinted: false, names: true, sounds: true, theme: "" } };
+  return { v: 1, profile: null, days: {}, tracks: {}, skills: {}, pace: {}, own: [], current: "", takes: [], licence: "", trial: "", settings: { input: "", free: false, hinted: false, reminded: false, names: true, sounds: true, theme: "" } };
 }
 const num = (x, lo, hi, or) => (typeof x === "number" && Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : or);
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
@@ -33,13 +33,13 @@ export function clean(raw) {
   for (const [id, v] of Object.entries(obj(r.tracks))) if (v) out.tracks[str(id)] = { stars: Math.round(num(v.stars, 0, 3, 0)), best: num(v.best, 0, 1, 0), times: num(v.times, 0, 1e5, 1), last: isDay(v.last) ? v.last : today(), own: v.own === true };
   for (const [id, v] of Object.entries(obj(r.skills))) if (v) out.skills[str(id)] = { h: num(v.h, 0.5, 120, 1), last: isDay(v.last) ? v.last : today(), n: num(v.n, 0, 1e6, 0), avg: num(v.avg, 0, 1, 0) };
   for (const [id, v] of Object.entries(obj(r.pace))) out.pace[str(id)] = num(v, 0.4, 1.2, 0.75);
-  if (Array.isArray(r.own)) out.own = r.own.filter((t) => t && str(t.id) && Array.isArray(t.form) && t.form.length && t.form.every((b) => Array.isArray(b) && b.every((c) => typeof c === "string"))).slice(0, 200).map((t) => ({ id: str(t.id), name: str(t.name) || "My tune", key: str(t.key, 4) || "C", band: str(t.band) || "swing", bpm: num(t.bpm, 40, 320, 120), kinds: Object.fromEntries(Object.entries(obj(t.kinds)).filter(([, k]) => typeof k === "string").slice(0, 64).map(([c, k]) => [str(c, 10), str(k, 12)])), form: t.form.slice(0, 64).map((b) => b.slice(0, 2).map((c) => str(c, 10))) }));
+  if (Array.isArray(r.own)) out.own = r.own.filter((t) => t && str(t.id) && Array.isArray(t.form) && t.form.length && t.form.every((b) => Array.isArray(b) && b.every((c) => typeof c === "string"))).slice(0, 200).map((t) => ({ id: str(t.id), name: str(t.name) || "My tune", key: str(t.key, 4) || "C", band: str(t.band) || "swing", bpm: num(t.bpm, 40, 320, 120), kinds: Object.fromEntries(Object.entries(obj(t.kinds)).filter(([, k]) => typeof k === "string").slice(0, 64).map(([c, k]) => [str(c, 10), str(k, 12)])), typed: Array.isArray(t.typed) ? t.typed.slice(0, 64).map((b) => (Array.isArray(b) ? b.slice(0, 2).map((k) => str(k, 12)) : [])) : undefined, form: t.form.slice(0, 64).map((b) => b.slice(0, 2).map((c) => str(c, 10))) }));
   out.current = str(r.current);
   if (Array.isArray(r.takes)) out.takes = r.takes.filter((t) => t && str(t.id) && isDay(t.day)).slice(-60).map((t) => ({ id: str(t.id), tune: str(t.tune), name: str(t.name), day: t.day, sec: num(t.sec, 0, 3600, 0), sound: t.sound === true, inside: num(t.inside, 0, 1, 0), bpm: num(t.bpm, 0, 400, 0) }));
   out.licence = str(r.licence, 600);
   out.trial = isDay(r.trial) ? r.trial : "";
   const s = obj(r.settings);
-  out.settings = { input: ["mic", "midi", "screen"].includes(s.input) ? s.input : "", free: s.free === true, hinted: s.hinted === true, names: s.names !== false, sounds: s.sounds !== false, theme: ["light", "dark"].includes(s.theme) ? s.theme : "" };
+  out.settings = { input: ["mic", "midi", "screen"].includes(s.input) ? s.input : "", free: s.free === true, hinted: s.hinted === true, reminded: s.reminded === true, names: s.names !== false, sounds: s.sounds !== false, theme: ["light", "dark"].includes(s.theme) ? s.theme : "" };
   return out;
 }
 

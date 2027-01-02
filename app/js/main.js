@@ -4,7 +4,7 @@ import { sleeveBox, cat, colourOf } from "./art.js?v=20270102c";
 import { createStore, tapes } from "./store.js?v=20270102c";
 import { TUNES, tuneOf } from "./tunes.js?v=20270102c";
 import { tracksOf, trackSteps, aboutOf, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102c";
-import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
+import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, dayBack, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
 import { INSTRUMENTS, instrumentOf } from "./theory.js?v=20270102c";
 import { readChart, nameKey } from "./addtune.js?v=20270102c";
 import { transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
@@ -24,7 +24,11 @@ const player = (tune) => {
   return { level: s.profile?.level, seen: Object.keys(s.skills), instrument: s.profile?.instrument, pace: tune ? s.pace[tune.id] ?? LEVELS.find((l) => l.id === s.profile?.level)?.pace : LEVELS.find((l) => l.id === s.profile?.level)?.pace, names: s.settings.names };
 };
 const tunes = () => [...TUNES, ...store.get().own];
-const now = () => tuneOf(store.get().current, store.get().own) ?? TUNES[0];
+const now = () => {
+  const t = tuneOf(store.get().current, store.get().own) ?? TUNES[0];
+  return mayOpen(plan(), t.id) ? t : TUNES[0];
+};
+const date = (day) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 const doneIn = (tune) => tracksOf(tune).filter((t) => isDone(store.get(), t.key)).length;
 const nextTrack = (tune) => tracksOf(tune, store.get().profile?.instrument).find((t) => !isDone(store.get(), t.key)) ?? null;
 const knownTunes = () => {
@@ -63,7 +67,9 @@ function learn() {
   frame("learn",
     h("section.day", { "aria-label": "Today" },
       h("div.week", {}, week(s.days, today()).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, { title: d.day }, d.letter))),
-      h("p", {}, h("b", {}, row.n > 1 ? `${row.n} days in a row` : row.today ? "Day 1 is done" : row.n ? "Day 2 is waiting" : row.best > 1 ? `Best run: ${row.best} days` : "Day 1 is waiting"), h("span", {}, `${min} of ${s.profile.goal} min today`))),
+      h("p", {}, h("b", {}, row.n > 1 ? `${row.n} days in a row` : row.today ? "Day 1 counts" : row.n ? "Day 2 is waiting" : row.best > 1 ? `Best run: ${row.best} days` : "Day 1 is waiting"), h("span", {}, `${min} of ${s.profile.goal} min today`))),
+    plan().plan === "trial" ? h("button.install", { onclick: offer }, h("span", {}, h("b", {}, `Everything is open for ${plan().left} more ${plan().left === 1 ? "day" : "days"}`), h("small", {}, `Until ${date(dayBack(s.trial, -TRIAL_DAYS))}. Then ${TUNES[0].name} stays free.`)), icon("next")) : null,
+    plan().plan === "free" && s.trial ? h("button.install", { onclick: offer }, h("span", {}, h("b", {}, "Your seven days are over"), h("small", {}, `${TUNES[0].name} and all your progress stay. The full course opens the rest.`)), icon("next")) : null,
     away > 3 ? h("p.back", {}, h("b", {}, "Good to have you back."), ` Everything you earned is still here: ${total} ${total === 1 ? "day" : "days"} of practice and ${xpOf(s)} points.`) : null,
     h("section.tune-head", { style: `--c:${colourOf(tune)}` },
       sleeveBox(tune, done / list.length),
@@ -93,6 +99,10 @@ function installHint() {
   navigator.serviceWorker?.controller?.postMessage("sounds");
   const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const phone = /iPhone|iPad|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  if (!s.settings.reminded && (inApp || s.settings.hinted || !(prompt || phone))) {
+    const over = () => (store.set({ ...store.get(), settings: { ...store.get().settings, reminded: true } }), draw());
+    return h("div.install", {}, h("span", {}, h("b", {}, "Pick a time to play"), h("small", {}, "An entry in your calendar, every day at six. You can move it there.")), h("button.second", { onclick: () => (remind(), over()) }, "Add it"), h("button.round", { "aria-label": "Not now", onclick: over }, icon("close")));
+  }
   if (inApp || s.settings.hinted || !(prompt || phone)) return null;
   const done = () => (store.set({ ...store.get(), settings: { ...store.get().settings, hinted: true } }), draw());
   return h("div.install", {}, h("span", {}, h("b", {}, "Put the app on your home screen"), h("small", {}, "It opens without a connection, and your browser does not clear your progress.")),
@@ -160,7 +170,7 @@ function shelf() {
     return h("button.record", { onclick: () => (open ? (store.set({ ...store.get(), current: t.id }), go("#learn")) : offer()) }, sleeveBox(t, done / 12), h("b", {}, t.name), h("small", {}, done === 12 ? "You know it" : done ? `${done} of 12 tracks` : open ? aboutOf(t, s.profile.instrument) : "In the full course"));
   };
   frame("tunes", h("h1", {}, "Tunes"),
-    h("section", {}, h("h2", {}, "The course"), h("p.lead", {}, "About one tune a month. Each one teaches what the next one needs."), h("div.shelf", {}, TUNES.map(item))),
+    h("section", {}, h("h2", {}, "The course"), h("p.lead", {}, `${TUNES.length} tunes, about a month for each. Each one teaches what the next one needs.`), h("div.shelf", {}, TUNES.map(item))),
     h("section", {}, h("h2", {}, "Your own tunes"), h("p.lead", {}, "Add the chords of any tune and get the same twelve tracks for it."), h("div.shelf", {}, s.own.map(item), h("button.record.add", { onclick: () => (mayOpen(p, "own") ? addTune() : offer()) }, h("span.plus", {}, icon("plus")), h("b", {}, "Add a tune")))),
     s.own.length ? h("button.quiet", { onclick: removeTune }, "Remove a tune") : null);
 }
@@ -171,13 +181,13 @@ function addTune() {
     const name = h("input", { id: "t-name", autocomplete: "off", maxlength: 60 });
     const text = h("textarea", { id: "t-chords", rows: 6, spellcheck: "false", placeholder: "Dm7 | G7 | Cmaj7 | A7" });
     const style = h("select", { id: "t-band" }, [["swing", "Swing"], ["bossa", "Bossa"], ["ballad", "Ballad"]].map(([v, n]) => h("option", { value: v }, n)));
-    const said = h("p.warn", { role: "status" });
+    const said = h("p.warn.lines", { role: "status" });
     const save = () => {
       const r = readChart(text.value);
       const as = pitch?.value === "written" && !/ireal/i.test(text.value);
       const back = (c) => (as ? transposeChord(c, -ins.up) : c);
       if (r.error) return void (said.textContent = r.error);
-      const t = { id: `own-${Date.now().toString(36)}`, name: name.value.trim() || r.name || "My tune", key: back(r.key ?? nameKey(r.form)), band: r.band ?? style.value, bpm: r.bpm || { swing: 130, bossa: 124, ballad: 66 }[style.value], form: r.form.map((b) => b.map(back)), kinds: Object.fromEntries(Object.entries(r.kinds ?? {}).map(([c, k]) => [back(c), k])) };
+      const t = { id: `own-${Date.now().toString(36)}`, name: name.value.trim() || r.name || "My tune", key: back(r.key ?? nameKey(r.form)), band: r.band ?? style.value, bpm: r.bpm || { swing: 130, bossa: 124, ballad: 66 }[style.value], typed: r.typed, form: r.form.map((b) => b.map(back)), kinds: Object.fromEntries(Object.entries(r.kinds ?? {}).map(([c, k]) => [back(c), k])) };
       store.set({ ...store.get(), own: [...store.get().own, t], current: t.id });
       close();
       go("#learn");
@@ -215,8 +225,8 @@ function you() {
       h("div", {}, h("dt", {}, "Days in a row"), h("dd", {}, String(row.n))),
       h("div", {}, h("dt", {}, "Practised"), h("dd", {}, total < 3600 ? `${Math.round(total / 60)} min` : `${(total / 3600).toFixed(1)} h`)),
       h("div", {}, h("dt", {}, "Tunes you know"), h("dd", {}, String(learned.length)))),
-    h("section", {}, h("h2", {}, "The last five weeks"), h("div.cal", { role: "img", "aria-label": `${days.filter((d) => s.days[d]?.xp).length} days with practice in five weeks` }, days.map((d) => h("i", { title: d, "data-l": !s.days[d]?.xp ? 0 : s.days[d].sec < 300 ? 1 : s.days[d].sec < (s.profile.goal || 10) * 60 ? 2 : 3 }))), h("p.note", {}, `You can miss two days a month and your run goes on. ${row.rest ? `${row.rest} left this month.` : ""}${row.best > row.n ? ` Your best run is ${row.best} days.` : ""}`)),
-    h("section", {}, h("h2", {}, "What sticks"), areas.some((a) => a.n) ? h("div.areas", {}, areas.map((a) => h("div.area", {}, h("span", {}, a.name), h("div.meter", {}, h("i", { style: `width:${Math.round((a.now ?? 0) * 100)}%` })), h("b", {}, a.now === null ? "" : `${Math.round(a.now * 100)}%`)))) : h("p.lead", {}, "After your first track you see here which skills are strong and which ones fade.")),
+    h("section", {}, h("h2", {}, "The last five weeks"), h("div.cal", { role: "img", "aria-label": `${days.filter((d) => s.days[d]?.xp).length} days with practice in five weeks` }, days.map((d) => h("i", { title: d, "data-l": !s.days[d]?.xp ? 0 : s.days[d].sec < 300 ? 1 : s.days[d].sec < (s.profile.goal || 10) * 60 ? 2 : 3 }))), h("p.note", {}, `You can miss two days a month and your run goes on. ${row.rest ? `${row.rest} left this month.` : ""}${row.best > row.n ? ` Your best run is ${row.best} ${row.best === 1 ? "day" : "days"}.` : ""}`)),
+    h("section", {}, h("h2", {}, "What sticks"), areas.some((a) => a.n) ? h("div.areas", {}, areas.map((a) => h("div.area", {}, h("span", {}, a.name), h("div.meter", {}, h("i", { style: `width:${Math.round((a.now ?? 0) * 100)}%` })), h("b", {}, a.now === null ? "" : `${Math.round(a.now * 100)}%`)))) : h("p.lead", {}, "After your first track you see here which skills are strong and which ones fade."), areas.some((a) => a.n) ? h("p.note", {}, "What you do not use fades a little. One short practice brings it back.") : null),
     h("section", {}, h("h2", {}, "Your solos"), s.takes.length ? h("ul.takes", {}, [...s.takes].reverse().slice(0, 12).map(takeRow)) : h("p.lead", {}, "When you play the gig of a tune, the recording is kept here. In a year you will want to hear the first one.")));
 }
 function takeRow(t) {
@@ -291,17 +301,19 @@ function offer() {
     const key = h("input", { id: "key", autocomplete: "off" });
     const said = h("p.warn", { role: "status" });
     return h("div.form", {},
-      h("ul.list", {}, ["Six tunes, seventy-two tracks", "Your own tunes, as many as you like", "Every recording of your solos"].map((x) => h("li", {}, icon("check"), x))),
-      p.plan === "full" ? h("p", {}, "You have it. Thank you.") : p.plan === "trial" ? h("p", {}, `${p.left} days left to try everything.`) : !s.trial ? h("button.primary", { onclick: () => (store.set({ ...s, trial: today() }), close(), draw()) }, `Try everything for ${TRIAL_DAYS} days`) : null,
+      h("ul.list", {}, [`${TUNES.length} tunes with twelve tracks each`, "Your own tunes, as many as you like", "Every recording of your solos"].map((x) => h("li", {}, icon("check"), x))),
+      p.plan === "full" ? h("p", {}, licence.until ? `You have it until ${date(licence.until)}. Thank you.` : "You have it, without an end. Thank you.") : p.plan === "trial" ? h("p", {}, `${p.left} days left to try everything.`) : !s.trial ? h("button.primary", { onclick: () => (store.set({ ...s, trial: today() }), close(), draw()) }, `Try everything for ${TRIAL_DAYS} days`) : null,
       CHECKOUT && p.plan !== "full" ? h("a.primary", { href: CHECKOUT, target: "_blank", rel: "noopener" }, `${PRICE.year} a year, or ${PRICE.life} once`) : null,
-      h("label", { for: "key" }, "Licence key"), key, said,
-      h("button.second", { onclick: async () => {
+      CHECKOUT && p.plan !== "full" ? h("p.note", {}, "Tax is included. A year ends by itself and does not renew. ", h("a", { href: "terms.html" }, "Terms"), h("a", { href: "privacy.html" }, "Privacy")) : null,
+      p.plan === "full" ? null : h("label", { for: "key" }, "Licence key"), p.plan === "full" ? null : key, said,
+      p.plan === "full" ? null : h("button.second", { onclick: async () => {
         const l = await readLicence(key.value);
         if (!l) return void (said.textContent = "This key does not fit. Copy all of it from the mail.");
         licence = l;
         store.set({ ...store.get(), licence: key.value.trim() });
         close();
         draw();
+        offer();
       } }, "Use this key"));
   });
 }

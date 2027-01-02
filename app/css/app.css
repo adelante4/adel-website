@@ -375,3 +375,13 @@ footer.paper-in { display: flex; gap: 10px; padding-bottom: 40px; }
 .install { background: var(--soft); border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .install span { display: grid; }
 .install small { color: var(--dim); }
+
+.combo { font-weight: 700; margin-left: 10px; }
+.warn.lines { white-space: pre-line; }
+button.install { border: 0; text-align: left; width: 100%; }
+.step > .pad:not(:empty) { position: static; }
+.live .step > .pad:not(:empty) { position: sticky; }
+.string .fret[data-mark] i { font-size: .68rem; }
+@media (min-width: 760px) and (min-height: 700px) { .step .two .ch { font-size: 1.5rem; } .step .lead { font-size: 1.35rem; } .step h1 { font-size: 2.1rem; } .live .step h1 { font-size: 1.5rem; } .tone { font-size: 1.9rem; min-height: 96px; } .tone > small { font-size: 1.1rem; } .tones { max-width: 720px; } .verdict b { font-size: 1.5rem; } .verdict p { font-size: 1.2rem; } .stage-line .heard { font-size: 2rem; } }
+.tracks .next { display: list-item; color: inherit; font-weight: inherit; }
+.install .second { white-space: nowrap; padding: 10px 16px; flex: none; background: var(--paper); }

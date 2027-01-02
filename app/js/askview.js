@@ -121,14 +121,14 @@ export function chart(shown, { parts = [], small = false } = {}) {
   };
 }
 
-export function listenView(box, step, go) {
+export function listenView(box, step, go, store) {
   const c = chart(step.shown, { parts: step.parts });
   let raf = 0;
   const label = () => button.replaceChildren(icon(band.playing() ? "stop" : "play"), band.playing() ? "Stop" : "Play the tune");
   const button = h("button.big-play", { onclick: async () => {
     if (band.playing()) band.stop();
     else {
-      await band.play({ form: step.form, bpm: step.bpm, band: step.band, lines: step.head ? [{ at: 0, notes: step.head }] : [], onEnd: () => (label(), c.at(-1)) });
+      await band.play({ form: step.form, bpm: step.bpm, band: step.band, lines: step.head ? [{ at: 0, notes: step.head }] : [], onEnd: () => (label(), c.at(-1), store.get().settings.free && go.next(null)) });
       cancelAnimationFrame(raf);
       const follow = () => {
         if (!band.playing()) return;
@@ -140,7 +140,9 @@ export function listenView(box, step, go) {
     label();
   } });
   label();
+  const free = store.get().settings.free;
+  const wait = free ? setTimeout(() => !band.playing() && button.click(), 3000) : 0;
   box.append(h("h1", {}, step.title), h("p.lead", {}, step.head ? "Hear it once through. Follow the chords with your eyes and hum the melody." : "Hear the band play your chart once through. Follow the chords with your eyes.", step.written ? ` The chords and the notes are written for ${step.written}.` : ""), button, c.el);
   go.foot(primary("Continue", () => go.next(null)));
-  go.leave(() => cancelAnimationFrame(raf));
+  go.leave(() => (cancelAnimationFrame(raf), clearTimeout(wait)));
 }

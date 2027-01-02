@@ -52,7 +52,7 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
   // Hands free there are only steps that an instrument can answer.
   const own = free ? first.filter((s) => !["quiz", "order"].includes(s.t)) : first;
   const steps = kept?.steps ?? (own.length ? own : first).map((s) => ({ ...s }));
-  const scores = kept?.scores ?? [];
+  const scores = [...(kept?.scores ?? [])];
   const told = []; // { skill, score }
   let at = kept?.at ?? 0;
   const save = () => track && at > 0 && at < steps.length && resume.write({ track, at, steps, scores });
@@ -88,9 +88,9 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
   // Hands free: the next button is pressed by itself after a while. The seconds show on the button.
   let wait = 0;
   const calmDown = () => clearInterval(wait);
-  function soon(sec) {
+  function soon(sec, which = ".primary") {
     calmDown();
-    const b = foot.querySelector(".primary");
+    const b = foot.querySelector(which);
     if (!b) return;
     const text = b.textContent;
     let left = sec;
@@ -101,7 +101,9 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       if (left <= 0) calmDown(), b.click();
     }, 1000);
   }
-  const autoStart = () => soon(steps[at].t === "card" ? 12 : steps[at].t === "listen" ? 40 : 5);
+  let hits = 0;
+  let quiet = 0;
+  const autoStart = () => steps[at].t !== "listen" && soon(steps[at].t === "card" ? 12 : 5);
 
   const go = {
     live: (on) => el.classList.toggle("live", on),
@@ -110,11 +112,14 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       verdict.replaceChildren();
       el.dataset.verdict = "";
     },
-    verdict(ok, head, text) {
+    /** `silent`: nothing was played. Hands free that is one more try, and after two the app waits for the player. */
+    verdict(ok, head, text, silent = false) {
       el.classList.remove("live");
       el.dataset.verdict = ok === "mid" ? "mid" : ok ? "ok" : "no";
-      if (free) setTimeout(() => soon(7));
-      verdict.replaceChildren(cat(ok === "mid" ? "calm" : ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), text ? h("p", {}, text) : null));
+      hits = ok === true ? hits + 1 : 0;
+      quiet = silent ? quiet + 1 : 0;
+      if (free && quiet < 2) setTimeout(() => soon(7, silent ? ".second" : ".primary"));
+      verdict.replaceChildren(cat(ok === "mid" ? "calm" : ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), hits > 2 ? h("span.combo", {}, `${hits} in a row`) : null, text ? h("p", {}, text) : null));
     },
     keys: (f) => (keys = f),
     leave: (f) => (leaving = f),
@@ -187,7 +192,9 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
     band.stop();
     sheet("Stop here?", (shut) => h("div.picks", {}, h("p", {}, track ? "Your minutes count, and the track goes on from here next time." : "Your minutes count."), h("button.primary", { onclick: () => {
       count();
-      store.set(practised(store.get(), today(), { xp: Math.min(10, at), sec: Math.round(sec) }));
+      // A day counts when something was answered or played.
+      const did = scores.length - (kept?.scores.length ?? 0);
+      store.set(practised(store.get(), today(), { xp: Math.min(10, did), sec: did ? Math.round(sec) : 0 }));
       shut();
       close();
     } }, "Stop for now"), h("button.second", { onclick: shut }, "Keep going")));
@@ -218,6 +225,7 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       cat(passed ? "glad" : "calm"),
       h("h1", {}, passed ? `${title}: done` : `${title}: not there yet`),
       h("div.stars", { role: "img", "aria-label": `${stars} of 3 stars` }, [1, 2, 3].map((i) => h(`span${i <= stars ? ".on" : ""}`, {}, icon("star")))),
+      stars < 3 ? h("p.note", {}, `${[50, 80, 95][stars]}% gives ${["one star", "two stars", "three stars"][stars]}.`) : "",
       !before.today ? h("div.week.big", { "aria-hidden": "true" }, week(s.days, day).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, {}, d.letter))) : "",
       level.name !== was.name ? h("p.rank", {}, h("small", {}, "New rank"), h("b", {}, level.name)) : "",
       h("dl.facts", {},
@@ -225,7 +233,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
         h("div", {}, h("dt", {}, "Points"), h("dd", {}, `+${xp}`)),
         h("div", {}, h("dt", {}, "Today"), h("dd", {}, `${Math.max(1, Math.round(done / 60))} of ${goal / 60} min`))),
       h("p.lead", {}, !before.today ? (now.n === 1 ? "That is day 1. Play tomorrow too and you have two in a row." : `${now.n} days in a row!`) : done >= goal && done - sec < goal ? "That is your goal for today." : ""),
-weak && weak.score < 0.8 ? h("p.lead", {}, `Next time: ${weakWords(weak.skill, weak.step)}.`) : "",
+level.next ? h("p.lead", {}, `${xpOf(s)} points. ${level.left} more to ${level.next}.`) : "",
+      weak && weak.score < 0.8 ? h("p.lead", {}, `Next time: ${weakWords(weak.skill, weak.step)}.`) : "",
     );
     go.foot(...(passed && after ? [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => close(after.go) }, `Next: ${after.name}`)] : passed ? [h("button.primary", { onclick: () => close() }, "Done")] : [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => {
       steps.splice(0, steps.length, ...first.map((x) => ({ ...x })));
@@ -233,6 +242,7 @@ weak && weak.score < 0.8 ? h("p.lead", {}, `Next time: ${weakWords(weak.skill, w
       sec = 0;
       show();
     } }, "Play it again")]));
+    if (free && quiet < 2 && passed) soon(12);
   }
   show();
   return { close };

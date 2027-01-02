@@ -65,10 +65,17 @@ export function createPad(ins, flats = true) {
     el,
     /** Marks the places of some notes: "hint", "good" or "bad". */
     show(pcs, kind = "hint") {
-      for (const b of spots) if (pcs.includes(Number(b.dataset.pc))) b.dataset.mark = kind;
+      for (const b of spots) {
+        if (!pcs.includes(Number(b.dataset.pc))) continue;
+        b.dataset.mark = kind;
+        if (b.classList.contains("fret")) b.firstChild.textContent = b.getAttribute("aria-label");
+      }
     },
     clear() {
-      for (const b of spots) delete b.dataset.mark;
+      for (const b of spots) {
+        delete b.dataset.mark;
+        if (b.classList.contains("fret")) b.firstChild.textContent = "";
+      }
     },
   };
 }

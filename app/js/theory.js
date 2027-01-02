@@ -5,7 +5,8 @@ export const mod = (n) => ((n % 12) + 12) % 12;
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
 const PITCH = [0, 2, 4, 5, 7, 9, 11];
 const FLATS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-const SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+// In a key with sharps a player still says B♭ and E♭ for the two notes that are seldom a sharp there.
+const SHARPS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
 
 /** "Bb" to "B♭". */
 export const pretty = (s) => s.replace(/b/g, "♭").replace(/#/g, "♯");
@@ -28,7 +29,8 @@ export function usesFlats(key) {
 }
 export const nameOf = (pc, flats = true) => (flats ? FLATS : SHARPS)[mod(pc)];
 /** The root of a chord as written. In a flat key a diminished chord on E or B keeps its letter; F# minor and its like take sharps. */
-const rootName = (c, flats) => (flats && mod(c.root) === 6 && /^(m7b5|dim7|m7|m)$/.test(c.quality) ? "F#" : nameOf(c.root, flats));
+// A chord from outside a sharp key is written with a flat: B♭maj7 in D, and not A♯maj7.
+const rootName = (c, flats) => (!flats && mod(c.root) === 3 && /^(dim7|m7b5|m7|m)$/.test(c.quality) ? "D#" : !flats && mod(c.root) === 10 && /^(dim7|m7b5)$/.test(c.quality) ? "A#" : !flats && ({ 10: /^(?!dim|m7b5)/, 3: /^(?!dim|m7b5|m7|m$)/, 8: /^(maj|6|7$|9|13)/, 1: /^(maj|6)/ })[mod(c.root)]?.test(c.quality) ? nameOf(c.root, true) : flats && mod(c.root) === 6 && /^(m7b5|dim7|m7|m)$/.test(c.quality) ? "F#" : nameOf(c.root, flats));
 
 /** The note `semis` above a root, with the letter that its degree asks for. Names with two signs, and C♭, F♭, E♯ and B♯, get their plain name. */
 function spell(root, semis, steps) {
