@@ -23,10 +23,9 @@ import { backingScenes } from "./scenes-backing.mjs";
 import { collectionScenes } from "./scenes-collection.mjs";
 import { tabScenes } from "./scenes-tab.mjs";
 import { writeScenes } from "./scenes-write.mjs";
-import { todayScenes } from "./scenes-today.mjs";
 import { appScenes } from "./scenes-app.mjs";
 
-const scenes = { ...listening, ...bandScenes, ...lickScenes, ...pageScenes, ...songScenes, ...soloScenes, ...handScenes, ...backingScenes, ...collectionScenes, ...tabScenes, ...writeScenes, ...todayScenes, ...appScenes };
+const scenes = { ...listening, ...bandScenes, ...lickScenes, ...pageScenes, ...songScenes, ...soloScenes, ...handScenes, ...backingScenes, ...collectionScenes, ...tabScenes, ...writeScenes, ...appScenes };
 
 const root = path.resolve(process.env.SITE ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm" };

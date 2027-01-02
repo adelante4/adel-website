@@ -1,12 +1,12 @@
 // Leads through the steps of a track or a practice, one at a time, and says at the end how it went. Browser only.
-import { h, icon, sheet } from "./dom.js?v=20270102b";
-import { cat } from "./art.js?v=20270102b";
-import { cardView, quizView, orderView, listenView } from "./askview.js?v=20270102b";
-import { findView, alongView, rhythmView, echoView, soloView } from "./playview.js?v=20270102b";
-import { used, paced, practised, finished, pointsFor, starsFor, streak, today } from "./state.js?v=20270102b";
-import * as band from "./band.js?v=20270102b";
-import { closeMicrophone } from "./input.js?v=20270102b";
-import { tapes } from "./store.js?v=20270102b";
+import { h, icon, sheet } from "./dom.js?v=20270102c";
+import { cat } from "./art.js?v=20270102c";
+import { cardView, quizView, orderView, listenView } from "./askview.js?v=20270102c";
+import { findView, alongView, rhythmView, echoView, soloView } from "./playview.js?v=20270102c";
+import { used, paced, practised, finished, pointsFor, starsFor, streak, today } from "./state.js?v=20270102c";
+import * as band from "./band.js?v=20270102c";
+import { closeMicrophone } from "./input.js?v=20270102c";
+import { tapes } from "./store.js?v=20270102c";
 
 const VIEWS = { card: cardView, quiz: quizView, order: orderView, listen: listenView, find: findView, along: alongView, rhythm: rhythmView, echo: echoView, solo: soloView };
 

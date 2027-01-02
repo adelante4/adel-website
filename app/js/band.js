@@ -1,14 +1,14 @@
 // The band and every other sound of the app: one audio engine, shared with the metronome of the site. Browser only.
 //
 // Beats are counted from the first bar after the count-in, so beat 0 is the first chord.
-import { createAudio } from "../../assets/js/metronome/audio.js?v=20270102b";
-import { createTransport, routeEvents, dueEvents } from "../../assets/js/metronome/transport.js?v=20270102b";
-import { defaultState } from "../../assets/js/metronome/share.js?v=20270102b";
-import { applyBand } from "../../assets/js/metronome/edits.js?v=20270102b";
-import { BAND_STYLES } from "../../assets/js/metronome/bands.js?v=20270102b";
-import { bandFeel, swingBeat } from "../../assets/js/metronome/groove.js?v=20270102b";
-import { voiceChord, parseChord } from "../../assets/js/metronome/chords.js?v=20270102b";
-import { rootMidi } from "../../assets/js/metronome/bassline.js?v=20270102b";
+import { createAudio } from "../../assets/js/metronome/audio.js?v=20270102c";
+import { createTransport, routeEvents, dueEvents } from "../../assets/js/metronome/transport.js?v=20270102c";
+import { defaultState } from "../../assets/js/metronome/share.js?v=20270102c";
+import { applyBand } from "../../assets/js/metronome/edits.js?v=20270102c";
+import { BAND_STYLES } from "../../assets/js/metronome/bands.js?v=20270102c";
+import { bandFeel, swingBeat } from "../../assets/js/metronome/groove.js?v=20270102c";
+import { voiceChord, parseChord } from "../../assets/js/metronome/chords.js?v=20270102c";
+import { rootMidi } from "../../assets/js/metronome/bassline.js?v=20270102c";
 
 export const audio = createAudio();
 const KEYS = "grand";

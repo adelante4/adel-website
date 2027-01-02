@@ -1,7 +1,7 @@
 // What a player taps on without an instrument: piano keys, or the neck of a guitar or a bass. Browser only.
-import { h } from "./dom.js?v=20270102b";
-import { nameOf, pretty, mod } from "./theory.js?v=20270102b";
-import { press } from "./input.js?v=20270102b";
+import { h } from "./dom.js?v=20270102c";
+import { nameOf, pretty, mod } from "./theory.js?v=20270102c";
+import { press } from "./input.js?v=20270102c";
 
 /** `ins`: the instrument. Names on the pad are as written for it. Gives { el, show(pcs, kind), clear() }. */
 export function createPad(ins, flats = true) {

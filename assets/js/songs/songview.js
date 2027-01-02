@@ -1,24 +1,23 @@
 // One song on the Songs page: its chart stays, and everything else opens beside it. The engine is the metronome's (`desk`).
-import { keyAt, symbol, signs } from "./symbols.js?v=20270102b";
-import { bandSetup, withForm } from "./library.js?v=20270102b";
-import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270102b";
-import { editChart, isWritten } from "./changes.js?v=20270102b";
-import { byBar, verdict } from "./check.js?v=20270102b";
-import { comingNotes, neckNotes } from "./neck.js?v=20270102b";
-import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270102b";
-import { layOver, barOf, playedAt, stretchOf } from "./follow.js?v=20270102b";
-import { createSolosPanel } from "./solosview.js?v=20270102b";
-import { createGuide } from "./guide.js?v=20270102b";
-import { desk } from "../metronome/metronome.js?v=20270102b";
-import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270102b";
-import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270102b";
-import { noteName, analyze } from "../metronome/analysis.js?v=20270102b";
-import { detectForm, locate } from "../metronome/sections.js?v=20270102b";
-import { formPosition } from "../metronome/position.js?v=20270102b";
-import { formToText } from "../metronome/mine.js?v=20270102b";
-import { transposeChord } from "../metronome/chords.js?v=20270102b";
-import { BAND_STYLES } from "../metronome/bands.js?v=20270102b";
-import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270102b";
+import { keyAt, symbol, signs } from "./symbols.js?v=20270102c";
+import { bandSetup, withForm } from "./library.js?v=20270102c";
+import { isNear, stepsOf, stepAt, stepAfter, barsFrom, scaleAt, pickScale } from "./steps.js?v=20270102c";
+import { editChart, isWritten } from "./changes.js?v=20270102c";
+import { byBar, verdict } from "./check.js?v=20270102c";
+import { comingNotes, neckNotes } from "./neck.js?v=20270102c";
+import { el, drawNeck, chordIn, underChord } from "./draw.js?v=20270102c";
+import { layOver, barOf, playedAt, stretchOf } from "./follow.js?v=20270102c";
+import { createSolosPanel } from "./solosview.js?v=20270102c";
+import { desk } from "../metronome/metronome.js?v=20270102c";
+import { scaleById, scalesFor, targetFor } from "../metronome/scales.js?v=20270102c";
+import { voiceForm, guidesOf, leads, handMove } from "../metronome/voicing.js?v=20270102c";
+import { noteName, analyze } from "../metronome/analysis.js?v=20270102c";
+import { detectForm, locate } from "../metronome/sections.js?v=20270102c";
+import { formPosition } from "../metronome/position.js?v=20270102c";
+import { formToText } from "../metronome/mine.js?v=20270102c";
+import { transposeChord } from "../metronome/chords.js?v=20270102c";
+import { BAND_STYLES } from "../metronome/bands.js?v=20270102c";
+import { defaultState, encodeShare, decodeShare } from "../metronome/share.js?v=20270102c";
 
 const $ = (id) => document.getElementById(id);
 export const PANELS = ["neck", "band", "practice", "check", "licks", "solos", "more"];
@@ -26,8 +25,8 @@ const NAMES = { neck: "On the neck", band: "Band", practice: "Practice", check: 
 // What the click and the licks have to themselves: the page without a chart, and the lick book.
 const PLAIN = ["band", "practice", "check", "more"];
 
-/** @param {{ store: () => object, save: () => void, go: (hash: string) => void, songOf: (id: string) => object|null, kept: () => void, path: object }} page */
-export function createSongView({ store, save, go, songOf, kept, path }) {
+/** @param {{ store: () => object, save: () => void, go: (hash: string) => void, songOf: (id: string) => object|null, kept: () => void }} page */
+export function createSongView({ store, save, go, songOf, kept }) {
   let song = null; // the song as the list has it
   let chart = null; // what the page shows: the song with its changes, or a lick that is practised
   let side = ""; // what is open beside the chart
@@ -52,8 +51,6 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
   let solo = null; // { chart, lay, semis, kind }: `lay` says where the solo is on this chart, null when the page cannot tell
   let spot = -1; // the step that the solo is at
   let loopPart = null; // the part of the song that the solo repeats, { part, a, b }
-  let heardTo = 0; // the beat that sounded last
-  let bassist = false; // the person plays the bass now, so the bass of the band rests
 
   const playing = () => desk.playing;
   const plain = () => song?.kind === "metronome";
@@ -99,7 +96,7 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
       if (s.groove.style !== "off") groove = s.groove.style;
       const { on, mix } = store();
       on.chords = s.harmony.on;
-      if (!bassist || s.bass.on) on.bass = s.bass.on;
+      on.bass = s.bass.on;
       if (groove !== "off") on.drums = s.groove.style !== "off";
       for (const k of Object.keys(mix)) mix[k] = s.mix[k];
       const t = structuredClone(withForm(s, [["Cmaj7"]]));
@@ -137,7 +134,6 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
     sel = stepAt(steps, from);
     laps = 0;
     clearCheck();
-    guide.starts();
     showParts();
     mark();
     showNeck();
@@ -149,7 +145,6 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
   };
   desk.hooks.stopped = ({ take, restarting }) => {
     if (!song || restarting) return;
-    if (bassist) bassDone();
     const barOf = bars?.barOf ?? ((b) => b);
     const other = lent();
     if (count !== null) desk.state.practice.countIn = count;
@@ -169,11 +164,9 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
   };
   desk.hooks.frame = (beat) => {
     if (!song || plain()) return;
-    heardTo = beat;
     const s = desk.state;
     const at = formPosition(s.harmony.form, s.pattern.beats, s.practice.countIn).at(beat);
     if (!at) return;
-    if (bassist && at.chorus) return desk.stop(); // once through the song is enough
     const i = stepAt(steps, bars ? bars.barOf(at.formBar) : at.formBar, at.inBar);
     if (i < 0) return;
     const was = isNear(left, steps[sel].span);
@@ -215,11 +208,6 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
         t.setAttribute("aria-pressed", String(on));
         t.setAttribute("aria-label", `Repeat ${s.label}, bars ${s.start + 1} to ${s.start + s.bars}`);
         e.append(t);
-      }
-      const r = guide.marks.get(b);
-      if (r !== undefined) {
-        e.classList.add(r ? "got" : "lost");
-        e.append(Object.assign(el("span", "pct", r ? "✓" : "✕"), { title: r ? "You played the root" : "No root here" }));
       }
       const h = heat.get(b);
       if (h) {
@@ -570,43 +558,6 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
     showDock();
   });
 
-  // ---- a step of the path to learn this song
-  const guide = createGuide({
-    desk,
-    path,
-    go,
-    openPanel: (what) => side !== what && turn(what),
-    playRoots,
-    changed: () => song && showChart(),
-  });
-  desk.hooks.formGame = (result) => guide.formDone(result);
-  desk.hooks.drill = () => Boolean(guide.step) && side !== "check"; // it is a step, not a solo to report on
-  /** The band without its bass, once through the song, while the microphone listens for the roots. */
-  async function playRoots() {
-    desk.stop();
-    const s = desk.state;
-    if (!s.harmony.on && s.groove.style === "off" && !s.mix.click) return desk.notice("Switch Piano or Drums on first: you need something to play with.");
-    if (!(await desk.listen.open())) return null;
-    bassist = whole = true;
-    desk.licks.quiet(true);
-    desk.state.bass.on = false;
-    desk.commit();
-    await desk.start();
-    if (!playing()) restBassist();
-    return null;
-  }
-  function restBassist() {
-    bassist = false;
-    desk.licks.quiet(false);
-    desk.state.bass.on = store().on.bass;
-    queueMicrotask(() => desk.commit());
-  }
-  function bassDone() {
-    const { pattern, practice } = desk.state;
-    guide.rootsDone(desk.listen.notes, { form: bars.form, beats: pattern.beats, countIn: practice.countIn, end: heardTo });
-    restBassist();
-  }
-
   // ---- choices
   function move(by) {
     if (solo?.lay) return solos.player.pitch(by ? solo.semis + by : 0);
@@ -823,8 +774,8 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
   });
 
   return {
-    /** Shows a song, with a panel open beside it, or with a step of the path over the chart. */
-    show(next, panel = "", step = "") {
+    /** Shows a song, with a panel open beside it. */
+    show(next, panel = "") {
       const allowed = next.kind === "metronome" ? PLAIN : next.kind === "licks" ? ["licks"] : PANELS;
       const fresh = next !== song;
       if (fresh) {
@@ -838,14 +789,11 @@ export function createSongView({ store, save, go, songOf, kept, path }) {
         solo = loopPart = null;
         openSetup();
       }
-      if (guide.step !== step && playing()) desk.stop(); // the band of one step does not play on in the next
-      guide.show(next, step);
       side = allowed.includes(panel) ? panel : next.kind === "licks" ? "licks" : "";
       draw();
     },
     hide() {
       desk.stop();
-      guide.show(null);
       solos.leave();
       solo = loopPart = null;
       song = null;

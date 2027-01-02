@@ -1,5 +1,5 @@
 // Notes, chords and instruments in words a player uses. Pure code.
-import { parseChord, transposeChord } from "../../assets/js/metronome/chords.js?v=20270102b";
+import { parseChord, transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
 
 export const mod = (n) => ((n % 12) + 12) % 12;
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];

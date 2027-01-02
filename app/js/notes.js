@@ -2,7 +2,7 @@
 //
 // The ear of the metronome (ear.js) finds plucks to the millisecond, but a saxophone that slurs has no pluck. So this
 // reads the pitch all the time, and a note begins when a new pitch holds, or when the ear hears the same one struck again.
-import { detectPitch, hzToMidi } from "../../assets/js/metronome/pitch.js?v=20270102b";
+import { detectPitch, hzToMidi } from "../../assets/js/metronome/pitch.js?v=20270102c";
 
 /**
  * @param {{ rate: number, low?: number, onNote: (n: { t: number, midi: number, end: number|null }) => void }} o

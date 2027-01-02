@@ -1,5 +1,5 @@
 // Keeps what the app remembers on the device, and the recordings of solos. Browser only.
-import { KEY, clean } from "./state.js?v=20270102b";
+import { KEY, clean } from "./state.js?v=20270102c";
 
 export function createStore() {
   let state;

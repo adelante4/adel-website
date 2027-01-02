@@ -1,11 +1,11 @@
 // The steps that are played: find a note, a note for each chord, a rhythm, a phrase, a solo. Browser only.
-import { h, icon, chordText, sheet } from "./dom.js?v=20270102b";
-import { mod, nameOf, pretty, instrumentOf } from "./theory.js?v=20270102b";
-import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "./judge.js?v=20270102b";
-import { createPad } from "./pads.js?v=20270102b";
-import { chart } from "./askview.js?v=20270102b";
-import * as band from "./band.js?v=20270102b";
-import * as input from "./input.js?v=20270102b";
+import { h, icon, chordText, sheet } from "./dom.js?v=20270102c";
+import { mod, nameOf, pretty, instrumentOf } from "./theory.js?v=20270102c";
+import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "./judge.js?v=20270102c";
+import { createPad } from "./pads.js?v=20270102c";
+import { chart } from "./askview.js?v=20270102c";
+import * as band from "./band.js?v=20270102c";
+import * as input from "./input.js?v=20270102c";
 
 const primary = (text, press) => h("button.primary", { onclick: press }, text);
 const second = (text, press) => h("button.second", { onclick: press }, text);

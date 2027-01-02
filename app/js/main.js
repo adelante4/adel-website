@@ -1,17 +1,17 @@
 // Starts the app: which page is open, and the pages themselves. Browser only.
-import { h, icon, sheet } from "./dom.js?v=20270102b";
-import { sleeveBox, cat, colourOf } from "./art.js?v=20270102b";
-import { createStore, tapes } from "./store.js?v=20270102b";
-import { TUNES, tuneOf } from "./tunes.js?v=20270102b";
-import { tracksOf, trackSteps, aboutOf, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102b";
-import { GOALS, LEVELS, streak, week, today, rank, xpOf, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102b";
-import { INSTRUMENTS, instrumentOf } from "./theory.js?v=20270102b";
-import { readChart, nameKey } from "./addtune.js?v=20270102b";
-import { readLicence, planOf, mayOpen } from "./licence.js?v=20270102b";
-import { NAME, SELLING, CHECKOUT, PRICE, TRIAL_DAYS } from "./config.js?v=20270102b";
-import { run } from "./runner.js?v=20270102b";
-import * as band from "./band.js?v=20270102b";
-import * as input from "./input.js?v=20270102b";
+import { h, icon, sheet } from "./dom.js?v=20270102c";
+import { sleeveBox, cat, colourOf } from "./art.js?v=20270102c";
+import { createStore, tapes } from "./store.js?v=20270102c";
+import { TUNES, tuneOf } from "./tunes.js?v=20270102c";
+import { tracksOf, trackSteps, aboutOf, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102c";
+import { GOALS, LEVELS, streak, week, today, rank, xpOf, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
+import { INSTRUMENTS, instrumentOf } from "./theory.js?v=20270102c";
+import { readChart, nameKey } from "./addtune.js?v=20270102c";
+import { readLicence, planOf, mayOpen } from "./licence.js?v=20270102c";
+import { NAME, SELLING, CHECKOUT, PRICE, TRIAL_DAYS } from "./config.js?v=20270102c";
+import { run } from "./runner.js?v=20270102c";
+import * as band from "./band.js?v=20270102c";
+import * as input from "./input.js?v=20270102c";
 
 const root = document.getElementById("app");
 const store = createStore();

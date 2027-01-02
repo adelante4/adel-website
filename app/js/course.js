@@ -2,9 +2,9 @@
 //
 // A track is a list of steps. The names and chords in a step are written for the player's instrument; notes to sound
 // (midi) are as they sound. Chance comes in as `r`, so a track asks other things each time and tests can repeat one.
-import { chordOf, toneOf, written, writtenKey, usesFlats, readLine, barsIn, nameOf, pretty, mod, stack, instrumentOf, DEGREE_WORDS, KIND_WORDS } from "./theory.js?v=20270102b";
-import { flattenForm } from "../../assets/js/metronome/position.js?v=20270102b";
-import { parseChord, transposeChord } from "../../assets/js/metronome/chords.js?v=20270102b";
+import { chordOf, toneOf, written, writtenKey, usesFlats, readLine, barsIn, nameOf, pretty, mod, stack, instrumentOf, DEGREE_WORDS, KIND_WORDS } from "./theory.js?v=20270102c";
+import { flattenForm } from "../../assets/js/metronome/position.js?v=20270102c";
+import { parseChord, transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
 
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 export function shuffled(r, list) {

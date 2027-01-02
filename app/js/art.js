@@ -1,5 +1,5 @@
 // The record sleeves and the cat. Pictures made of simple shapes. Browser only.
-import { s, h } from "./dom.js?v=20270102b";
+import { s, h } from "./dom.js?v=20270102c";
 
 const ART = {
   moon: () => [s("circle", { cx: 206, cy: 128, r: 48, fill: "#fff" }), s("circle", { cx: 228, cy: 114, r: 42, fill: "var(--c)" }), s("path", { d: "M0 230h300v70H0z", fill: "#15171c" }), s("path", { d: "M40 230v-74l46-34 46 34v74z", fill: "#15171c" }), s("path", { d: "M74 230v-42h24v42z", fill: "var(--c)" })],
