@@ -37,6 +37,23 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 
 The code is in `assets/js/songs/`. Pure and tested in `test/songs.test.mjs` and `test/ireal.test.mjs`: `library.js` (the list, the search, the songs you add, the band that fits), `symbols.js` (how a chord is written and moved), `ireal.js` (reads the link), `steps.js` (the chart as steps to play, parts, and the scale of each step), `neck.js` (the notes on the neck), `follow.js` (a solo on the chart: its key and its bars), `changes.js` (a chart changed by hand), `check.js` (chord tones by bar) and `backup.js` (the file for another device). `songs.js` wires the list, `songview.js` one song with its panels, `draw.js` draws the neck and the chords, and `solosview.js` is the panel Solos. The engine is `assets/js/metronome/metronome.js`, which exports `desk`. `analysis.js` finds the cadences and names each chord in the key it is working in, `voicing.js` picks guitar shapes with the least hand movement, and `dna.js` finds the four-bar pieces that a song shares with others, matched by shape and not by key.
 
+## Sit In, the app (`app/`)
+
+A separate app that teaches jazz with the band of Jam. Nothing on the site links to it. "Sit In" is a working name; nobody checked it as a trademark.
+
+- Twelve tunes, each with twelve tracks in four weeks: know the song, hear the changes, make it yours, play the gig. The melodies are written for the app, except "When the Saints", which is traditional.
+- The app listens to the microphone or a MIDI keyboard, or the player taps on the screen. It marks notes, time, phrases and where a solo lands when the chord changes.
+- Levels: "new" gets every word explained and a light that shows where to play. "I know some jazz" gets less quiz. "I play standards" starts at week 3 of the first tune.
+- Practise brings back what is due, after 2, 4, 8 days and so on. Points, stars, ranks and days in a row count practice. Two days off a month are free.
+- A player can add the chords of any tune, or an iReal Pro link, and gets the same twelve tracks.
+- Everything stays on the device. There is no account and no server.
+
+Open it with `python3 -m http.server 8000` at `http://localhost:8000/app/`.
+
+**Selling it.** `app/js/config.js` holds the switch `SELLING`, the prices, the addresses of the shop and the seller. While `SELLING` is false, everything is open. When it is true, the first tune is free, seven days are open for a try, and a licence key opens the rest. `tools/app/licence.mjs` makes the key pair and signs keys. A year key carries its last day, so sign year keys for each sale or in batches. Sending the key after a sale is not built: the shop does it. GitHub Pages does not allow a commercial service, so `node tools/app/pack.mjs <folder>` writes the whole app into one folder for another host, with a `_headers` file.
+
+**Known limits.** Through loudspeakers the band plays at half its level, so that the microphone hears the player; it can still lose a note in twelve. A trombone is heard about 0.15 s late. Nobody has played it on a real instrument, a real phone or in Safari yet.
+
 ## Solos
 
 `solos.html` lists what players recorded on the JazzStandards.com top 100, and on 9 tunes of "My standards" that are not in it: player, instrument, year, record, key, tempo. Search by tune or player, pick an instrument, or show "My standards only". Each solo links to its score, and most to a MIDI file and a page with the sound and the changes. A tune on the changes of a standard (Ko-Ko on Cherokee) stands under that standard. 52 of the 100 tunes have a solo, and 2 more have one on their changes only. All 15 of "My standards" have one. Anthropology and Oleo are entries of their own, and the band plays I Got Rhythm for them. For Manhã de Carnaval, Wave and Days of Wine and Roses the solos are videos of a transcription, or on MuseScore. Each of the 15 has a solo with a MIDI file: 8 from the Weimar database, free, and 7 on MuseScore, which may ask for a paid plan.
@@ -338,6 +355,7 @@ What the page gets right and wrong with this player (one player, seed 1), 24 Dec
 | The swing band by ear: bass, piano and drums alone and together, every level at 100%, and a song kept from before (2 January 2027) | right: the bass is 6 dB over the piano, the piano 9 dB over the drums, and nothing clips |
 | Songs, a solo beside its chart: one Play on the page and in the panel, the lit bar against the bass that is heard, at 100% and at 80% a tone higher, a tap on a bar, a part as a loop, the parts of the band, a recording, seven window sizes (1 January 2027) | right. 116 of the 129 Weimar solos tried find their bars on the chart; the other 13 have other changes and light nothing. Not tested: Safari, a real phone, the sound of a YouTube video |
 | Solos: search, links, the tune with the band and back | right. The other sites are not opened |
+| Sit In, the app, on an electric guitar: the first track to its end, roots, 3rds, a phrase played back, a rhythm, a solo, hands free, a chart of one's own, offline, a beginner who follows the light (2 January 2027) | right. Through speakers up to one note in twelve is lost |
 | Offline | right, also after a single visit |
 | All pages at computer and phone size | right |
 
