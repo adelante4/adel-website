@@ -13,20 +13,6 @@ Personal site. Plain HTML, CSS and a little JavaScript. No build step.
 - `metronome.html`: no page of its own any more. It sends old links on to `songs.html`, with the setup, tune or lick they carry
 - `solos.html`: in the Notes section. Recorded solos on the top 100 standards and "My standards", with links to free transcriptions
 
-## Today (`songs.html#today`)
-
-The page that tells you what to practise now. It leads through one tune at a time, step by step. The first tune is Autumn Leaves, and the page has week 1, "know the song". Weeks 2 to 4 are named on the page and not built yet.
-
-- **Start** opens the step that comes now, over the chart of the song. Every step is open, so you can go back, or skip what you know.
-- **Listen**: three records, with a search for each on Spotify and YouTube. Tick all three.
-- **The melody**: sing it, then find it by ear. The site holds no melody of the tune, so here you say yourself when you have it. The chart can hide.
-- **The form**: the form game. All parts in the right place pass the step.
-- **The roots**: the bass of the band rests, and you play the root of every chord, once through the song. The microphone checks it. The note nearest to the start of each chord counts, in any octave. Four of five pass the step, and the chart marks each bar.
-- **When the page is wrong**: after a try that did not pass, one button says that you had it right.
-- **Days in a row**: a step that you try counts for the day, also when you do not pass it, and so does a practice in Chops. Two days off a month do not break the row. The third one does.
-
-What you passed is in `localStorage` under `adelPath`, and "Move to another device" takes it along. The code is in `assets/js/songs/`: `path.js` (the steps, the days and the check of the roots; pure, tested in `test/path.test.mjs`), `today.js` (the page) and `guide.js` (a step over the chart).
-
 ## Jam (`songs.html`)
 
 `songs.html` is the quick way to the changes of a song. Type a part of the title and press Enter. The chart shows in the short symbols of a lead sheet (Δ, –, ø, °), with the parts of the form marked. A form of 32 bars fits on one screen of a phone. `songs.html#top-body-and-soul` opens one song.
@@ -44,7 +30,7 @@ What you passed is in `localStorage` under `adelPath`, and "Move to another devi
 - **Licks**: the licks that you saved, and when the band calls for them. A lick that you practise takes the place of the chart, and "Back to the song" brings the song back.
 - **Solos**: your recordings of the song and the free written solos on it. One of them opens in the panel, and then the buttons at the bottom play it: Play, its speed in percent, and the solo, piano, bass and drums on or off. There is no second Play. The chart follows a solo that is notes: the bar that sounds is lit, in the key of the record, and the key buttons move the chart, the sound and the tab together. Tap a bar to go there, or a letter such as A to repeat that part. The chart stays still when the record has other changes, and for a recording or a video, because the page does not know their bars. "All solos" goes back to the list, and the band has its buttons again. "Learn it here" opens a solo from the Weimar Jazz Database. That site does not let a page read its files, so you download its zip and open it once. A solo from a file has a place for the YouTube link of the record; then "Guitar" and "Original" change between the two, each with its own loops. Recordings, loops and notes are kept under their song.
 - **More**: change the chords (kept for this song, with a way back to the first chart), write and save a progression, shared pieces, export, offline, a link to this setup, and reset.
-- **Another device**: "Move to another device" under the list saves one file with songs, setups, licks, loops and the path of Today, and opens it again. Recordings are not in it.
+- **Another device**: "Move to another device" under the list saves one file with songs, setups, licks, loops and the days of Chops, and opens it again. Recordings are not in it.
 - **Old links** with `#p=`, `?tune=` and `?lick=` work on `songs.html` too.
 - **Songs from iReal Pro**: paste an `irealb://` link, or open the HTML file that iReal Pro shares. An added song keeps its chords as written, up to four in a bar, with bass notes and alterations. The band plays one or two chords in a bar. An added song takes the place of a song with the same title, and keeps its solos. The songs stay in this browser.
 - **Limits**: the first 64 bars of a chart; repeats are written out. Safari can clear the storage of a site that is not opened for a week, so keep the playlist in iReal Pro. A meter other than 4/4, 3/4 and 5/4 plays without drums.
