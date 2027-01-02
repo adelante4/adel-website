@@ -90,18 +90,22 @@ export function judgeEcho(played, phrase) {
  * `slots`: [{ start, span, tones: [pc of 1, 3, 5, 7] }]. `total`: length in beats.
  */
 export function judgeSolo(notes, slots, total) {
-  const landed = slots.map((s) => {
+  const landed = slots.map((s, i) => {
+    // A chord that only goes on is no change. After four bars it counts again, for tunes that stay on one chord.
+    const from = slots.slice(0, i).findLastIndex((x) => x.chord !== s.chord) + 1;
+    if (s.chord && (s.start - slots[from].start) % 16) return undefined;
     const on = notes.find((n) => n.beat >= s.start - 0.4 && n.beat < s.start + 0.6) ?? notes.find((n) => n.beat < s.start && n.beat + n.dur > s.start + 0.3);
     if (!on) return null;
     const at = s.tones.map(mod).indexOf(mod(on.pc));
     return { tone: at, third: at === 1, inside: at >= 0 };
   });
+  const met = landed.filter((x) => x !== undefined).length;
   const played = landed.filter(Boolean);
   const phrases = notes.reduce((n, x, i) => n + (i === 0 || x.beat - (notes[i - 1].beat + Math.min(notes[i - 1].dur, 2)) >= 1.5 ? 1 : 0), 0);
   const sound = Math.min(total, notes.reduce((t, n, i) => t + Math.min(n.dur, i + 1 < notes.length ? Math.max(0, notes[i + 1].beat - n.beat) : n.dur), 0));
   const busy = new Set();
   for (const n of notes) for (let b = Math.floor(n.beat); b <= n.beat + Math.min(n.dur, 2) - 0.25; b++) if (b >= 0 && b < total) busy.add(b);
-  return { notes: notes.length, landed, inside: played.length ? played.filter((x) => x.inside).length / played.length : 0, thirds: played.filter((x) => x.third).length, met: played.length, phrases, space: 1 - busy.size / Math.max(1, total), sound };
+  return { notes: notes.length, landed, inside: played.length ? played.filter((x) => x.inside).length / played.length : 0, changes: met, thirds: played.filter((x) => x.third).length, met: played.length, phrases, space: 1 - busy.size / Math.max(1, total), sound };
 }
 
 /**
@@ -110,13 +114,13 @@ export function judgeSolo(notes, slots, total) {
  */
 export function soloWords(r, goal = "", slots = []) {
   if (r.notes < 4) return { ok: false, good: "I heard almost nothing", next: "Play a little louder, or tap the notes on the screen.", score: 0, missed: [] };
-  const all = Math.max(1, r.landed.length);
+  const all = Math.max(1, r.changes);
   const pct = Math.round(r.inside * 100);
   const missed = slots.filter((_, i) => r.landed[i] && (goal === "thirds" ? !r.landed[i].third : !r.landed[i].inside));
   const grade = (score) => (score >= 0.8 ? true : score >= 0.5 ? "mid" : false);
   if (goal === "thirds") {
     const score = Math.min(1, r.thirds / all / 0.7);
-    return { ok: grade(score), good: `${r.thirds} of ${all} chords met on the 3rd`, next: score >= 0.8 ? "Everyone hears the chords change in your line." : "Play less between the chords, and have the next 3rd ready before the chord comes.", score, missed };
+    return { ok: grade(score), good: `${r.thirds} of ${all} chord changes met on the 3rd`, next: r.thirds === all ? "Everyone hears the chords change in your line." : score >= 0.8 ? "Most of the changes can be heard in your line." : "Play less between the chords, and have the next 3rd ready before the chord comes.", score, missed };
   }
   // Notes at random meet a chord about one time in three. That is worth nothing here.
   const inside = Math.max(0, Math.min(1, (r.inside - 0.35) / 0.4));
@@ -124,10 +128,10 @@ export function soloWords(r, goal = "", slots = []) {
   if (goal === "space") {
     const room = Math.min(1, r.space / 0.3) * Math.min(1, r.phrases / 3);
     const score = Math.min(room, 0.4 + 0.6 * inside);
-    return { ok: grade(score), good: room >= 0.8 ? `${r.phrases} phrases with room between them` : "Almost no rest between your ideas", next: room < 0.8 ? "Play for two bars, then rest for two bars. Count them." : inside < 0.5 ? `But only ${pct}% of your landings were notes of the chord.` : "Your ideas have time to be heard.", score, missed };
+    return { ok: grade(score), good: room >= 0.8 ? `${r.phrases} phrases with room between them` : "Almost no rest between your ideas", next: room < 0.8 ? "Play for two bars, then rest for two bars. Count them." : inside < 0.5 ? `Only ${pct}% of the chord changes met on a note of the chord. The red ones got away.` : "Your ideas have time to be heard.", score, missed };
   }
   const score = inside * there;
-  const good = `${pct}% of your landings were notes of the chord`;
+  const good = `${pct}% of the chord changes met on a note of the chord`;
   const next = there < 1 ? "You were silent at most of the chord changes. Play through a few of them." : r.inside < 0.55 ? "Play less, and aim for one note: the 3rd, right when the chord changes." : r.space < 0.15 ? "Next time rest for two bars after every idea." : r.thirds < r.met * 0.25 ? "Next time land on a 3rd when the chord changes. It says the most about a chord." : "Next time take one idea and play it three times, a little different each time.";
   return { ok: grade(score), good, next, score, missed };
 }

@@ -17,7 +17,7 @@ export const LEVELS = [
 ];
 
 export function fresh() {
-  return { v: 1, profile: null, days: {}, tracks: {}, skills: {}, pace: {}, own: [], current: "", takes: [], licence: "", trial: "", settings: { input: "", free: false, hinted: false, reminded: false, names: true, sounds: true, theme: "" } };
+  return { v: 1, profile: null, days: {}, tracks: {}, skills: {}, pace: {}, own: [], current: "", takes: [], licence: "", trial: "", settings: { input: "", free: false, hinted: false, reminded: false, staff: null, big: false, names: true, sounds: true, theme: "" } };
 }
 const num = (x, lo, hi, or) => (typeof x === "number" && Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : or);
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
@@ -39,7 +39,7 @@ export function clean(raw) {
   out.licence = str(r.licence, 600);
   out.trial = isDay(r.trial) ? r.trial : "";
   const s = obj(r.settings);
-  out.settings = { input: ["mic", "midi", "screen"].includes(s.input) ? s.input : "", free: s.free === true, hinted: s.hinted === true, reminded: s.reminded === true, names: s.names !== false, sounds: s.sounds !== false, theme: ["light", "dark"].includes(s.theme) ? s.theme : "" };
+  out.settings = { input: ["mic", "midi", "screen"].includes(s.input) ? s.input : "", free: s.free === true, hinted: s.hinted === true, reminded: s.reminded === true, staff: typeof s.staff === "boolean" ? s.staff : null, big: s.big === true, names: s.names !== false, sounds: s.sounds !== false, theme: ["light", "dark"].includes(s.theme) ? s.theme : "" };
   return out;
 }
 
@@ -53,10 +53,10 @@ export const starsFor = (score) => (score >= 0.95 ? 3 : score >= 0.8 ? 2 : score
 /** Points of a track: for finishing it, and more for playing it well. Points only come from practice. */
 export const pointsFor = (score) => 10 + 5 * starsFor(score);
 
-/** A track is over. Stars never go down. */
-export function finished(state, id, score, day) {
+/** A track is over. Stars never go down. `least`: the stars for playing it to the end, 1 in the first week of a tune. */
+export function finished(state, id, score, day, least = 0) {
   const was = state.tracks[id] ?? { stars: 0, best: 0, times: 0 };
-  const stars = starsFor(score);
+  const stars = Math.max(least, starsFor(score));
   return { ...state, tracks: { ...state.tracks, [id]: { stars: Math.max(was.stars, stars), best: Math.max(was.best, score), times: was.times + 1, last: day, own: was.own ?? false } } };
 }
 /** The player says "I know this": the track is done without stars. */

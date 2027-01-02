@@ -27,7 +27,7 @@ export function sleeve(tune, share = 0) {
   const x = 150 + 82 * share;
   return s("svg", { viewBox: "0 0 384 300", class: "sleeve", role: "img", "aria-label": `Record sleeve: ${tune.name}`, style: `--c:${colourOf(tune)}` },
     share ? s("g", { class: share === 1 ? "disc gold" : "disc" }, s("circle", { cx: x, cy: 150, r: 143 }), ...[120, 98, 76].map((r) => s("circle", { cx: x, cy: 150, r, class: "groove" }))) : null,
-    s("path", { d: "M0 0h300v300H0z", fill: "var(--c)" }), ...(ART[tune.art] ?? ART.plain)().flat(),
+    s("svg", { width: 300, height: 300, viewBox: "0 0 300 300" }, s("path", { d: "M0 0h300v300H0z", fill: "var(--c)" }), ...(ART[tune.art] ?? ART.plain)().flat()),
     ...lines.map((l, i) => s("text", { x: 20, y: 22 + size * 0.8 + i * size, class: "sleeve-name", "font-size": size }, l)));
 }
 

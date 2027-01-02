@@ -44,7 +44,7 @@ export function quizView(box, step, go) {
     }
     band.chime(ok ? "right" : "wrong");
     if (!step.ear) setTimeout(() => band.sound(step.sound), 350);
-    go.verdict(ok, ok ? "Right" : `It is ${step.answer}`, step.why);
+    go.verdict(ok, ok ? "Right" : `It is ${step.the || /^(root|\d)/.test(step.answer) ? "the " : ""}${step.answer}`, step.why);
     go.foot(primary("Continue", () => go.next(ok ? 1 : 0)));
   });
   check.disabled = true;
@@ -68,8 +68,13 @@ export function orderView(box, step, go) {
   const row = h("div.order-slots");
   const pool = h("div.order-tiles");
   const draw = () => {
-    row.replaceChildren(...slots.map((s, i) => h(`button.tile.slot${s === null ? ".empty" : ""}`, { disabled: s === null, "aria-label": s === null ? `Bar ${i + 1}, empty` : `Bar ${i + 1}, ${step.tiles[s]}. Take it out`, onclick: () => ((slots[i] = null), draw()) }, s === null ? "" : step.tiles[s])));
-    pool.replaceChildren(...step.tiles.map((t, i) => h("button.tile", { disabled: slots.includes(i), onclick: () => ((slots[slots.indexOf(null)] = i), draw()) }, t)));
+    row.replaceChildren(...slots.map((s, i) => h(`button.tile.slot${s === null ? ".empty" : ""}`, { disabled: s === null, "aria-label": s === null ? `Bar ${i + 1}, empty` : `Bar ${i + 1}, ${step.tiles[s]}. Take it out`, onclick: () => ((slots[i] = null), draw()) }, h("small", {}, String(step.from + i + 1)), s === null ? "" : step.tiles[s])));
+    pool.replaceChildren(...step.tiles.map((t, i) => h("button.tile", { disabled: slots.includes(i), onclick: (e) => {
+      slots[slots.indexOf(null)] = i;
+      draw();
+      // With a keyboard the next chord is ready, and after the last one the Check button.
+      if (e.detail === 0) ([...pool.children].find((b, k) => k > i && !b.disabled) ?? pool.querySelector(":not(:disabled)") ?? check).focus();
+    } }, t)));
     check.disabled = slots.includes(null);
   };
   const check = primary("Check", () => {

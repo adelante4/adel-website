@@ -94,7 +94,7 @@ function askDegree(v, r, text) {
   const c = v.chord(text);
   const notes = stack(transposeChord(text, -v.ins.up), 52);
   const i = Math.floor(r() * c.tones.length);
-  return { t: "quiz", ear: true, skill: "ear:tone", q: "A chord, then one of its notes. Which one?", options: c.tones.map((t) => DEGREE_WORDS[t.degree]), answer: DEGREE_WORDS[c.tones[i].degree], why: `${c.label}, and then ${c.tones[i].name}, its ${DEGREE_WORDS[c.tones[i].degree]}.`, sound: { chord: notes, then: notes[i] + 12 } };
+  return { t: "quiz", ear: true, skill: "ear:tone", q: "A chord, then one of its notes. Which one?", options: c.tones.map((t) => DEGREE_WORDS[t.degree]), answer: DEGREE_WORDS[c.tones[i].degree], why: `${c.label}, and then ${c.tones[i].name}, its ${DEGREE_WORDS[c.tones[i].degree]}.`, the: true, sound: { chord: notes, then: notes[i] + 12 } };
 }
 function askNext(v, r) {
   const slots = slotsOf(v, 0, v.form.length);
@@ -126,7 +126,7 @@ export function said(text, { ins, flats }, by = 0) {
   });
 }
 /** One line on what a tune is, in the player's key. */
-export const aboutOf = (tune, instrument) => (tune.about ? said(tune.about, viewOf(tune, { instrument })) : `${tune.form.length} bars, your own chart`);
+export const aboutOf = (tune, instrument) => (tune.about ? `${said(tune.about, viewOf(tune, { instrument }))}${instrumentOf(instrument).up ? `, concert ${pretty(tune.key.replace("m", ""))}${/m$/.test(tune.key) ? " minor" : ""}` : ""}` : `${tune.form.length} bars, your own chart`);
 const card = (v, idea, extra = {}) => ({ t: "card", title: said(idea.title, v), text: said(idea.text, v), chord: idea.chord ? transposeChord(idea.chord, v.ins.up) : "", flats: v.flats, sounds: idea.chord ?? "", ...extra });
 /** The words of music, each explained once, before the first question that needs it. For a player who is new to them. */
 function word(v, id) {
@@ -142,12 +142,31 @@ function word(v, id) {
   const step = { t: "card", chord: "", flats: v.flats, sounds: "" };
   return {
     bar: { ...step, title: "A bar is four beats", text: `Count 1, 2, 3, 4: that is one bar. Each box of the chart is one bar, and the name in the box is the chord that the band plays there. ${v.tune.name} has ${v.form.length} bars. Then it starts again from the top.` },
-    root: { ...step, title: "The root gives a chord its name", text: `${first.label} is built on the note ${t[0].name}, so ${t[0].name} is its root. Play the root and you fit, always. Here is every ${t[0].name} you can reach. High or low, each one is right. The sign ♭ means one ${one} lower, and ♯ means one ${one} higher.`, places: [t[0].pc], say: t[0].name },
+    root: { ...step, title: "The root gives a chord its name", text: `${first.label} is built on the note ${t[0].name}, so ${t[0].name} is its root. Play the root and you fit, always. ${v.ins.pad === "keys" ? "Here it is on the keys" : `Here is every ${t[0].name} on your neck`}. High or low does not matter. The sign ♭ means one ${one} lower, and ♯ means one ${one} higher.`, places: [t[0].pc], say: t[0].name },
     third: { ...step, title: "Count to three: the 3rd", text: `Count the letters up from the root: ${scale(3).map((l, i) => `${l} is ${i + 1}`).join(", ")}. The letter gets you close, and the ${by} make it exact: ${t[1].semis} ${by} above ${t[0].name} is ${t[1].name}. That is the 3rd of ${first.label}. The pale marks are the root, the strong ones the 3rd.`, places: [t[1].pc], roots: [t[0].pc], say: t[1].name },
     minor: { ...step, title: "Major and minor", text: `One note makes the difference. With the 3rd 4 ${by} above the root a chord is major, and it sounds open. With 3 ${by} it is minor, and it sounds dark. A small m in the name, as in Cm7, means minor. Tap both.`, pair: [["maj", "major"], ["m", "minor"]].map(([q, name]) => ({ name, notes: stack(`${nameOf(mod(chordOf(v.form[0][0]).root - v.ins.up))}${q}`, 52) })) },
     seventh: { ...step, title: t.at(-1).degree === "7" ? "The 7th sits just under the root" : "The 6th, the fourth note of the chord", text: t.at(-1).degree === "7" ? `Count seven letters up from ${first.name}, or go the short way: ${12 - t[3].semis} ${by} down from the root. The 7th of ${first.label} is ${t[3].name}. It makes the chord restless, and jazz lives from that.` : `Count six letters up from ${first.name}. The 6th of ${first.label} is ${t.at(-1).name}. Other chords have a 7th there, ${v.ins.pad === "keys" ? "a little higher" : "one or two frets higher"}.`, places: [t.at(-1).pc], roots: [t[0].pc], say: t.at(-1).name },
     kinds: { ...step, title: "Two sounds to know", text: `Tap both and listen. A 7 chord, like F7, is restless: it wants to move on. Its full name is dominant 7. A minor 7 chord, like Fm7, is darker and softer. The next question plays one of them.`, pair: [["7", "dominant 7"], ["m7", "minor 7"]].map(([q, name]) => ({ name, notes: stack(`${nameOf(mod(chordOf(v.form[0][0]).root - v.ins.up))}${q}`, 52) })) },
   }[id];
+}
+/** The notes for a first solo: five or six that fit the tune from start to end. Null for a tune that changes its key. */
+export function safeNotes(tune) {
+  const c = parseChord(tune.key) ?? { root: 0, quality: "maj" };
+  const minor = /^m(?!aj)/.test(c.quality);
+  const kinds = tune.form.flat().map((x) => parseChord(x)).filter(Boolean);
+  const blues = tune.form.length === 12 && !minor && kinds[0]?.quality === "7";
+  // A major chord a whole step under the home chord means that the tune moves to another key.
+  if (kinds.some((k) => /^maj7$/.test(k.quality) && mod(k.root - c.root) === 10)) return null;
+  const steps = blues ? [0, 3, 4, 5, 7, 10] : minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9];
+  return { home: c.root, pcs: steps.map((s) => mod(c.root + s)), steps };
+}
+function safe(v) {
+  const s = v.level === "plays" ? null : safeNotes(v.tune);
+  if (!s) return null;
+  const home = chordOf(`${nameOf(s.home + v.ins.up, v.flats)}7`, v.flats);
+  const minor = chordOf(`${nameOf(s.home + v.ins.up, v.flats)}m7`, v.flats);
+  const name = (k) => [...(s.steps.includes(4) && k !== 3 ? home.tones : minor.tones)].find((t) => t.semis === k)?.name ?? pretty(nameOf(s.home + k + v.ins.up, v.flats));
+  return { t: "card", title: `${s.steps.length === 6 ? "Six" : "Five"} notes to start with`, text: `${s.steps.map(name).join(", ")}. They fit ${v.tune.name} from start to end. Take two or three of them, play a short idea, and play it again. When the chord changes, go to the note that the app shows in gold: the 3rd. Try the notes here first.`, chord: "", flats: v.flats, sounds: "", places: s.pcs.map((p) => mod(p + v.ins.up)) };
 }
 /** Finds a tone of some chords, one after the other, in the player's own time. */
 function find(v, r, which, chords, n = 4) {
@@ -174,7 +193,7 @@ const lineStep = (v, line, from, { title, why: words = "", skill, share = 0.9 })
   const count = barsIn(line);
   const form = Array.from({ length: count }, (_, i) => v.tune.form[(from + i) % v.tune.form.length]);
   const slots = flattenForm(written(form, v.ins.up), 4).map((x) => ({ ...x, at: x.bar * 4 + x.start }));
-  return { t: "echo", skill, title: said(title, v), why, form, chords: written(form, v.ins.up).map((b) => b.map((c) => v.chord(c).label)), bars: count, bpm: v.bpm(share), band: v.tune.band, notes: readLine(line).map((n) => ({ ...n, midi: n.midi + v.ins.at, pc: mod(n.midi + v.ins.up), name: inChord(slots, n, mod(n.midi + v.ins.up), v) })) };
+  return { t: "echo", skill, title: said(title, v), why, form, chords: written(form, v.ins.up).map((b) => b.map((c) => v.chord(c).label)), bars: count, bpm: v.bpm(share), band: v.tune.band, notes: readLine(line).map((n) => ({ ...n, midi: n.midi + v.ins.at, pc: mod(n.midi + v.ins.up), staff: n.midi + v.ins.at + v.ins.staff, name: inChord(slots, n, mod(n.midi + v.ins.up), v) })), clef: v.ins.clef ?? "treble" };
 };
 /** The melody in pieces of two bars. A piece with fewer than two notes joins the next one. */
 export function pieces(head) {
@@ -196,7 +215,7 @@ const order = (v, r, at) => {
   const from = starts.find((f) => new Set(four(f)).size > 1) ?? at;
   const labels = four(from);
   if (new Set(labels).size < 2) return askNext(v, r);
-  return { t: "order", skill: `form:${v.tune.id}`, q: `Put bars ${from + 1} to ${from + 4} in order`, answer: labels, tiles: shuffled(r, labels), form: v.tune.form.slice(from, from + 4), bpm: v.bpm(1.1), band: v.tune.band };
+  return { t: "order", skill: `form:${v.tune.id}`, q: `Put bars ${from + 1} to ${from + 4} in order`, answer: labels, from, tiles: shuffled(r, labels), form: v.tune.form.slice(from, from + 4), bpm: v.bpm(1.1), band: v.tune.band };
 };
 const solo = (v, [from, to], { title, goal = "", text, choruses = 1, trade = 0, take = false, share = 1 }) => {
   const one = slotsOf(v, from, to);
@@ -247,7 +266,7 @@ export function trackSteps(tune, id, player, r) {
     time: () => [rhythm(v, tune.rhythm ?? RHYTHM, { share: 0.9 }), askKind(v, r, pick(r, all)), rhythm(v, { name: "On 2 and 4", hits: [1, 3], why: "The hi-hat closes on 2 and 4. Hit with it." }), askNext(v, r), rhythm(v, tune.rhythm ?? RHYTHM, { share: 1.05 })],
     line: () => [card(v, ideas[2]), lick(0), askTone(v, r, pick(r, all), "third"), lick(1), askDegree(v, r, pick(r, all)), lick(0, `${licks[0]?.name ?? ""}, once more`)].filter(Boolean),
     voices: () => [askTone(v, r, pick(r, all), "third"), askTone(v, r, pick(r, all), "seventh"), { ...guide(v, span(tune, 0), 0.9) }, askKind(v, r, pick(r, all)), v.ins.id === "piano" ? shell(v, span(tune, 1), 0.9) : { ...guide(v, span(tune, 1), 1), names: false }],
-    aim: () => [card(v, ideas[3]), askTone(v, r, pick(r, all), "third"), solo(v, span(tune, 0), { title: "Solo, and land on the 3rds", goal: "thirds", text: "Play what you like. When a new chord comes, be on its 3rd." }), lick(2), solo(v, span(tune, 1), { title: "Solo, and leave room", goal: "space", text: "Play a short idea, then rest as long as it was." })].filter(Boolean),
+    aim: () => [safe(v), card(v, ideas[3]), askTone(v, r, pick(r, all), "third"), solo(v, span(tune, 0), { title: "Solo, and land on the 3rds", goal: "thirds", text: "Play short ideas with the notes you know. When a new chord comes, be on its 3rd." }), lick(2), solo(v, span(tune, 1), { title: "Solo, and leave room", goal: "space", text: "Play a short idea, then rest as long as it was." })].filter(Boolean),
     trade: () => [lick(1), lick(2), solo(v, span(tune, 0), { title: "Trade fours", text: "Four bars for you, four bars for the band. Answer what you hear.", trade: 4, choruses: 2 }), askDegree(v, r, pick(r, all)), rhythm(v, tune.rhythm ?? RHYTHM)].filter(Boolean),
     blind: () => [askNext(v, r), askNext(v, r), along(v, "root", span(tune, 0), { names: false }), along(v, "third", span(tune, 1), { names: false }), ...some(2, (c) => askTone(v, r, c, "seventh")), along(v, "third", span(tune, 2), { names: false, share: 1.05 })],
     gig: () => [solo(v, whole, { title: `The gig: ${tune.name}`, text: whole[1] > 16 ? "One time through the whole tune. Start with the melody if you like, then play your solo." : "Three times through the tune. The melody, your solo, and the melody again, or all solo.", choruses: whole[1] > 16 ? 1 : 3, take: true })],
@@ -362,7 +381,7 @@ export function reviewSteps(dueIds, tunes, player, r, count = 8) {
       if (r() < 0.5 || b === "voice") return b === "voice" ? guide(v, span(v.tune, 0), 1) : find(v, r, b, v.form.flat(), 4);
       return along(v, b, span(v.tune, Math.floor(r() * 4)), {});
     }
-    return solo(v, span(v.tune, 0), { title: "Solo, and land on the 3rds", goal: "thirds", text: "Play what you like. When a new chord comes, be on its 3rd." });
+    return solo(v, span(v.tune, 0), { title: "Solo, and land on the 3rds", goal: "thirds", text: "Play a short idea. When a new chord comes, be on its 3rd." });
   };
   for (let i = 0; steps.length < count && i < 30; i++) {
     const s = make(asked[i % asked.length]);

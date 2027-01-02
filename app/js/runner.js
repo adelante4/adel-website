@@ -119,6 +119,7 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       hits = ok === true ? hits + 1 : 0;
       quiet = silent ? quiet + 1 : 0;
       if (free && quiet < 2) setTimeout(() => soon(7, silent ? ".second" : ".primary"));
+      setTimeout(() => foot.querySelector(".primary")?.focus({ preventScroll: true }));
       verdict.replaceChildren(cat(ok === "mid" ? "calm" : ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), hits > 2 ? h("span.combo", {}, `${hits} in a row`) : null, text ? h("p", {}, text) : null));
     },
     keys: (f) => (keys = f),
@@ -162,7 +163,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
     VIEWS[steps[at].t](main, steps[at], go, store, { keep });
     save();
     if (free) autoStart();
-    main.focus({ preventScroll: true });
+    // With a keyboard the first thing to press is ready. Nothing is ringed for a finger or a mouse.
+    (main.querySelector(".options button, .order-tiles button, .ask-big ~ .pad button") ?? foot.querySelector(".primary:not([disabled])") ?? main).focus({ preventScroll: true });
     main.scrollTo(0, 0);
   }
   /** A solo is kept with its sound, so a player can hear a year of them. */
@@ -206,10 +208,12 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
     const day = today();
     const score = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 1;
     const xp = track || scores.length ? pointsFor(score) : 5;
-    const stars = starsFor(score);
+    // The first week is for getting to know a tune: whoever plays a track to its end has done it.
+    const least = /\/(meet|melody|roots)$/.test(track) ? 1 : 0;
+    const stars = Math.max(least, starsFor(score));
     const before = streak(store.get().days, day);
     let s = practised(store.get(), day, { xp, sec: Math.round(sec), track: true });
-    if (track) s = finished(s, track, score, day);
+    if (track) s = finished(s, track, score, day, least);
     store.set(s);
     const now = streak(s.days, day);
     const goal = (s.profile?.goal ?? 10) * 60;
@@ -225,16 +229,16 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       cat(passed ? "glad" : "calm"),
       h("h1", {}, passed ? `${title}: done` : `${title}: not there yet`),
       h("div.stars", { role: "img", "aria-label": `${stars} of 3 stars` }, [1, 2, 3].map((i) => h(`span${i <= stars ? ".on" : ""}`, {}, icon("star")))),
-      stars < 3 ? h("p.note", {}, `${[50, 80, 95][stars]}% gives ${["one star", "two stars", "three stars"][stars]}.`) : "",
+      stars < 3 ? h("p.note", {}, `${["One star needs 50%", "Two stars need 80%", "Three stars need 95%"][stars]}.`) : "",
       !before.today ? h("div.week.big", { "aria-hidden": "true" }, week(s.days, day).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, {}, d.letter))) : "",
       level.name !== was.name ? h("p.rank", {}, h("small", {}, "New rank"), h("b", {}, level.name)) : "",
       h("dl.facts", {},
         ...(steps.every((x) => x.t === "solo") ? [] : [h("div", {}, h("dt", {}, "Right"), h("dd", {}, `${Math.round(score * 100)}%`))]),
         h("div", {}, h("dt", {}, "Points"), h("dd", {}, `+${xp}`)),
         h("div", {}, h("dt", {}, "Today"), h("dd", {}, `${Math.max(1, Math.round(done / 60))} of ${goal / 60} min`))),
-      h("p.lead", {}, !before.today ? (now.n === 1 ? "That is day 1. Play tomorrow too and you have two in a row." : `${now.n} days in a row!`) : done >= goal && done - sec < goal ? "That is your goal for today." : ""),
+      h("p.lead", {}, !before.today ? (now.n === 1 ? "First day done. Play tomorrow too and you have two in a row." : `${now.n} days in a row!`) : done >= goal && done - sec < goal ? "That is your goal for today." : ""),
 level.next ? h("p.lead", {}, `${xpOf(s)} points. ${level.left} more to ${level.next}.`) : "",
-      weak && weak.score < 0.8 ? h("p.lead", {}, `Next time: ${weakWords(weak.skill, weak.step)}.`) : "",
+      weak && weak.score < 0.8 ? h("p.lead", {}, `Still to work on: ${weakWords(weak.skill, weak.step)}.`) : "",
     );
     go.foot(...(passed && after ? [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => close(after.go) }, `Next: ${after.name}`)] : passed ? [h("button.primary", { onclick: () => close() }, "Done")] : [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => {
       steps.splice(0, steps.length, ...first.map((x) => ({ ...x })));

@@ -385,3 +385,26 @@ button.install { border: 0; text-align: left; width: 100%; }
 @media (min-width: 760px) and (min-height: 700px) { .step .two .ch { font-size: 1.5rem; } .step .lead { font-size: 1.35rem; } .step h1 { font-size: 2.1rem; } .live .step h1 { font-size: 1.5rem; } .tone { font-size: 1.9rem; min-height: 96px; } .tone > small { font-size: 1.1rem; } .tones { max-width: 720px; } .verdict b { font-size: 1.5rem; } .verdict p { font-size: 1.2rem; } .stage-line .heard { font-size: 2rem; } }
 .tracks .next { display: list-item; color: inherit; font-weight: inherit; }
 .install .second { white-space: nowrap; padding: 10px 16px; flex: none; background: var(--paper); }
+
+/* after the third round of tests */
+:root.big { font-size: 20px; }
+.staff { display: block; width: 100%; max-height: 190px; fill: currentColor; }
+.staff-line, .stem, .tie { fill: none; stroke: currentColor; stroke-width: 1.1; }
+.tie { stroke-width: 1.6; }
+.beam { stroke: currentColor; stroke-width: 5; }
+.staff [data-mark="right"] { color: var(--good); fill: currentColor; }
+.staff [data-mark="wrong"], .staff [data-mark="missed"] { color: var(--bad); fill: currentColor; }
+.paper-line { background: var(--soft); border-radius: 14px; padding: 10px 12px; flex: none; }
+.pair-of { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pair-of .hear { padding: 10px 14px; min-height: 44px; }
+[hidden] { display: none !important; }
+.tile.slot { display: grid; align-content: center; justify-items: center; }
+.tile.slot small { font-size: .72rem; font-weight: 600; color: var(--dim); }
+.tempo small { font-size: .78rem; }
+.part { font-size: .78rem; }
+.week i { font-size: .8rem; }
+.buy { display: grid; gap: 0; }
+.buy b { font-size: 1.3rem; }
+.buys { display: flex; gap: 10px; flex-wrap: wrap; }
+/* When it is over the chart matters, and the keys make room for it. */
+@media (max-height: 800px) { .run:is([data-verdict="ok"], [data-verdict="mid"], [data-verdict="no"]) .step:is(.step-along, .step-solo, .step-echo) > .pad { display: none; } }

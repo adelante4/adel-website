@@ -116,7 +116,7 @@ export const TUNES = [
     ],
   },
   {
-    id: "rooms", name: "Two Rooms", by: "Written for Sit In", about: "One chord for eight bars: a modal tune in {D} minor", key: "Dm", band: "swing", bpm: 138, colour: "#2a9db0", art: "rooms", spans: [[12,20],[20,28],[8,16]],
+    id: "rooms", name: "Two Rooms", by: "Written for Sit In", about: "One chord for eight bars: a modal tune in {D} minor", key: "Dm", band: "swing", bpm: 138, colour: "#2a9db0", art: "rooms", spans: [[8,24],[16,32],[8,24]],
     form: bars("Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Ebm7 | Ebm7 | Ebm7 | Ebm7 | Ebm7 | Ebm7 | Ebm7 | Ebm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7"),
     parts: [[0,"A"],[8,"A again"],[16,"Up a half step"],[24,"Last A"]],
     head: "D4 - F4 G4 A4 - _ _ | _ _ _ _ C5 - A4 - | G4 - F4 G4 A4 - _ _ | _ _ _ _ _ _ _ _ | D5 - C5 A4 G4 - _ _ | _ _ _ _ E4 - F4 - | D4 - - - - - - - | - - _ _ _ _ _ _ | D4 - F4 G4 A4 - _ _ | _ _ _ _ C5 - A4 - | G4 - F4 G4 A4 - _ _ | _ _ _ _ _ _ _ _ | D5 - C5 A4 G4 - _ _ | _ _ _ _ E4 - F4 - | D4 - - - - - - - | - - _ _ _ _ _ _ | Eb4 - Gb4 Ab4 Bb4 - _ _ | _ _ _ _ Db5 - Bb4 - | Ab4 - Gb4 Ab4 Bb4 - _ _ | _ _ _ _ _ _ _ _ | Eb5 - Db5 Bb4 Ab4 - _ _ | _ _ _ _ F4 - Gb4 - | Eb4 - - - - - - - | - - _ _ _ _ _ _ | D4 - F4 G4 A4 - _ _ | _ _ _ _ C5 - A4 - | G4 - F4 G4 A4 - _ _ | _ _ _ _ _ _ _ _ | D5 - C5 A4 G4 - _ _ | _ _ _ _ E4 - F4 - | D4 - - - - - - - | - - _ _ _ _ _ _",
@@ -129,7 +129,7 @@ export const TUNES = [
     ideas: [
       { title: "One chord is enough", text: "Sixteen bars of {Dm7}, eight bars of {E♭m7}, and eight of {Dm7} again. You cannot follow changes here, so you make the changes.", chord: "Dm7" },
       { title: "Seven notes for one chord", text: "{D}, {E}, {F}, {G}, {A}, {B}, {C}: all white keys from {D} to {D} on a piano. Musicians call it {D} Dorian, and every one of these notes fits.", chord: "Dm7" },
-      { title: "Count in eights", text: "The hard part is to know when {E♭m7} comes. Feel two groups of four bars, and let the drummer tell you where eight ends.", chord: "Ebm7" },
+      { title: "Count in eights", text: "The hard part is to know when {E♭m7} comes. Count two groups of four bars, again and again, until you feel where eight ends.", chord: "Ebm7" },
       { title: "Build it slowly", text: "Use three notes in the first eight bars, five in the next, and the whole range after that. That is a story with one chord.", chord: "Dm7" },
     ],
   },
@@ -140,14 +140,14 @@ export const TUNES = [
     head: "G4 - - - Bb4 - D5 - | Db5 - - - Bb4 - - - | Ab4 - - - C5 - Eb5 - | D5 - - - Ab4 - - - | F4 - - - Bb4 - D5 - | E4 - - - G4 - Bb4 - | Ab4 - - - G4 - F4 - | Bb4 - - - - - _ _ | G4 - - - Bb4 - D5 - | Db5 - - - G4 - - - | C5 - - - Eb5 - G5 - | F5 - - - B4 - - - | D5 - - - Bb4 - - - | E4 - G4 - Db5 - - - | C5 - Ab4 - F4 - D4 - | Eb4 - - - - - _ _",
     licks: [
       { name: "Into the four", from: 9, line: "Eb4 G4 Bb4 Db5 Bb4 G4 Eb4 Db4 | C4 - Eb4 - G4 - _ _", why: "{D♭} turns home into {E♭7}, and then falls into {C}, the 3rd of {A♭}." },
-      { name: "Major turns minor", from: 10, line: "C5 - Ab4 - Eb4 - C5 - | B4 - Ab4 - F4 - _ _", why: "The same shape twice. Only the 3rd falls a half step, and that is the moment people remember." },
+      { name: "Major turns minor", from: 10, line: "C5 - Ab4 - Eb4 - C5 - | B4 - Ab4 - F4 - _ _", why: "Over {A♭} the line starts on {C}. When the chord turns minor it starts on {C♭}, a half step lower, and that is the moment people remember." },
       { name: "The sweet pull", from: 13, line: "E4 G4 Bb4 Db5 C5 Bb4 G4 Bb4 | Ab4 - - - _ _ _ _", why: "{E} and {D♭} are not in the key. Both pull into {Fm7}." },
     ],
     rhythm: { name: "Long and light", hits: [0,3], why: "One full chord that rings, and a light one that leads to the next bar." },
     ideas: [
       { title: "Slow is hard", text: "At this tempo every note is heard. Play the melody as if you sang it: long notes, and a breath after each phrase.", chord: "Ebmaj7" },
       { title: "A 7 chord that should be minor", text: "In the key, {C} would be minor. {C7} has {E} instead of {E♭}, and that one note pulls into {Fm7}.", chord: "C7alt" },
-      { title: "The four turns minor", text: "{A♭} major becomes {A♭} minor: {C} falls to {B}. It is the saddest half step in the book of songs.", chord: "Abm6" },
+      { title: "The four turns minor", text: "{A♭} major becomes {A♭} minor: {C} falls to {C♭}. It is the saddest half step in the book of songs.", chord: "Abm6" },
       { title: "Double time is a spice", text: "You may play twice as fast for a bar. Then go back to long notes, or nobody hears that it is a ballad.", chord: "Ebmaj7" },
     ],
   },
@@ -219,7 +219,7 @@ export const TUNES = [
     ideas: [
       { title: "A blues in disguise", text: "The first five bars go from {F} to {B♭}, like a blues. In between, a two-five leads into every chord.", chord: "Fmaj7" },
       { title: "Every chord has a door", text: "{Em7♭5} and {A7} are the door to {Dm7}. {Cm7} and {F7} are the door to {B♭}. Learn them in pairs and there is only half as much to know.", chord: "Em7b5" },
-      { title: "The bridge visits two keys", text: "First {B♭}, then {D♭}. {C7} at the end is the only way home, so make it strong.", chord: "Dbmaj7" },
+      { title: "The bridge visits two keys", text: "First {B♭}, then {D♭}. {C7} at the end leads back home, so make it strong.", chord: "Dbmaj7" },
       { title: "Now it is your tune", text: "Nobody at a jam session asks for more notes. They ask for time, for melody, and that you know where you are. You do.", chord: "Fmaj7" },
     ],
   },

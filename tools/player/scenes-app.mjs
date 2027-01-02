@@ -100,7 +100,7 @@ const along = (track, which, extra = {}) => ({
     await shot(page, `app-${track.replace("/", "-")}`);
     out.push(has(`All ${good.n} notes right`, `at least ${good.n - 1} of ${good.n}`, good.said, new RegExp(`^(${good.n}|${good.n - 1}) of ${good.n}\\b`)));
     const bad = await playAlong(p, which, { seed: seed + 1, spoil: [1, 4, 6], low: extra.low });
-    out.push(has("Three notes a half step too high", `${bad.n - 3} of ${bad.n}`, bad.said, new RegExp(`^${bad.n - 3} of ${bad.n}\\b`)));
+    out.push(has("Three notes a half step too high", `${bad.n - 3} of ${bad.n}`, bad.said, new RegExp(`^(${bad.n - 3}${extra.options?.speakers ? `|${bad.n - 4}` : ""}) of ${bad.n}\\b`)));
     return out;
   },
 });
@@ -125,7 +125,8 @@ export const appScenes = {
       const lit = await page.locator(".bar.on").count();
       out.push(same("One bar of the chart is lit", 1, lit));
       await press(page, "Continue");
-      // Every question is answered from theory.
+      // Every question is answered from theory, or from the chart that was on the screen.
+      const form = ["F7", "F7", "F7", "F7", "B♭7", "B♭7", "F7", "F7", "C7", "B♭7", "F7", "C7"];
       let asked = 0;
       let right = 0;
       for (let i = 0; i < 20 && (await kind(page)) !== "end"; i++) {
@@ -138,11 +139,17 @@ export const appScenes = {
             const all = await page.locator(".option span").allInnerTexts();
             await page.locator(".option").nth(all.findIndex((o) => tonesOf(o).root === want)).click();
             asked++;
+          } else if (/What comes next/.test(q)) {
+            const [, a, b] = /^(\S+), then (\S+)\./.exec(q);
+            const i = form.findIndex((c, k) => c === b && form[(k + 11) % 12] === a);
+            await page.locator(".option").filter({ hasText: form[(i + 1) % 12] }).click();
+            asked++;
           } else await page.locator(".option").first().click();
           await press(page, "Check");
-          if (m && /^Right/.test(await told(page))) right++;
+          if ((m || /comes next/.test(q)) && /^Right/.test(await told(page))) right++;
         } else if (k === "order") {
-          for (let t = 0; t < 4; t++) await page.locator(".order-tiles .tile:not([disabled])").first().click();
+          const from = Number(/bars (\d+)/.exec(await main(page).getByRole("heading").innerText())[1]) - 1;
+          for (let t = 0; t < 4; t++) await page.locator(".order-tiles .tile:not([disabled])").filter({ hasText: form[from + t] }).first().click();
           await press(page, "Check");
         } else if (k === "find") {
           await page.locator(".how").click();
@@ -161,21 +168,22 @@ export const appScenes = {
         await press(page, "Continue");
         await sleep(300);
       }
-      out.push(same("Questions on notes, answered from theory", asked, right));
+      out.push(same("Questions answered from theory and the chart", asked, right));
       const end = (await main(page).innerText()).replace(/\n+/g, " ");
-      out.push(has("The end of the track", "done, points, day 1", end, /done.*\+\d+.*Day 1/));
+      out.push(has("The end of the track", "done, points, first day", end, /done.*\+\d+.*First day done/));
       await shot(page, "app-end");
       await press(page, "Done for now");
       await sleep(400);
-      out.push(has("The page Learn", "day 1, and the next track", (await page.locator("main").innerText()).replace(/\n+/g, " "), /Day 1.*Continue The melody/));
+      out.push(has("The page Learn", "first day, and the next track", (await page.locator("main").innerText()).replace(/\n+/g, " "), /First day done.*Continue The melody/));
       await page.reload();
       await sleep(600);
-      out.push(has("After a reload", "the same", (await page.locator("main").innerText()).replace(/\n+/g, " "), /Day 1.*Continue The melody/));
+      out.push(has("After a reload", "the same", (await page.locator("main").innerText()).replace(/\n+/g, " "), /First day done.*Continue The melody/));
       return out;
     },
   },
   approots: along("porch/roots", "root", { low: 41 }),
   appthirds: along("booth/thirds", "third"),
+  // Through speakers the microphone hears the band too, and about one note in twelve gets lost.
   appspeakers: along("porch/roots", "root", { low: 48, options: { speakers: true } }),
   appecho: {
     says: "The player hears a phrase and plays it back, first right, then other notes.",
@@ -250,7 +258,7 @@ export const appScenes = {
       const line = [0, 1, 2].flatMap((k) => chart.map((b, i) => ({ beat: 4 + (k * 12 + i) * 4, midi: near(tonesOf(b[0]).third), long: 1, kind: "down" })));
       p.play(clock, line, { seed });
       const said = await told(page);
-      const out = [has("All landings are 3rds", "90% or more on the chord", said, /^(100|9\d)% of your landings/)];
+      const out = [has("All landings are 3rds", "90% or more on the chord", said, /^(100|9\d)% of the chord changes/)];
       await shot(page, "app-gig");
       await press(page, "Continue");
       await press(page, /Done/);
@@ -260,6 +268,85 @@ export const appScenes = {
       const long = await page.locator("audio").evaluate((a) => ({ at: a.currentTime, error: a.error?.code ?? 0 }));
       out.push({ what: "The recording plays", meant: "moving, no error", said: JSON.stringify(long), ok: long.at > 0.3 && !long.error });
       await shot(page, "app-you");
+      return out;
+    },
+  },
+  apphands: {
+    says: "With Hands free on, the player taps a track once and then only plays: the steps start and go on by themselves.",
+    options: { path: "/app/index.html" },
+    async run(p, { seed }) {
+      const { page } = p;
+      const out = [];
+      await meet(page);
+      await open(page, "#you");
+      await page.getByRole("button", { name: "Settings" }).click();
+      await page.getByLabel(/^Hands free/).check();
+      await page.getByLabel("How you play").selectOption({ label: "Microphone" });
+      await page.getByRole("button", { name: "Close" }).click();
+      await open(page, "#track/porch/roots");
+      out.push(same("The first step is played, not a question", "find", await kind(page)));
+      await page.locator(".how").click();
+      await mic(page);
+      for (let n = 0; n < (await page.locator(".dots i").count()); n++) {
+        const chord = (await page.locator(".ask-big b").innerText()).trim();
+        await sleep(500);
+        p.room.play(p.room.now + RATE * 0.3, (await guitar())(near(tonesOf(chord).root), 0.9, 0.35, n + 1));
+        await page.locator(`.dots i:nth-child(${n + 1})[data-on]`).waitFor({ timeout: 5000 }).catch(() => {});
+        await sleep(1000);
+      }
+      await page.locator("main.step-along").waitFor({ timeout: 15000 }).catch(() => {});
+      out.push(same("The next step comes without a tap", "along", await kind(page)));
+      const chart = await bars(page);
+      const bpm = await tempo(page);
+      const clock = await p.hearCountIn(p.room.now, { bpm, countIn: 1, hands: 1 });
+      p.play(clock, chart.map((b, i) => ({ beat: 4 + i * 4, midi: near(tonesOf(b[0]).root, 41), long: 1, kind: "down" })), { seed, end: clock.at(4 + chart.length * 4) });
+      out.push(has("It starts, listens and marks by itself", "11 or 12 of 12", await told(page), /^1[12] of 12/));
+      await sleep(9500);
+      out.push(has("And it goes on to the second run", "a new step", await main(page).getByRole("heading").first().innerText(), /a little faster/));
+      return out;
+    },
+  },
+  appown: {
+    says: "An alto player types a chart from a band part, sees the chords as typed, and learns it.",
+    options: { path: "/app/index.html" },
+    async run(p) {
+      const { page } = p;
+      const out = [];
+      await meet(page, { instrument: "Alto or baritone sax" });
+      await open(page, "#tunes");
+      await page.getByRole("button", { name: "Add a tune" }).click();
+      await page.getByLabel("Name").fill("Band chart");
+      await page.getByLabel(/^Chords/).fill("A: Dm7 | G7(b9) | Cmaj7 | Q7");
+      await page.getByRole("button", { name: "Add this tune" }).click();
+      out.push(has("A chord that does not exist is named", 'bar 4, "Q7"', await page.locator("dialog .warn").innerText(), /Bar 4.*"Q7"/s));
+      await page.getByLabel(/^Chords/).fill("A: Dm7 | G7(b9) | Cmaj7 | N.C.");
+      await page.getByRole("button", { name: "Add this tune" }).click();
+      await sleep(400);
+      await open(page, `#track/${await page.evaluate(() => JSON.parse(localStorage["sitin.v1"]).current)}/meet`);
+      out.push(same("The chart reads as the part does", "Dm7 G7♭9 Cmaj7 Cmaj7", (await bars(page)).flat().join(" ")));
+      // D minor for an alto sounds as F minor.
+      out.push(same("The band plays it in concert pitch", "Fm7", await page.evaluate(() => JSON.parse(localStorage["sitin.v1"]).own[0].form[0][0])));
+      return out;
+    },
+  },
+  appoffline: {
+    says: "The player loads the app once, loses the connection, and plays a tune.",
+    options: { path: "/app/index.html?offline" },
+    async run(p) {
+      const { page } = p;
+      await meet(page);
+      await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active.postMessage("sounds")));
+      const count = () => page.evaluate(async () => (await (await caches.open("sitin-sounds")).keys()).length);
+      for (let i = 0; i < 40 && (await count()) < 300; i++) await sleep(500);
+      await page.context().setOffline(true);
+      await page.reload();
+      await page.getByRole("button", { name: "Play the tune" }).click();
+      await sleep(1500);
+      const from = p.room.now;
+      await sleep(4000);
+      const loud = p.room.heard(from).reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+      const out = [same("The chart is there", 12, await page.locator(".bar").count()), { what: "The band plays without a connection", meant: "sound", said: loud.toFixed(2), ok: loud > 0.05 }];
+      await page.context().setOffline(false);
       return out;
     },
   },

@@ -32,13 +32,14 @@ export const nameOf = (pc, flats = true) => (flats ? FLATS : SHARPS)[mod(pc)];
 // A chord from outside a sharp key is written with a flat: B♭maj7 in D, and not A♯maj7.
 const rootName = (c, flats) => (!flats && mod(c.root) === 3 && /^(dim7|m7b5|m7|m)$/.test(c.quality) ? "D#" : !flats && mod(c.root) === 10 && /^(dim7|m7b5)$/.test(c.quality) ? "A#" : !flats && ({ 10: /^(?!dim|m7b5)/, 3: /^(?!dim|m7b5|m7|m$)/, 8: /^(maj|6|7$|9|13)/, 1: /^(maj|6)/ })[mod(c.root)]?.test(c.quality) ? nameOf(c.root, true) : flats && mod(c.root) === 6 && /^(m7b5|dim7|m7|m)$/.test(c.quality) ? "F#" : nameOf(c.root, flats));
 
-/** The note `semis` above a root, with the letter that its degree asks for. Names with two signs, and C♭, F♭, E♯ and B♯, get their plain name. */
+/** The note `semis` above a root, with the letter that its degree asks for. Names with two signs get their plain name. */
 function spell(root, semis, steps) {
   const at = (LETTERS.indexOf(root[0]) + steps) % 7;
   const pc = mod(PITCH[LETTERS.indexOf(root[0])] + (root[1] === "#" ? 1 : root[1] === "b" ? -1 : 0) + semis);
   const off = mod(pc - PITCH[at] + 6) - 6;
   const name = LETTERS[at] + (off === 1 ? "#" : off === -1 ? "b" : "");
-  return Math.abs(off) > 1 || ["Cb", "Fb", "E#", "B#"].includes(name) ? nameOf(pc, root[1] !== "#") : name;
+  // C♭ and E♯ are right as part of a chord: the 3rd of A♭m is a C, and it is flat.
+  return Math.abs(off) > 1 ? nameOf(pc, root[1] !== "#") : name;
 }
 
 /** The chord in parts: { root, name, kind, quality, tones: [{ degree: "1"|"3"|"5"|"7"|"6", pc, name }] }, names already pretty. */
@@ -67,19 +68,20 @@ export function stack(text, low = 53) {
 
 /**
  * The instruments. `up`: semitones from the sounding note to the written one, so a saxophone player reads their own key.
- * `pad`: what to tap on without an instrument. `low`: the lowest sounding note, for the ear. `at`: the octave for examples.
+ * `staff`: semitones from the sounding note to the staff. Guitar and tenor are an octave lower than the rule, because an octave
+ * never matters here and the page stays readable. `pad`: what to tap on without an instrument. `low`: the lowest sounding note, for the ear. `at`: the octave for examples.
  */
 export const INSTRUMENTS = [
-  { id: "guitar", name: "Guitar", up: 0, pad: "guitar", low: 40, at: 0 },
-  { id: "piano", name: "Piano or keys", up: 0, pad: "keys", low: 36, at: 0 },
-  { id: "alto", name: "Alto or baritone sax", up: 9, pad: "keys", low: 37, at: 0 },
-  { id: "tenor", name: "Tenor or soprano sax", up: 2, pad: "keys", low: 44, at: 0 },
-  { id: "trumpet", name: "Trumpet", up: 2, pad: "keys", low: 52, at: 0 },
-  { id: "clarinet", name: "Clarinet", up: 2, pad: "keys", low: 50, at: 0 },
-  { id: "trombone", name: "Trombone", up: 0, pad: "keys", low: 40, at: -12 },
-  { id: "flute", name: "Flute or violin", up: 0, pad: "keys", low: 55, at: 12 },
-  { id: "bass", name: "Bass", up: 0, pad: "bass", low: 28, at: -24 },
-  { id: "voice", name: "Voice", up: 0, pad: "keys", low: 40, at: 0 },
+  { id: "guitar", name: "Guitar", up: 0, pad: "guitar", low: 40, at: 0, staff: 0 },
+  { id: "piano", name: "Piano or keys", up: 0, pad: "keys", low: 36, at: 0, staff: 0 },
+  { id: "alto", name: "Alto or baritone sax", up: 9, pad: "keys", low: 37, at: 0, staff: 9 },
+  { id: "tenor", name: "Tenor or soprano sax", up: 2, pad: "keys", low: 44, at: 0, staff: 2 },
+  { id: "trumpet", name: "Trumpet", up: 2, pad: "keys", low: 52, at: 0, staff: 2 },
+  { id: "clarinet", name: "Clarinet", up: 2, pad: "keys", low: 50, at: 0, staff: 2 },
+  { id: "trombone", name: "Trombone", up: 0, pad: "keys", low: 40, at: -12, staff: 0, clef: "bass" },
+  { id: "flute", name: "Flute or violin", up: 0, pad: "keys", low: 55, at: 12, staff: 0 },
+  { id: "bass", name: "Bass", up: 0, pad: "bass", low: 28, at: -24, staff: 12, clef: "bass" },
+  { id: "voice", name: "Voice", up: 0, pad: "keys", low: 40, at: 0, staff: 0 },
 ];
 export const instrumentOf = (id) => INSTRUMENTS.find((i) => i.id === id) ?? INSTRUMENTS[0];
 

@@ -3,6 +3,7 @@ import { h, icon, chordText, sheet } from "./dom.js?v=20270102c";
 import { mod, nameOf, pretty, instrumentOf } from "./theory.js?v=20270102c";
 import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "./judge.js?v=20270102c";
 import { createPad } from "./pads.js?v=20270102c";
+import { staff } from "./staff.js?v=20270102c";
 import { chart } from "./askview.js?v=20270102c";
 import * as band from "./band.js?v=20270102c";
 import * as input from "./input.js?v=20270102c";
@@ -324,15 +325,30 @@ export function echoView(box, step, go, store) {
   const lo = Math.min(...step.notes.map((n) => n.midi));
   const hi = Math.max(...step.notes.map((n) => n.midi));
   const line = h("div.line", { role: "img", "aria-label": "The shape of the phrase" }, step.notes.map((n) => h("i", { style: `left:${(n.beat / long) * 100}%;width:${Math.max(5, (n.dur / long) * 100 - 0.6)}%;bottom:calc(${((n.midi - lo) / Math.max(5, hi - lo)).toFixed(3)} * (100% - 52px))` }, h("span", {}, n.name))));
+  // The same phrase on a staff, for a player who reads.
+  const page = staff(step.notes.map((n) => ({ ...n, midi: n.staff })), step.bars, step.clef);
+  const paper = h("div.paper-line", { hidden: true }, page);
+  const reads = h("button.hear", { onclick: () => {
+    store.set({ ...store.get(), settings: { ...store.get().settings, staff: !store.get().settings.staff } });
+    reveal(named);
+  } });
   const phase = h("p.phase", { role: "status" });
   const names = h("button.hear", { onclick: () => ((peeked ||= !named), reveal(!named)) }, "Show the notes");
   function reveal(on) {
     named = on;
+    const written = on && store.get().settings.staff;
+    line.hidden = written;
+    paper.hidden = !written;
+    reads.hidden = !on;
+    reads.textContent = store.get().settings.staff ? "As blocks" : "On a staff";
     line.classList.toggle("named", on);
     names.textContent = on ? "Hide the notes" : "Show the notes";
   }
   const off = input.onNote((n) => band.playing() && heard.push(n));
-  const mark = (marks) => [...line.children].forEach((e, i) => (marks ? (e.dataset.mark = marks[i]) : delete e.dataset.mark));
+  const mark = (marks) => {
+    [...line.children].forEach((e, i) => (marks ? (e.dataset.mark = marks[i]) : delete e.dataset.mark));
+    for (const e of page.querySelectorAll("[data-note]")) marks ? (e.dataset.mark = marks[e.dataset.note]) : delete e.dataset.mark;
+  };
   const answer = (k) => judgeEcho(heard.filter((n) => n.beat >= (2 * k + 1) * long - 0.6 && n.beat < (2 * k + 2) * long - 0.1).map((n) => n.pc), step.notes.map((n) => n.pc));
   const begin = async () => {
     if (!(await ready(store))) return;
@@ -379,7 +395,8 @@ export function echoView(box, step, go, store) {
     start.tempo.querySelector("b").textContent = String(step.bpm);
     go.foot(start.tempo, second("Try again", begin), primary("Continue", () => go.next(Math.min(1, best))));
   }
-  box.append(h("h1", {}, step.title), h("p.lead", {}, `Hear it over ${[...new Set(step.chords.flat())].join(", ")}, then play it back. You get two turns.`), st.how, line, h("div.row", {}, phase, names), st.holder);
+  box.append(h("h1", {}, step.title), h("p.lead", {}, `Hear it over ${[...new Set(step.chords.flat())].join(", ")}, then play it back. You get two turns.`), st.how, line, paper, h("div.row", {}, phase, h("span.pair-of", {}, reads, names)), st.holder);
+  reveal(false);
   start.show();
   go.leave(() => (stopFollow?.(), off(), st.close()));
 }
@@ -445,7 +462,7 @@ export function soloView(box, step, go, store, { keep = null } = {}) {
     const w = soloWords(r, step.goal, slots);
     band.chime(w.ok === false ? "wrong" : "right");
     slots.forEach((s, i) => r.landed[i] && c.mark(s.bar, slots.filter((x) => x.bar === s.bar && x.start < s.start && s.start - x.start < 4).length, w.missed.includes(s) ? "wrong" : "right"));
-    const again = [...new Set(w.missed.map((s) => `${s.chord} (${s.want})`))].slice(0, 3);
+    const again = [...new Set(w.missed.filter(Boolean).map((s) => `${s.chord} (${s.want})`))].slice(0, 3);
     go.verdict(w.ok, w.good, `${w.next}${again.length && w.ok !== true ? ` Look again at ${again.join(", ")}.` : ""}`, r.notes < 4);
     const sec = Math.round((beat * 60) / step.bpm);
     if (step.take && r.notes >= 4) keep?.({ step, tape, sec, inside: r.inside });
