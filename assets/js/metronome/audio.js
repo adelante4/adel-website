@@ -26,9 +26,9 @@ const SOUNDS = {
 };
 
 // Recorded hits (Versilian Community Sample Library, CC0). Each voice has three files.
-import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20270102c";
-import { createSampler } from "./sampler.js?v=20270102c";
-import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20270102c";
+import { rhodes, bass, bassSynth, deadNote, softClip, organ, pad, juno, drone, glass, supersaw, drum, makeNoise, makeImpulse, makeDust } from "./voices.js?v=20270102d";
+import { createSampler } from "./sampler.js?v=20270102d";
+import { KEYS, BASSES, trimOf, drumTrim, drumLevel } from "./instruments.js?v=20270102d";
 
 const SYNTH_KEYS = new Set(["rhodes", "organ", "pad", "juno", "drone", "glass", "supersaw"]);
 // Bass bus voicing; the makeup keeps the level where the per-sound trims were measured.
@@ -392,7 +392,7 @@ export function createAudio(options = {}) {
       run.lastBass = { voice, when, until: when + (art === "dead" ? 0.1 : seconds + 0.3) };
       if (art === "dead") return deadNote(ctx, voice, when, midi, gain);
       if (SYNTH_BASS.has(id)) return bassSynth(ctx, voice, when, midi, seconds, gain, id);
-      const opts = { rel: 0.04 + seconds * 0.35, slide: art === "slide" ? 2 : 0, fall: art === "fall" ? 3 : 0 };
+      const opts = { force: gain, rel: 0.04 + seconds * 0.35, slide: art === "slide" ? 2 : 0, fall: art === "fall" ? 3 : 0 };
       if (sampler.note(id, voice, when, midi, seconds, gain * (id === "doublebass" ? 1.7 : 1.1), 1, opts)) return;
       bassSynth(ctx, voice, when, midi, seconds, gain, "round");
     },
