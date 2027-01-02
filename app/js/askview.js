@@ -113,7 +113,7 @@ export function chart(shown, { parts = [], small = false } = {}) {
       c.classList.add("on");
       const box = el.getBoundingClientRect();
       const me = c.getBoundingClientRect();
-      if (me.bottom > box.bottom || me.top < box.top) el.scrollTo({ top: c.offsetTop - el.offsetTop - 8, behavior: "smooth" });
+      if (me.bottom > box.bottom || me.top < box.top) el.scrollTo({ top: c.offsetTop - 4, behavior: "smooth" });
     },
     /** `k`: which chord of the bar. */
     mark(bar, k, kind) {

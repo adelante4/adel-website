@@ -23,4 +23,5 @@ export function planOf(state, licence, day, selling = SELLING) {
   const left = state.trial ? TRIAL_DAYS - daysBetween(state.trial, day) : 0;
   return left > 0 ? { plan: "trial", left } : { plan: "free", left: 0 };
 }
-export const mayOpen = (plan, tune) => plan.plan !== "free" || tune === FREE_TUNE;
+/** The first tune and the charts that a player added stay open. `tune` "add" asks whether a new chart may be added. */
+export const mayOpen = (plan, tune) => plan.plan !== "free" || tune === FREE_TUNE || tune.startsWith("own-");

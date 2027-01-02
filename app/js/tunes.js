@@ -76,7 +76,7 @@ export const TUNES = [
       { title: "Every chord falls a fifth", text: "{C}, {F}, {B♭}, {E♭}, {A}, {D}, {G}. Each root is five scale steps under the last one. Learn this road once and you meet it in hundreds of tunes.", chord: "Cm7" },
       { title: "Two homes", text: "The first four bars come home to {B♭} major, the next four to {G} minor. Same notes, two moods. Hear which home you are in.", chord: "Gm6" },
       { title: "A minor two-five", text: "{Am7♭5} has a flat 5th, {E♭}. {D7} has {F♯}. Those two notes make the minor side dark, so play them on purpose.", chord: "Am7b5" },
-      { title: "Say it again, lower", text: "These chords repeat one step down. Play an idea on {Cm7} and {F7}, then the same idea lower on {B♭} and {E♭}. Your solo tells one story.", chord: "Ebmaj7" },
+      { title: "Say it again, lower", text: "Play an idea on {Cm7} and {F7}. Then play the same shape one step lower, on {B♭maj7} and {E♭maj7}, with the notes of the key. The chords are of another kind, but the roots move the same way, and people hear one story.", chord: "Ebmaj7" },
     ],
   },
   {

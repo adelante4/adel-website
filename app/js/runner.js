@@ -36,7 +36,7 @@ const VIEWS = { card: cardView, quiz: quizView, order: orderView, listen: listen
 function weakWords(skill, step) {
   const [a, b] = skill.split(":");
   if (a === "form") return "the order of the chords";
-  if (a === "line") return "playing phrases back by ear";
+  if (a === "line") return "playing phrases without the notes on the screen";
   if (a === "ear") return b === "kind" ? "hearing what kind of chord it is" : "hearing one note of a chord";
   if (a === "time") return `the rhythm "${step.title}"`;
   if (a === "solo") return "the notes you land on when the chord changes";
@@ -46,7 +46,7 @@ function weakWords(skill, step) {
  * `track`: its key when it is one of a tune. `tune`: the tune whose tempo follows the player. `leave(next)` closes the
  * runner. `after`: what comes next, { name, go }.
  */
-export function run(root, { title, steps: first, track = "", tune = "", store, leave, after = null }) {
+export function run(root, { title, steps: first, track = "", tune = "", store, leave, after = null, prize = null }) {
   const free = store.get().settings.free;
   const kept = track ? resume.read(track) : null;
   // Hands free there are only steps that an instrument can answer.
@@ -120,6 +120,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       quiet = silent ? quiet + 1 : 0;
       if (free && quiet < 2) setTimeout(() => soon(7, silent ? ".second" : ".primary"));
       setTimeout(() => foot.querySelector(".primary")?.focus({ preventScroll: true }));
+      // What went wrong comes into view: on a small screen the answer covers part of it.
+      setTimeout(() => el.querySelector(".step .chart [data-mark=wrong], .step .chart [data-mark=missed]")?.scrollIntoView({ block: "center" }));
       verdict.replaceChildren(cat(ok === "mid" ? "calm" : ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), hits > 2 ? h("span.combo", {}, `${hits} in a row`) : null, text ? h("p", {}, text) : null));
     },
     keys: (f) => (keys = f),
@@ -134,6 +136,8 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
           store.set(used(store.get(), step.skill, score, today()));
           told.push({ skill: step.skill, score, step });
         }
+        // After a hard run the next one is no faster.
+        if (step.t === "along" && score < 0.8) for (const x of steps.slice(at + 1)) if (x.t === "along") x.bpm = Math.min(x.bpm, step.bpm);
         if (step.t === "along" && tune) store.set(paced(store.get(), tune, score));
         // A wrong answer comes back once, at the end.
         if (score < 0.5 && step.t === "quiz" && !step.again) steps.push({ ...step, options: [...step.options].reverse(), again: true });
@@ -229,7 +233,6 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       cat(passed ? "glad" : "calm"),
       h("h1", {}, passed ? `${title}: done` : `${title}: not there yet`),
       h("div.stars", { role: "img", "aria-label": `${stars} of 3 stars` }, [1, 2, 3].map((i) => h(`span${i <= stars ? ".on" : ""}`, {}, icon("star")))),
-      stars < 3 ? h("p.note", {}, `${["One star needs 50%", "Two stars need 80%", "Three stars need 95%"][stars]}.`) : "",
       !before.today ? h("div.week.big", { "aria-hidden": "true" }, week(s.days, day).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, {}, d.letter))) : "",
       level.name !== was.name ? h("p.rank", {}, h("small", {}, "New rank"), h("b", {}, level.name)) : "",
       h("dl.facts", {},
@@ -237,7 +240,9 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
         h("div", {}, h("dt", {}, "Points"), h("dd", {}, `+${xp}`)),
         h("div", {}, h("dt", {}, "Today"), h("dd", {}, `${Math.max(1, Math.round(done / 60))} of ${goal / 60} min`))),
       h("p.lead", {}, !before.today ? (now.n === 1 ? "First day done. Play tomorrow too and you have two in a row." : `${now.n} days in a row!`) : done >= goal && done - sec < goal ? "That is your goal for today." : ""),
-level.next ? h("p.lead", {}, `${xpOf(s)} points. ${level.left} more to ${level.next}.`) : "",
+passed && prize ? prize() : "",
+      level.next ? h("p.lead", {}, `${level.left} more points to your next rank: ${level.next}.`) : "",
+      stars && stars < 3 ? h("p.note", {}, `${["", "Two stars from 80%", "Three stars from 95%"][stars]}. Play it again any time.`) : "",
       weak && weak.score < 0.8 ? h("p.lead", {}, `Still to work on: ${weakWords(weak.skill, weak.step)}.`) : "",
     );
     go.foot(...(passed && after ? [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => close(after.go) }, `Next: ${after.name}`)] : passed ? [h("button.primary", { onclick: () => close() }, "Done")] : [h("button.second", { onclick: () => close() }, "Done for now"), h("button.primary", { onclick: () => {

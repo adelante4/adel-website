@@ -46,6 +46,8 @@ test("what comes next has one answer, also round the corner from the last bar to
   for (const t of TUNES) {
     const chart = trackSteps(t, "meet", { instrument: "piano" }, r)[0].shown.flat().map((x) => x.label);
     for (let k = 0; k < 40; k++) for (const s of trackSteps(t, "meet", { instrument: "piano" }, r)) {
+      const bar = s.t === "quiz" && /in bar (\d+)\?/.exec(s.q);
+      if (bar) assert.ok(trackSteps(t, "meet", { instrument: "piano" }, r)[0].shown[bar[1] - 1].some((c) => c.label === s.answer), s.q);
       const m = s.t === "quiz" && /^(\S+), then (\S+)\. What comes next/.exec(s.q);
       if (!m) continue;
       const n = chart.length;
@@ -85,7 +87,7 @@ test("reviews ask the skills that are due", () => {
 test("the notes for a first solo fit the key", () => {
   assert.deepEqual(safeNotes(TUNES.find((t) => t.id === "saints")).pcs, [10, 0, 2, 5, 7]); // B♭ C D F G
   assert.deepEqual(safeNotes(TUNES.find((t) => t.id === "bus")).pcs, [0, 3, 5, 7, 10]); // C E♭ F G B♭
-  assert.deepEqual(safeNotes(TUNES[0]).pcs, [5, 8, 9, 10, 0, 3]); // the F blues: F A♭ A B♭ C E♭
+  assert.deepEqual(safeNotes(TUNES[0]).pcs, [5, 8, 10, 0, 3]); // the F blues: F A♭ B♭ C E♭
   assert.equal(safeNotes(TUNES.find((t) => t.id === "boxes")), null, "this tune moves through three keys");
 });
 test("a chart as a band writes it", () => {

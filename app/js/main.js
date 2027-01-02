@@ -3,8 +3,8 @@ import { h, icon, sheet } from "./dom.js?v=20270102c";
 import { sleeveBox, cat, colourOf } from "./art.js?v=20270102c";
 import { createStore, tapes } from "./store.js?v=20270102c";
 import { TUNES, tuneOf } from "./tunes.js?v=20270102c";
-import { tracksOf, trackSteps, aboutOf, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102c";
-import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, dayBack, due, strength, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
+import { tracksOf, trackSteps, aboutOf, said, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102c";
+import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, dayBack, due, proven, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
 import { INSTRUMENTS, instrumentOf, readLine } from "./theory.js?v=20270102c";
 import { readChart, nameKey } from "./addtune.js?v=20270102c";
 import { transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
@@ -69,7 +69,7 @@ function learn() {
       h("div.week", {}, week(s.days, today()).map((d, i) => h(`i${d.on ? ".on" : ""}${i === 6 ? ".now" : ""}`, { title: d.day }, d.letter))),
       h("p", {}, h("b", {}, row.n > 1 ? `${row.n} days in a row` : row.today ? "First day done" : row.n ? "1 day in a row" : total ? "Start a new run today" : "Your first day"), h("span", {}, `${min} of ${s.profile.goal} min today`))),
     plan().plan === "trial" ? h("button.install", { onclick: offer }, h("span", {}, h("b", {}, `Everything is open for ${plan().left} more ${plan().left === 1 ? "day" : "days"}`), h("small", {}, `Until ${date(dayBack(s.trial, -TRIAL_DAYS))}. Then ${TUNES[0].name} stays free.`)), icon("next")) : null,
-    plan().plan === "free" && s.trial ? h("button.install", { onclick: offer }, h("span", {}, h("b", {}, "Your seven days are over"), h("small", {}, `${TUNES[0].name} and all your progress stay. The full course opens the rest.`)), icon("next")) : null,
+    plan().plan === "free" && s.trial ? h("button.install", { onclick: offer }, h("span", {}, h("b", {}, "Your seven days are over"), h("small", {}, `${TUNES[0].name}, your own charts and all your progress stay. The full course opens the rest.`)), icon("next")) : null,
     away > 3 ? h("p.back", {}, h("b", {}, "Good to have you back."), ` Everything you earned is still here: ${total} ${total === 1 ? "day" : "days"} of practice and ${xpOf(s)} points.`) : null,
     h("section.tune-head", { style: `--c:${colourOf(tune)}` },
       sleeveBox(tune, done / list.length),
@@ -133,20 +133,20 @@ function runTrack(tuneId, id) {
   if (store.get().current !== tune.id) store.set({ ...store.get(), current: tune.id });
   band.warm(tune.band);
   const after = list[list.indexOf(t) + 1];
-  running = run(root, { title: t.name, steps: trackSteps(tune, id, player(tune), Math.random), track: t.key, tune: tune.id, store, leave: (next) => ((running = null), next ? next() : go("#learn")), after: after ? { name: after.name, go: () => go(`#track/${after.key}`) } : null });
+  running = run(root, { title: t.name, steps: trackSteps(tune, id, player(tune), Math.random), track: t.key, tune: tune.id, store, prize: () => h("div.prize", {}, sleeveBox(tune, doneIn(tune) / 12), h("p", {}, `${doneIn(tune)} of 12 tracks on this record`)), leave: (next) => ((running = null), next ? next() : go("#learn")), after: after ? { name: after.name, go: () => go(`#track/${after.key}`) } : null });
 }
 function runPractice(id) {
   const s = store.get();
   const steps = id === "review" ? reviewSteps(due(s, today()), knownTunes(), player(), Math.random) : DRILLS.some((d) => d.id === id) ? drillSteps(id, knownTunes(), player(), Math.random) : null;
   if (!steps) return go("#practise");
   band.warm();
-  running = run(root, { title: id === "review" ? "Refresh" : DRILLS.find((d) => d.id === id).name, steps, store, leave: () => ((running = null), go("#practise")) });
+  running = run(root, { title: id === "review" ? "Refresh" : DRILLS.find((d) => d.id === id).name, steps, store, leave: (next) => ((running = null), next ? next() : go("#practise")) });
 }
 function runJam(id) {
   const tune = tuneOf(id, store.get().own);
-  if (!tune || !mayOpen(plan(), tune.id)) return go("#tunes");
+  if (!tune || !mayOpen(plan(), tune.id)) return go("#practise"), tune && offer();
   band.warm(tune.band);
-  running = run(root, { title: tune.name, steps: [jamStep(tune, player(tune), { choruses: tune.form.length > 16 ? 2 : 4 })], store, leave: () => ((running = null), go("#practise")) });
+  running = run(root, { title: tune.name, steps: [jamStep(tune, player(tune), { choruses: tune.form.length > 16 ? 2 : 4 })], store, leave: (next) => ((running = null), next ? next() : go("#practise")) });
 }
 
 // ---- practise ----
@@ -157,7 +157,7 @@ function practise() {
   frame("practise", h("h1", {}, "Practise"),
     h("a.hero", { href: "#run/review" }, h("span", {}, h("b", {}, "Refresh"), h("small", {}, list.length ? `${list.length} ${list.length === 1 ? "thing" : "things"} to keep fresh. About 4 minutes.` : Object.keys(s.skills).length ? "A mix of what you learned. About 4 minutes." : "A short mix of notes, ears and time.")), h("span.go", {}, icon("play"))),
     h("section", {}, h("h2", {}, "One thing at a time"), h("div.rows", {}, DRILLS.map((d) => row(`#run/${d.id}`, d.name, d.text)))),
-    h("section", {}, h("h2", {}, "Play with the band"), h("div.rows", {}, knownTunes().map((t) => row(`#jam/${t.id}`, t.name, `${t.form.length > 16 ? 2 : 4} times through, and it is recorded`)))));
+    h("section", {}, h("h2", {}, "Play with the band"), h("div.rows", {}, knownTunes().map((t) => row(`#jam/${t.id}`, t.name, mayOpen(plan(), t.id) ? `${t.form.length > 16 ? 2 : 4} times through, and it is recorded` : "Part of the full course")))));
 }
 
 // ---- tunes ----
@@ -167,11 +167,11 @@ function shelf() {
   const item = (t) => {
     const done = doneIn(t);
     const open = mayOpen(p, t.id);
-    return h("button.record", { onclick: () => (open ? look2(t) : offer()) }, sleeveBox(t, done / 12), h("b", {}, t.name), h("small", {}, done === 12 ? "You know it" : done ? `${done} of 12 tracks` : open ? aboutOf(t, s.profile.instrument) : "In the full course"));
+    return h("button.record", { onclick: () => look2(t) }, sleeveBox(t, done / 12), h("b", {}, t.name), h("small", {}, done === 12 ? "You know it" : done ? `${done} of 12 tracks` : aboutOf(t, s.profile.instrument)), open ? null : h("small.locked", {}, icon("lock"), "Full course"));
   };
   frame("tunes", h("h1", {}, "Tunes"),
     h("section", {}, h("h2", {}, "The course"), h("p.lead", {}, `${TUNES.length} tunes, about a month for each. Each one teaches what the next one needs.`), h("div.shelf", {}, TUNES.map(item))),
-    h("section", {}, h("h2", {}, "Your own tunes"), h("p.lead", {}, "Add the chords of any tune and get the same twelve tracks for it."), h("div.shelf", {}, s.own.map(item), h("button.record.add", { onclick: () => (mayOpen(p, "own") ? addTune() : offer()) }, h("span.plus", {}, icon("plus")), h("b", {}, "Add a tune")))),
+    h("section", {}, h("h2", {}, "Your own tunes"), h("p.lead", {}, "Add the chords of any tune and get the same twelve tracks for it."), h("div.shelf", {}, s.own.map(item), h("button.record.add", { onclick: () => (mayOpen(p, "add") ? addTune() : offer()) }, h("span.plus", {}, icon("plus")), h("b", {}, "Add a tune")))),
     s.own.length ? h("button.quiet", { onclick: removeTune }, "Remove a tune") : null);
 }
 /** A look at a tune before it becomes the one to learn. */
@@ -184,10 +184,9 @@ function look2(t) {
       play.textContent = "Stop";
       await band.play({ form: t.form, bpm: t.bpm, band: t.band, lines: t.head ? [{ at: 0, notes: readLine(t.head) }] : [], onEnd: () => (play.textContent = "Hear it") });
     } }, "Hear it");
-    return h("div.picks", {}, h("p", {}, `${aboutOf(t, store.get().profile.instrument)}.`), t.ideas ? h("p", {}, `${t.form.length} bars. In it: ${t.licks.map((l) => plainName(l.name, t)).join(", ").toLowerCase()}.`) : null, play, h("button.primary", { onclick: () => (band.stop(), close(), learnIt()) }, doneIn(t) ? "Go on with this tune" : "Learn this tune"));
+    return h("div.picks", {}, h("p", {}, `${aboutOf(t, store.get().profile.instrument)}.`), t.ideas ? h("ul.learns", {}, t.ideas.map((x) => h("li", {}, said(x.title, { ins: instrumentOf(store.get().profile.instrument), flats: !/♯|#/.test(t.key) })))) : null, play, !mayOpen(plan(), t.id) ? h("button.primary", { onclick: () => (band.stop(), close(), offer()) }, "See the full course") : h("button.primary", { onclick: () => (band.stop(), close(), learnIt()) }, doneIn(t) ? "Go on with this tune" : "Learn this tune"));
   }).addEventListener("close", () => band.stop());
 }
-const plainName = (name, t) => tracksOf({ ...t, licks: [{ name }] }, store.get().profile.instrument).find((x) => x.id === "line").name;
 function addTune() {
   sheet("Add a tune", (close) => {
     const ins = instrumentOf(store.get().profile.instrument);
@@ -228,7 +227,7 @@ function you() {
   const total = Object.values(s.days).reduce((n, d) => n + d.sec, 0);
   const areas = AREAS.map((a) => {
     const all = Object.entries(s.skills).filter(([id]) => a.test.test(id));
-    return { ...a, n: all.length, now: all.length ? all.reduce((n, [, v]) => n + strength(v, day), 0) / all.length : null };
+    return { ...a, n: all.length, now: all.length ? all.reduce((n, [, v]) => n + proven(v, day), 0) / all.length : null };
   });
   const learned = tunes().filter((t) => doneIn(t) === 12);
   const days = Array.from({ length: 35 }, (_, i) => new Date(Date.parse(`${day}T00:00:00Z`) - (34 - i) * 86400000).toISOString().slice(0, 10));
@@ -358,9 +357,11 @@ function hello() {
     const first = got.level === "plays" ? "booth" : TUNES[0].id;
     store.set({ ...store.get(), profile: { ...got, since: today() }, current: mayOpen(plan(), first) ? first : TUNES[0].id });
     if (["alto", "tenor", "trumpet", "clarinet", "trombone", "flute"].includes(got.instrument)) store.set({ ...store.get(), settings: { ...store.get().settings, staff: true } });
+    // Who plays standards knows what a 3rd is: the first tune opens where it is played.
+    if (got.level === "plays") store.set(known(store.get(), tracksOf(tuneOf(store.get().current, []), got.instrument).filter((t) => t.week < 2).map((t) => t.key), today()));
     input.setInstrument(got.instrument);
     navigator.storage?.persist?.().catch(() => {});
-    go(`#track/${store.get().current}/meet`);
+    go(got.level === "plays" ? "#learn" : `#track/${store.get().current}/meet`);
   };
   show();
 }

@@ -83,6 +83,8 @@ test("a licence opens only with the key of the shop", async () => {
   assert.equal(plan(null, "2027-01-02", "2027-01-09"), "free");
   assert.equal(mayOpen({ plan: "free" }, "porch"), true);
   assert.equal(mayOpen({ plan: "free" }, "booth"), false);
+  assert.equal(mayOpen({ plan: "free" }, "own-abc"), true, "an own chart is never locked away");
+  assert.equal(mayOpen({ plan: "free" }, "add"), false);
 });
 test("nothing is for sale without a seller, a checkout and a key", () => {
   if (SELLING) assert.ok(SELLER && CHECKOUT.year && CHECKOUT.life && LICENCE_KEY);

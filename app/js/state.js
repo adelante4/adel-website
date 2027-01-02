@@ -51,7 +51,7 @@ export function practised(state, day, { xp = 0, sec = 0, track = false }) {
 
 export const starsFor = (score) => (score >= 0.95 ? 3 : score >= 0.8 ? 2 : score >= 0.5 ? 1 : 0);
 /** Points of a track: for finishing it, and more for playing it well. Points only come from practice. */
-export const pointsFor = (score) => 10 + 5 * starsFor(score);
+export const pointsFor = (score) => 10 + Math.round(20 * score);
 
 /** A track is over. Stars never go down. `least`: the stars for playing it to the end, 1 in the first week of a tune. */
 export function finished(state, id, score, day, least = 0) {
@@ -116,6 +116,8 @@ export function used(state, id, score, day) {
 }
 /** How well a skill sits today, 0 to 1: how good it was, faded by the days since. */
 export const strength = (s, day) => s.avg * 2 ** (-Math.max(0, daysBetween(s.last, day) - s.h) / (4 * s.h));
+/** What the page of the player shows: a skill is full only when it held for some days, not after one good evening. */
+export const proven = (s, day) => strength(s, day) * Math.min(1, 0.35 + s.h / 16);
 /** Skills that are due, the weakest first. */
 export const due = (state, day) =>
   Object.entries(state.skills).filter(([, s]) => daysBetween(s.last, day) >= s.h || (s.avg < 0.6 && daysBetween(s.last, day) >= 1)).sort((a, b) => strength(a[1], day) - strength(b[1], day)).map(([id]) => id);

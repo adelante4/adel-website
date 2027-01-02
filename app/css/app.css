@@ -408,3 +408,21 @@ button.install { border: 0; text-align: left; width: 100%; }
 .buys { display: flex; gap: 10px; flex-wrap: wrap; }
 /* When it is over the chart matters, and the keys make room for it. */
 @media (max-height: 800px) { .run:is([data-verdict="ok"], [data-verdict="mid"], [data-verdict="no"]) .step:is(.step-along, .step-solo, .step-echo) > .pad { display: none; } }
+
+/* after the fourth round of tests */
+.staff-chord { font: 750 14px Archivo, sans-serif; }
+.step > .pad:not(:empty) { position: sticky; }
+@media (max-height: 820px) { .run:not(.live) .step:is(.step-along, .step-solo, .step-echo) > .pad { display: none; } }
+.ch[data-mark="wrong"], .ch[data-mark="missed"] { text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.line [data-mark="wrong"], .line [data-mark="missed"] { background: none; color: var(--bad); box-shadow: inset 0 0 0 2.5px var(--bad); }
+.locked { display: flex; gap: 6px; align-items: center; }
+.locked .icon { width: 16px; height: 16px; }
+.step-end { justify-content: safe center; }
+.step-end .cat { flex: none; width: 104px; }
+.prize { display: grid; justify-items: center; gap: 4px; flex: none; }
+.prize .sleeve { width: 170px; }
+.prize .disc { animation: out 1s .3s cubic-bezier(.2, .9, .3, 1) backwards; }
+@keyframes out { from { transform: translateX(-60px); } }
+@media (max-height: 920px) { .run.live .step:is(.step-along, .step-solo) > .chart { flex: 0 1 auto; min-height: 94px; } .run.live .step > .chart .bar.bar { min-height: 56px; } }
+@media (max-height: 820px) { .run.live .step > .chart .bar.bar { min-height: 40px; } }
+.learns { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }

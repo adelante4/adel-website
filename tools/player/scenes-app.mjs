@@ -144,9 +144,12 @@ export const appScenes = {
             const i = form.findIndex((c, k) => c === b && form[(k + 11) % 12] === a);
             await page.locator(".option").filter({ hasText: form[(i + 1) % 12] }).click();
             asked++;
+          } else if (/^Bar \d+/.test(q)) {
+            await page.locator(".option").filter({ hasText: form[Number(/in bar (\d+)/.exec(q)[1]) - 1] }).click();
+            asked++;
           } else await page.locator(".option").first().click();
           await press(page, "Check");
-          if ((m || /comes next/.test(q)) && /^Right/.test(await told(page))) right++;
+          if ((m || /comes next|^Bar/.test(q)) && /^Right/.test(await told(page))) right++;
         } else if (k === "order") {
           const from = Number(/bars (\d+)/.exec(await main(page).getByRole("heading").innerText())[1]) - 1;
           for (let t = 0; t < 4; t++) await page.locator(".order-tiles .tile:not([disabled])").filter({ hasText: form[from + t] }).first().click();
@@ -156,13 +159,14 @@ export const appScenes = {
           await mic(page);
           for (let n = 0; n < 3; n++) {
             const chord = (await page.locator(".ask-big b").innerText()).trim();
+            const which = { root: "root", "3rd": "third", "7th": "seventh" }[/the (\S+) of/.exec(await page.locator(".ask-big span").first().innerText())[1]];
             await sleep(500);
-            p.room.play(p.room.now + RATE * 0.3, (await guitar())(near(tonesOf(chord).root), 0.9, 0.35, n + 1));
+            p.room.play(p.room.now + RATE * 0.3, (await guitar())(near(tonesOf(chord)[which]), 0.9, 0.35, n + 1));
             await page.locator(`.dots i:nth-child(${n + 1})[data-on]`).waitFor({ timeout: 5000 }).catch(() => {});
             await sleep(1000);
           }
           const say = await told(page);
-          out.push(has("Three roots found with the guitar", "All of them, first time", say, /first time/));
+          out.push(has("Three notes found with the guitar", "All of them, first time", say, /first time/));
           await shot(page, "app-find");
         }
         await press(page, "Continue");
@@ -210,6 +214,36 @@ export const appScenes = {
         await shot(page, `app-echo-${up}`);
       }
       return out;
+    },
+  },
+  applead: {
+    says: "A beginner who knows no note names follows the light on the neck through the first three notes of Porch Light.",
+    options: { path: "/app/index.html" },
+    async run(p) {
+      const { page } = p;
+      await meet(page, { level: /new to jazz|never|start|new/i });
+      await open(page, "#track/porch/melody");
+      await until(page, "echo");
+      await page.locator(".how").click();
+      await page.getByRole("button", { name: /^Tap on the screen/ }).click();
+      await press(page, "Listen and answer");
+      const led = [];
+      const out = [];
+      await page.locator(".phase", { hasText: /^You$/ }).waitFor({ timeout: 40000 });
+      for (let i = 0; i < 3; i++) {
+        const lit = page.locator(".pad [data-mark=aim]");
+        out.push(await lit.count());
+        const name = await lit.first().getAttribute("aria-label");
+        led.push(name);
+        await lit.first().dispatchEvent("pointerdown");
+        await sleep(250);
+        await page.locator(`.pad [aria-label="${name}"].down`).first().dispatchEvent("pointerup").catch(() => {});
+        if (i === 0) await shot(page, "app-lead");
+        await sleep(150);
+      }
+      const said = await told(page);
+      // The tune begins with the notes of its home chord, F7: F, A, C.
+      return [same("The light goes from note to note", "F A C", led.join(" ")), same("One place at a time", "1 1 1", out.join(" ")), has("Who follows the light plays the phrase", "That is the phrase", said, /^That is the phrase/)];
     },
   },
   apprhythm: {
@@ -289,8 +323,9 @@ export const appScenes = {
       await mic(page);
       for (let n = 0; n < (await page.locator(".dots i").count()); n++) {
         const chord = (await page.locator(".ask-big b").innerText()).trim();
+            const which = { root: "root", "3rd": "third", "7th": "seventh" }[/the (\S+) of/.exec(await page.locator(".ask-big span").first().innerText())[1]];
         await sleep(500);
-        p.room.play(p.room.now + RATE * 0.3, (await guitar())(near(tonesOf(chord).root), 0.9, 0.35, n + 1));
+        p.room.play(p.room.now + RATE * 0.3, (await guitar())(near(tonesOf(chord)[which]), 0.9, 0.35, n + 1));
         await page.locator(`.dots i:nth-child(${n + 1})[data-on]`).waitFor({ timeout: 5000 }).catch(() => {});
         await sleep(1000);
       }
@@ -302,7 +337,7 @@ export const appScenes = {
       p.play(clock, chart.map((b, i) => ({ beat: 4 + i * 4, midi: near(tonesOf(b[0]).root, 41), long: 1, kind: "down" })), { seed, end: clock.at(4 + chart.length * 4) });
       out.push(has("It starts, listens and marks by itself", "11 or 12 of 12", await told(page), /^1[12] of 12/));
       await sleep(9500);
-      out.push(has("And it goes on to the second run", "a new step", await main(page).getByRole("heading").first().innerText(), /a little faster/));
+      out.push(has("And it goes on to the second run", "a new step", await main(page).getByRole("heading").first().innerText(), /The roots again/));
       return out;
     },
   },

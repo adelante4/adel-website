@@ -3,12 +3,13 @@ import { h } from "./dom.js?v=20270102c";
 import { nameOf, pretty, mod } from "./theory.js?v=20270102c";
 import { press } from "./input.js?v=20270102c";
 
-/** `ins`: the instrument. Names on the pad are as written for it. Gives { el, show(pcs, kind), clear() }. */
+/** `ins`: the instrument. Names on the pad are as written for it. Gives { el, show(pcs, kind), lead(midi), clear() }. */
 export function createPad(ins, flats = true) {
   const spots = [];
   const spot = (b, sounding, cls) => {
     const pc = mod(sounding + ins.up);
     b.dataset.pc = pc;
+    b.dataset.midi = sounding;
     b.setAttribute("aria-label", pretty(nameOf(pc, flats)));
     let up = null;
     const off = () => {
@@ -70,6 +71,16 @@ export function createPad(ins, flats = true) {
         b.dataset.mark = kind;
         if (b.classList.contains("fret")) b.firstChild.textContent = b.getAttribute("aria-label");
       }
+    },
+    /** Lights the one place where a note is easiest to play: the lowest fret, or its key. Another octave serves when the note is not on the pad. */
+    lead(midi) {
+      this.clear();
+      const same = spots.filter((b) => mod(b.dataset.midi - midi) === 0);
+      const far = (b) => Math.abs(b.dataset.midi - midi);
+      const best = same.sort((a, b) => far(a) - far(b) || [...a.parentNode.children].indexOf(a) - [...b.parentNode.children].indexOf(b))[0];
+      if (!best) return;
+      best.dataset.mark = "aim";
+      if (best.classList.contains("fret")) best.firstChild.textContent = best.getAttribute("aria-label");
     },
     clear() {
       for (const b of spots) {

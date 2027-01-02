@@ -24,7 +24,7 @@ export function sleeve(tune, share = 0) {
   const half = Math.ceil(words.length / 2);
   const lines = tune.name.length > 13 && words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : [tune.name];
   const size = Math.min(44, 470 / Math.max(...lines.map((l) => l.length)));
-  const x = 150 + 82 * share;
+  const x = 172 + 60 * share;
   return s("svg", { viewBox: "0 0 384 300", class: "sleeve", role: "img", "aria-label": `Record sleeve: ${tune.name}`, style: `--c:${colourOf(tune)}` },
     share ? s("g", { class: share === 1 ? "disc gold" : "disc" }, s("circle", { cx: x, cy: 150, r: 143 }), ...[120, 98, 76].map((r) => s("circle", { cx: x, cy: 150, r, class: "groove" }))) : null,
     s("svg", { width: 300, height: 300, viewBox: "0 0 300 300" }, s("path", { d: "M0 0h300v300H0z", fill: "var(--c)" }), ...(ART[tune.art] ?? ART.plain)().flat()),

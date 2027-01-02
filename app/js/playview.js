@@ -130,7 +130,7 @@ export function findView(box, step, go, store) {
         const score = scores.reduce((a, b) => a + b, 0) / scores.length;
         show.hidden = true;
         const first = scores.filter((x) => x === 1).length;
-        go.verdict(score >= 0.7 ? true : "mid", score >= 0.95 ? "All of them, first time" : `Found them all, ${first} of ${scores.length} at the first try`, "");
+        go.verdict(first * 3 >= scores.length * 2 ? true : "mid", score >= 0.95 ? "All of them, first time" : `Found them all, ${first} of ${scores.length} at the first try`, "");
         go.foot(primary("Continue", () => go.next(score)));
       }
     } else if (n.source !== "mic" || n.pc !== step.prompts[i - 1]?.tone.pc) {
@@ -205,7 +205,7 @@ export function alongView(box, step, go, store) {
         const s = step.slots[k];
         const n = step.slots[k + 1];
         c.at(s.bar);
-        now.replaceChildren(h("span", {}, chordText(s.root, s.kind)), h("b", {}, step.names ? s.want : "?"));
+        now.replaceChildren(h("span", {}, chordText(s.root, s.kind)), h("b", {}, step.names ? s.want : step.which === "root" ? "" : "?"));
         next.replaceChildren(...(n ? ["next", chordText(n.root, n.kind), step.names ? h("b", {}, n.want) : ""] : []));
         st.pad?.clear();
         if (step.names) st.pad?.show(s.pcs.slice(0, step.which === "voice" ? 2 : 1));
@@ -238,11 +238,12 @@ export function alongView(box, step, go, store) {
     best = Math.max(best ?? 0, r.score);
     const quiet = r.heard < Math.min(3, step.slots.length / 3);
     const wrong = step.slots.filter((_, i) => r.marks[i] !== "right").map((s) => `${s.chord} (${s.want})`);
+    const most = wrong.length > step.slots.length / 2;
     const late = r.offs.filter((x) => x !== null).sort((a, b) => a - b);
     const middle = late.length ? (late[late.length >> 1] * 60) / step.bpm : 0;
     band.chime(r.score >= 0.8 ? "right" : "wrong");
     go.verdict(grade(r.score), quiet ? "I heard almost nothing" : `${right} of ${step.slots.length}`,
-      quiet ? (input.getMode() === "mic" ? "Play louder or come closer to the microphone. Or press the button at the top and play on the screen." : "Press one note for each chord while the band plays.") : wrong.length ? `Look again at ${[...new Set(wrong)].slice(0, 3).join(", ")}.` : middle > 0.35 ? "All right. Try to have each note ready before its chord comes." : "Every chord, in time.", quiet);
+      quiet ? (input.getMode() === "mic" ? "Play louder or come closer to the microphone. Or press the button at the top and play on the screen." : "Press one note for each chord while the band plays.") : most ? `Take it slower, and begin with one: ${step.slots[0].want} on ${step.slots[0].chord}.` : wrong.length ? `Look again at ${[...new Set(wrong)].slice(0, 3).join(", ")}.` : middle > 0.35 ? "All right. Try to have each note ready before its chord comes." : "Every chord, in time.", quiet);
     if (r.score < 0.5) step.bpm = Math.max(44, Math.round(step.bpm * 0.88));
     go.foot(start.tempo, second("Try again", begin), primary("Continue", () => go.next(best, { bpm: step.bpm })));
     start.tempo.querySelector("b").textContent = String(step.bpm);
@@ -317,6 +318,8 @@ export function echoView(box, step, go, store) {
   const st = stage(box, store, flats);
   const long = step.bars * 4;
   const rounds = 2;
+  // On a guitar the light goes to the open position, an octave lower, when the whole phrase lies there.
+  const down = instrumentOf(store.get().profile?.instrument).id === "guitar" && step.notes.every((n) => n.midi >= 52) ? 12 : 0;
   let heard = [];
   let stopFollow = null;
   let best = null;
@@ -326,7 +329,7 @@ export function echoView(box, step, go, store) {
   const hi = Math.max(...step.notes.map((n) => n.midi));
   const line = h("div.line", { role: "img", "aria-label": "The shape of the phrase" }, step.notes.map((n) => h("i", { style: `left:${(n.beat / long) * 100}%;width:${Math.max(5, (n.dur / long) * 100 - 0.6)}%;bottom:calc(${((n.midi - lo) / Math.max(5, hi - lo)).toFixed(3)} * (100% - 52px))` }, h("span", {}, n.name))));
   // The same phrase on a staff, for a player who reads.
-  const page = staff(step.notes.map((n) => ({ ...n, midi: n.staff })), step.bars, step.clef);
+  const page = staff(step.notes.map((n) => ({ ...n, midi: n.staff })), step.bars, step.clef, step.chords);
   const paper = h("div.paper-line", { hidden: true }, page);
   const reads = h("button.hear", { onclick: () => {
     store.set({ ...store.get(), settings: { ...store.get().settings, staff: !store.get().settings.staff } });
@@ -353,6 +356,9 @@ export function echoView(box, step, go, store) {
   const begin = async () => {
     if (!(await ready(store))) return;
     st.draw();
+    if (step.hint) st.pad?.lead(step.notes[0].midi - down);
+    let lit = -1;
+    let lead = step.lead;
     heard = [];
     mark(null);
     peeked = named;
@@ -366,11 +372,30 @@ export function echoView(box, step, go, store) {
       phase.textContent = beat < 0 ? countText(beat) : k % 2 ? "You" : beat % long > long - 1 ? "Your turn" : "Listen";
       phase.dataset.me = beat >= 0 && (k % 2 || beat % long > long - 1) ? "yes" : "";
       [...line.children].forEach((e, i) => e.classList.toggle("on", beat >= 0 && beat % long >= step.notes[i].beat && beat % long < step.notes[i].beat + step.notes[i].dur));
+      if (lead && beat >= 0) {
+        // While the app plays, the light goes along. Then it waits on the next note until the player has it.
+        const mine = k % 2 || beat % long > long - 0.6;
+        let i = step.notes.findLastIndex((n) => n.beat <= beat % long + 0.05);
+        if (mine) {
+          const from = (k % 2 ? k : k + 1) * long - 0.6;
+          i = 0;
+          for (const n of heard) if (n.beat >= from && n.pc === step.notes[i]?.pc) i++;
+        }
+        i = i < 0 ? 0 : i;
+        const key = `${mine}${i}`;
+        if (key !== lit) {
+          lit = key;
+          step.notes[i] ? st.pad?.lead(step.notes[i].midi - down) : st.pad?.clear();
+        }
+      }
       if (k >= 2 && k % 2 === 0 && told < k) {
         told = k;
         const r = answer(k / 2 - 1);
         mark(r.marks);
-        if (r.score < 0.6) reveal(true);
+        if (r.score < 0.6) {
+          reveal(true);
+          if (step.hint) lead = true;
+        }
       } else if (k % 2 === 1 && told < k) {
         told = k;
         mark(null);
@@ -395,7 +420,7 @@ export function echoView(box, step, go, store) {
     start.tempo.querySelector("b").textContent = String(step.bpm);
     go.foot(start.tempo, second("Try again", begin), primary("Continue", () => go.next(Math.min(1, best))));
   }
-  box.append(h("h1", {}, step.title), h("p.lead", {}, `Hear it over ${[...new Set(step.chords.flat())].join(", ")}, then play it back. You get two turns.`), st.how, line, paper, h("div.row", {}, phase, h("span.pair-of", {}, reads, names)), st.holder);
+  box.append(h("h1", {}, step.title), h("p.lead", {}, `Hear it over ${[...new Set(step.chords.flat())].join(", ")}, then play it back. You get two turns.${step.lead ? " The light shows where each note is: follow it." : step.hint ? ` It starts on ${step.notes[0].name}.` : ""}`), st.how, line, paper, h("div.row", {}, phase, h("span.pair-of", {}, reads, names)), st.holder);
   reveal(false);
   start.show();
   go.leave(() => (stopFollow?.(), off(), st.close()));
@@ -461,7 +486,7 @@ export function soloView(box, step, go, store, { keep = null } = {}) {
     if (early && r.notes < 4) return start.show(true);
     const w = soloWords(r, step.goal, slots);
     band.chime(w.ok === false ? "wrong" : "right");
-    slots.forEach((s, i) => r.landed[i] && c.mark(s.bar, slots.filter((x) => x.bar === s.bar && x.start < s.start && s.start - x.start < 4).length, w.missed.includes(s) ? "wrong" : "right"));
+    slots.forEach((s, i) => r.landed[i] !== undefined && c.mark(s.bar, slots.filter((x) => x.bar === s.bar && x.start < s.start && s.start - x.start < 4).length, !r.landed[i] ? "missed" : w.missed.includes(s) ? "wrong" : "right"));
     const again = [...new Set(w.missed.filter(Boolean).map((s) => `${s.chord} (${s.want})`))].slice(0, 3);
     go.verdict(w.ok, w.good, `${w.next}${again.length && w.ok !== true ? ` Look again at ${again.join(", ")}.` : ""}`, r.notes < 4);
     const sec = Math.round((beat * 60) / step.bpm);
