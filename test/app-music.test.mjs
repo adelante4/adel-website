@@ -1,11 +1,11 @@
 // The app in app/: its tunes, its questions and how chords are written. What is expected comes from music theory.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TUNES } from "../app/js/tunes.js?v=20270102c";
-import { chordOf, toneOf, readLine, mod, INSTRUMENTS, writtenKey, usesFlats } from "../app/js/theory.js?v=20270102c";
-import { TRACKS, tracksOf, trackSteps, reviewSteps, drillSteps, DRILLS, mayAsk, safeNotes, said, findLicks } from "../app/js/course.js?v=20270102c";
-import { readChart, nameKey } from "../app/js/addtune.js?v=20270102c";
-import { layout, place, values } from "../app/js/staff.js?v=20270102c";
+import { TUNES } from "../app/js/tunes.js?v=20270102d";
+import { chordOf, toneOf, readLine, mod, INSTRUMENTS, writtenKey, usesFlats } from "../app/js/theory.js?v=20270102d";
+import { TRACKS, tracksOf, trackSteps, reviewSteps, drillSteps, DRILLS, mayAsk, safeNotes, said, findLicks } from "../app/js/course.js?v=20270102d";
+import { readChart, nameKey } from "../app/js/addtune.js?v=20270102d";
+import { layout, place, values } from "../app/js/staff.js?v=20270102d";
 
 const dice = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const names = (c, flats) => chordOf(c, flats).tones.map((t) => t.name).join(" ");
@@ -116,4 +116,16 @@ test("written music: places, values, accidentals, ties and beams", () => {
   }
   const [bar] = layout([{ beat: 0, dur: 1, midi: 66, name: "F♯" }, { beat: 1, dur: 1, midi: 66, name: "F♯" }, { beat: 2, dur: 1, midi: 65, name: "F" }], 1);
   assert.deepEqual(bar.signs.filter((s) => !s.rest).map((s) => s.sign), ["sharp", "", "natural"]);
+});
+
+test("an altered chord that the player typed has a raised 5th, and an added 9 is named", () => {
+  const r = readChart("Dm7b5 | G7alt | Cm7 | C7b9");
+  const tune = { id: "own-x", name: "x", key: "Cm", bpm: 120, band: "swing", form: r.form, kinds: r.kinds, typed: r.typed };
+  const why = new Set();
+  let n = 0;
+  const chance = () => ((n = (n * 1103515245 + 12345) % 2147483648), n / 2147483648);
+  for (let i = 0; i < 40; i++) for (const s of trackSteps(tune, "thirds", { instrument: "piano", level: "some" }, chance)) if (s.why) why.add(s.why);
+  const all = [...why].join(" ");
+  assert.match(all, /G7alt is G, B, D♯, F\./);
+  assert.match(all, /C7♭9 is C, E, G, B♭, D♭\./);
 });

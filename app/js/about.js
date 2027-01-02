@@ -1,5 +1,5 @@
 // Fills in the price and the seller on the pages about the app, and plays the band. Browser only.
-import { SELLING, PRICE, TRIAL_DAYS, CHECKOUT, SELLER, SHOP } from "./config.js?v=20270102c";
+import { SELLING, PRICE, TRIAL_DAYS, CHECKOUT, SELLER, SHOP } from "./config.js?v=20270102d";
 
 const put = (id, ...kids) => document.getElementById(id)?.replaceChildren(...kids);
 const p = (text, cls = "") => Object.assign(document.createElement("p"), { textContent: text, className: cls });
@@ -17,7 +17,7 @@ put("seller", ...(SELLER ? SELLER.split("\n").map((l) => p(l)) : [p("This is a p
 // The band, before anybody has to decide anything. Its code and sounds load only when somebody wants to hear it.
 const hear = document.getElementById("hear");
 hear?.addEventListener("click", async () => {
-  const [band, { TUNES }, { readLine }] = await Promise.all([import("./band.js?v=20270102c"), import("./tunes.js?v=20270102c"), import("./theory.js?v=20270102c")]);
+  const [band, { TUNES }, { readLine }] = await Promise.all([import("./band.js?v=20270102d"), import("./tunes.js?v=20270102d"), import("./theory.js?v=20270102d")]);
   const say = (on) => (hear.textContent = on ? "Stop the band" : "Hear the band");
   if (band.playing()) return void (band.stop(), say(false));
   const t = TUNES.find((x) => x.id === "booth");

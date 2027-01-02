@@ -1,7 +1,7 @@
 // Who may open what. A licence is a short signed text, checked on the device, so it works without a connection.
-import { SELLING, LICENCE_KEY, TRIAL_DAYS } from "./config.js?v=20270102c";
-import { FREE_TUNE } from "./tunes.js?v=20270102c";
-import { daysBetween } from "./state.js?v=20270102c";
+import { SELLING, LICENCE_KEY, TRIAL_DAYS } from "./config.js?v=20270102d";
+import { FREE_TUNE } from "./tunes.js?v=20270102d";
+import { daysBetween } from "./state.js?v=20270102d";
 
 const bytes = (b64) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 /** Reads "payload.signature". Gives { until } (a day, or "" for always), or null when it is not signed by the shop. */

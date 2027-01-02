@@ -1,12 +1,12 @@
 // Leads through the steps of a track or a practice, one at a time, and says at the end how it went. Browser only.
-import { h, icon, sheet } from "./dom.js?v=20270102c";
-import { cat } from "./art.js?v=20270102c";
-import { cardView, quizView, orderView, listenView } from "./askview.js?v=20270102c";
-import { findView, alongView, rhythmView, echoView, soloView } from "./playview.js?v=20270102c";
-import { used, paced, practised, finished, pointsFor, starsFor, streak, today, week, rank, xpOf } from "./state.js?v=20270102c";
-import * as band from "./band.js?v=20270102c";
-import { closeMicrophone } from "./input.js?v=20270102c";
-import { tapes } from "./store.js?v=20270102c";
+import { h, icon, sheet } from "./dom.js?v=20270102d";
+import { cat } from "./art.js?v=20270102d";
+import { cardView, quizView, orderView, listenView } from "./askview.js?v=20270102d";
+import { findView, alongView, rhythmView, echoView, soloView } from "./playview.js?v=20270102d";
+import { used, paced, practised, finished, pointsFor, starsFor, streak, today, week, rank, xpOf } from "./state.js?v=20270102d";
+import * as band from "./band.js?v=20270102d";
+import { closeMicrophone } from "./input.js?v=20270102d";
+import { tapes } from "./store.js?v=20270102d";
 
 /** A track that was left in the middle goes on from there, on the same day or the next. */
 const resume = {
@@ -121,7 +121,7 @@ export function run(root, { title, steps: first, track = "", tune = "", store, l
       if (free && quiet < 2) setTimeout(() => soon(7, silent ? ".second" : ".primary"));
       setTimeout(() => foot.querySelector(".primary")?.focus({ preventScroll: true }));
       // What went wrong comes into view: on a small screen the answer covers part of it.
-      setTimeout(() => el.querySelector(".step .chart [data-mark=wrong], .step .chart [data-mark=missed]")?.scrollIntoView({ block: "center" }));
+      setTimeout(() => el.querySelector(".step .chart [data-mark=wrong], .step .chart [data-mark=missed]")?.scrollIntoView({ block: "nearest" }));
       verdict.replaceChildren(cat(ok === "mid" ? "calm" : ok ? "glad" : "hm"), h("div", {}, h("b", {}, head), hits > 2 ? h("span.combo", {}, `${hits} in a row`) : null, text ? h("p", {}, text) : null));
     },
     keys: (f) => (keys = f),

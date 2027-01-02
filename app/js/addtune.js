@@ -1,6 +1,6 @@
 // Reads the chords of a tune that a player adds: typed bars, or a link from iReal Pro. Pure code.
-import { parseIReal } from "../../assets/js/songs/ireal.js?v=20270102c";
-import { parseChord, cleanChord } from "../../assets/js/metronome/chords.js?v=20270102c";
+import { parseIReal } from "../../assets/js/songs/ireal.js?v=20270102d";
+import { parseChord, cleanChord } from "../../assets/js/metronome/chords.js?v=20270102d";
 
 /** The many ways to write a chord, as one that the band knows. "" when it is not a chord. */
 export function plainChord(text) {

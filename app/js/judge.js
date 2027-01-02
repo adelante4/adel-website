@@ -2,7 +2,7 @@
 //
 // A note is { beat, pc, dur }: where it starts (in beats from the first bar after the count-in), its name, and how long it
 // sounds. An octave never matters. Every score runs from 0 to 1.
-import { mod } from "./theory.js?v=20270102c";
+import { mod } from "./theory.js?v=20270102d";
 
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0);
 

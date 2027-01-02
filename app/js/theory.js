@@ -1,5 +1,5 @@
 // Notes, chords and instruments in words a player uses. Pure code.
-import { parseChord, transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
+import { parseChord, transposeChord } from "../../assets/js/metronome/chords.js?v=20270102d";
 
 export const mod = (n) => ((n % 12) + 12) % 12;
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
@@ -57,7 +57,7 @@ export function toneOf(text, which, flats) {
   const { tones } = chordOf(text, flats);
   return tones[{ root: 0, third: 1, fifth: 2, seventh: Math.min(3, tones.length - 1) }[which]];
 }
-export const DEGREE_WORDS = { 1: "root", 3: "3rd", 4: "4th", 5: "5th", 6: "6th", 7: "7th" };
+export const DEGREE_WORDS = { 1: "root", 3: "3rd", 4: "4th", 5: "5th", "♯5": "raised 5th", 6: "6th", 7: "7th" };
 
 /** Four notes from the root up, near `low`, for hearing a chord note by note. */
 export function stack(text, low = 53) {

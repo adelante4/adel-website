@@ -1,12 +1,12 @@
 // The steps that are played: find a note, a note for each chord, a rhythm, a phrase, a solo. Browser only.
-import { h, icon, chordText, sheet } from "./dom.js?v=20270102c";
-import { mod, nameOf, pretty, instrumentOf } from "./theory.js?v=20270102c";
-import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "./judge.js?v=20270102c";
-import { createPad } from "./pads.js?v=20270102c";
-import { staff } from "./staff.js?v=20270102c";
-import { chart } from "./askview.js?v=20270102c";
-import * as band from "./band.js?v=20270102c";
-import * as input from "./input.js?v=20270102c";
+import { h, icon, chordText, sheet } from "./dom.js?v=20270102d";
+import { mod, nameOf, pretty, instrumentOf } from "./theory.js?v=20270102d";
+import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "./judge.js?v=20270102d";
+import { createPad } from "./pads.js?v=20270102d";
+import { staff } from "./staff.js?v=20270102d";
+import { chart } from "./askview.js?v=20270102d";
+import * as band from "./band.js?v=20270102d";
+import * as input from "./input.js?v=20270102d";
 
 const primary = (text, press) => h("button.primary", { onclick: press }, text);
 const second = (text, press) => h("button.second", { onclick: press }, text);
@@ -464,7 +464,7 @@ export function soloView(box, step, go, store, { keep = null } = {}) {
       now.replaceChildren(h("span", {}, chordText(s.root, s.kind)), h("b.tones-of", {}, s.names.map((x, i) => h(`i${i === 1 ? ".third" : ""}`, {}, x))));
       next.replaceChildren(...(n ? ["next", chordText(n.root, n.kind), h("b", {}, n.want)] : []));
       st.pad?.clear();
-      st.pad?.show(s.tones);
+      st.pad?.show(step.lit ?? s.tones);
       st.pad?.show([s.tones[1]], "aim");
     });
   };
@@ -488,7 +488,7 @@ export function soloView(box, step, go, store, { keep = null } = {}) {
     band.chime(w.ok === false ? "wrong" : "right");
     slots.forEach((s, i) => r.landed[i] !== undefined && c.mark(s.bar, slots.filter((x) => x.bar === s.bar && x.start < s.start && s.start - x.start < 4).length, !r.landed[i] ? "missed" : w.missed.includes(s) ? "wrong" : "right"));
     const again = [...new Set(w.missed.filter(Boolean).map((s) => `${s.chord} (${s.want})`))].slice(0, 3);
-    go.verdict(w.ok, w.good, `${w.next}${again.length && w.ok !== true ? ` Look again at ${again.join(", ")}.` : ""}`, r.notes < 4);
+    go.verdict(w.ok, w.good, `${w.next}${again.length && w.ok !== true && step.goal !== "space" ? ` Look again at ${again.join(", ")}.` : ""}`, r.notes < 4);
     const sec = Math.round((beat * 60) / step.bpm);
     if (step.take && r.notes >= 4) keep?.({ step, tape, sec, inside: r.inside });
     go.foot(start.tempo, second("Play again", begin), primary("Continue", () => go.next(w.score, { bpm: step.bpm, tape, sec })));

@@ -1,7 +1,7 @@
 // Writes a phrase on a staff: where each head, rest, tie and beam goes. The layout is pure code; `staff` draws it.
 //
 // A phrase has eight places to a bar. A note is { beat, dur, midi, name }, midi and name as written for the player.
-import { GLYPHS } from "./glyphs.js?v=20270102c";
+import { GLYPHS } from "./glyphs.js?v=20270102d";
 
 const LETTERS = "CDEFGAB";
 const PITCH = [0, 2, 4, 5, 7, 9, 11];

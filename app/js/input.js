@@ -1,11 +1,11 @@
 // What the player plays, from wherever it comes: the microphone, a MIDI keyboard, or the screen. Browser only.
 //
 // Every note arrives the same way: { beat, pc, midi, dur, source }, with names as written for the player's instrument.
-import { createEar } from "../../assets/js/metronome/ear.js?v=20270102c";
-import { openMic } from "../../assets/js/metronome/mic.js?v=20270102c";
-import { createNotes } from "./notes.js?v=20270102c";
-import { mod, instrumentOf } from "./theory.js?v=20270102c";
-import * as band from "./band.js?v=20270102c";
+import { createEar } from "../../assets/js/metronome/ear.js?v=20270102d";
+import { openMic } from "../../assets/js/metronome/mic.js?v=20270102d";
+import { createNotes } from "./notes.js?v=20270102d";
+import { mod, instrumentOf } from "./theory.js?v=20270102d";
+import * as band from "./band.js?v=20270102d";
 
 const CAL = "sitin.delay";
 let ins = instrumentOf("guitar");

@@ -2,10 +2,10 @@
 //
 // Each view gets a box and `go`: go.foot(...) fills the bar at the bottom, go.verdict(ok, title, text) shows how it went
 // and go.next(score) ends the step.
-import { h, icon, chordText } from "./dom.js?v=20270102c";
-import { chordOf, instrumentOf } from "./theory.js?v=20270102c";
-import { createPad } from "./pads.js?v=20270102c";
-import * as band from "./band.js?v=20270102c";
+import { h, icon, chordText } from "./dom.js?v=20270102d";
+import { chordOf, instrumentOf } from "./theory.js?v=20270102d";
+import { createPad } from "./pads.js?v=20270102d";
+import * as band from "./band.js?v=20270102d";
 
 const primary = (text, press) => h("button.primary", { onclick: press }, text);
 export const hear = (what, label = "Hear it") => h("button.hear", { onclick: () => band.sound(what) }, icon("sound"), label);

@@ -1,18 +1,19 @@
 // Starts the app: which page is open, and the pages themselves. Browser only.
-import { h, icon, sheet } from "./dom.js?v=20270102c";
-import { sleeveBox, cat, colourOf } from "./art.js?v=20270102c";
-import { createStore, tapes } from "./store.js?v=20270102c";
-import { TUNES, tuneOf } from "./tunes.js?v=20270102c";
-import { tracksOf, trackSteps, aboutOf, said, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102c";
-import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, dayBack, due, proven, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102c";
-import { INSTRUMENTS, instrumentOf, readLine } from "./theory.js?v=20270102c";
-import { readChart, nameKey } from "./addtune.js?v=20270102c";
-import { transposeChord } from "../../assets/js/metronome/chords.js?v=20270102c";
-import { readLicence, planOf, mayOpen } from "./licence.js?v=20270102c";
-import { NAME, SELLING, CHECKOUT, PRICE, TRIAL_DAYS } from "./config.js?v=20270102c";
-import { run } from "./runner.js?v=20270102c";
-import * as band from "./band.js?v=20270102c";
-import * as input from "./input.js?v=20270102c";
+import { h, icon, sheet } from "./dom.js?v=20270102d";
+import { sleeveBox, cat, colourOf } from "./art.js?v=20270102d";
+import { createStore, tapes } from "./store.js?v=20270102d";
+import { TUNES, tuneOf } from "./tunes.js?v=20270102d";
+import { tracksOf, trackSteps, aboutOf, said, WEEKS, AREAS, DRILLS, reviewSteps, drillSteps, jamStep, minutesFor } from "./course.js?v=20270102d";
+import { GOALS, LEVELS, streak, week, today, rank, xpOf, daysBetween, dayBack, due, proven, isDone, known, clean, fresh, RANKS } from "./state.js?v=20270102d";
+import { INSTRUMENTS, instrumentOf, readLine } from "./theory.js?v=20270102d";
+import { readChart, nameKey } from "./addtune.js?v=20270102d";
+import { transposeChord } from "../../assets/js/metronome/chords.js?v=20270102d";
+import { readLicence, planOf, mayOpen } from "./licence.js?v=20270102d";
+import { NAME, SELLING, CHECKOUT, PRICE, TRIAL_DAYS } from "./config.js?v=20270102d";
+import { chart } from "./askview.js?v=20270102d";
+import { run } from "./runner.js?v=20270102d";
+import * as band from "./band.js?v=20270102d";
+import * as input from "./input.js?v=20270102d";
 
 const root = document.getElementById("app");
 const store = createStore();
@@ -77,6 +78,7 @@ function learn() {
         !open ? h("button.primary", { onclick: offer }, "Open this tune") : next ? h("a.primary.play", { href: `#track/${next.key}` }, icon("play"), done || Object.keys(s.tracks).some((k) => k.startsWith(`${tune.id}/`)) ? "Continue" : "Start", h("small", {}, next.name)) : h("a.primary.play", { href: `#jam/${tune.id}` }, icon("play"), "Play it", h("small", {}, "You know this tune")),
         next ? null : h("a.second", { href: "#tunes" }, "Pick the next tune"))),
     due(s, today()).length >= 3 && (total > 1 || away > 3) ? h("a.due", { href: "#run/review" }, h("span", {}, h("b", {}, away > 3 ? "Start with something short" : "Keep it fresh"), h("small", {}, "4 minutes with things you learned")), icon("next")) : null,
+    SELLING && plan().plan === "free" && !s.trial && Object.values(s.tracks).filter((t) => t.stars).length > 1 ? h("button.install", { onclick: offer }, h("span", {}, h("b", {}, "Eleven more tunes"), h("small", {}, `Try them all for ${TRIAL_DAYS} days, no card needed.`)), icon("next")) : null,
     installHint(),
     [0, 1, 2, 3].map((w) => {
       const all = list.filter((t) => t.week === w);
@@ -116,7 +118,7 @@ function trackRow(t, n, isNext, open) {
   const s = store.get().tracks[t.key];
   return h(`li${isNext ? ".next" : ""}`, {}, h("a", { href: open ? `#track/${t.key}` : null, onclick: open ? null : offer, "aria-label": `${t.name}${s?.stars ? `, ${s.stars} of 3 stars` : isNext ? ", next" : ""}` },
     h("span.n", {}, String(n)), h("span.name", {}, t.name),
-    !open ? icon("lock") : isNext ? h("span.go", {}, icon("play")) : s?.stars ? h("span.stars.small", {}, [1, 2, 3].map((i) => h(`span${i <= s.stars ? ".on" : ""}`, {}, icon("star")))) : s?.own ? h("span.tick", {}, icon("check")) : null));
+    !open ? icon("lock") : isNext ? h("span.go", {}, icon("play")) : s?.stars ? h("span.stars.small", {}, [1, 2, 3].map((i) => h(`span${i <= s.stars ? ".on" : ""}`, {}, icon("star")))) : s?.own ? h("small.known", {}, "Known") : null));
 }
 function skip(tune, all, w) {
   sheet(`Skip week ${w + 1}?`, (close) => h("div.picks", {}, h("p", {}, "These tracks are marked as known, without stars. You can still play them any time."), h("button.primary", { onclick: () => (store.set(known(store.get(), all.map((t) => t.key), today())), close(), draw()) }, "Skip this week"), h("button.second", { onclick: close }, "Cancel")));
@@ -184,7 +186,7 @@ function look2(t) {
       play.textContent = "Stop";
       await band.play({ form: t.form, bpm: t.bpm, band: t.band, lines: t.head ? [{ at: 0, notes: readLine(t.head) }] : [], onEnd: () => (play.textContent = "Hear it") });
     } }, "Hear it");
-    return h("div.picks", {}, h("p", {}, `${aboutOf(t, store.get().profile.instrument)}.`), t.ideas ? h("ul.learns", {}, t.ideas.map((x) => h("li", {}, said(x.title, { ins: instrumentOf(store.get().profile.instrument), flats: !/♯|#/.test(t.key) })))) : null, play, !mayOpen(plan(), t.id) ? h("button.primary", { onclick: () => (band.stop(), close(), offer()) }, "See the full course") : h("button.primary", { onclick: () => (band.stop(), close(), learnIt()) }, doneIn(t) ? "Go on with this tune" : "Learn this tune"));
+    return h("div.picks", {}, h("p", {}, `${aboutOf(t, store.get().profile.instrument)}.`), t.ideas ? h("ul.learns", {}, t.ideas.map((x) => h("li", {}, said(x.title, { ins: instrumentOf(store.get().profile.instrument), flats: !/♯|#/.test(t.key) })))) : null, h("div.look", {}, chart(trackSteps(t, "meet", player(t), Math.random)[0].shown, { small: true }).el), play, !mayOpen(plan(), t.id) ? h("button.primary", { onclick: () => (band.stop(), close(), offer()) }, "See the full course") : h("button.primary", { onclick: () => (band.stop(), close(), learnIt()) }, doneIn(t) ? "Go on with this tune" : "Learn this tune"));
   }).addEventListener("close", () => band.stop());
 }
 function addTune() {
@@ -321,8 +323,9 @@ function offer() {
     const key = h("input", { id: "key", autocomplete: "off" });
     const said = h("p.warn", { role: "status" });
     return h("div.form", {},
-      h("ul.list", {}, [`${TUNES.length} tunes with twelve tracks each`, "Your own tunes, as many as you like", "Every recording of your solos"].map((x) => h("li", {}, icon("check"), x))),
+      h("ul.list", {}, [`${TUNES.length} tunes with twelve tracks each`, "Your own tunes, as many as you like", "Your gig of every tune, recorded"].map((x) => h("li", {}, icon("check"), x))),
       p.plan === "full" ? h("p", {}, licence.until ? `You have it until ${date(licence.until)}. Thank you.` : "You have it, without an end. Thank you.") : p.plan === "trial" ? h("p", {}, `${p.left} days left to try everything.`) : !s.trial ? h("button.primary", { onclick: () => (store.set({ ...s, trial: today() }), close(), draw(), started()) }, `Try everything for ${TRIAL_DAYS} days, no card needed`) : null,
+      p.plan === "free" ? h("p.note", {}, `${TUNES[0].name} and your practice stay free.`) : null,
       CHECKOUT.year && p.plan !== "full" ? h("div.pair", {}, h("a.second.buy", { href: CHECKOUT.year, target: "_blank", rel: "noopener" }, h("b", {}, PRICE.year), "for a year"), h("a.second.buy", { href: CHECKOUT.life, target: "_blank", rel: "noopener" }, h("b", {}, PRICE.life), "once, without an end")) : null,
       CHECKOUT.year && p.plan !== "full" ? h("p.note", {}, "Tax is included. A year ends by itself and does not renew. The key comes by mail right after you pay, and you have 14 days to get your money back. ", h("a", { href: "terms.html" }, "Terms"), h("a", { href: "privacy.html" }, "Privacy")) : null,
       p.plan === "full" ? null : h("label", { for: "key" }, "Licence key"), p.plan === "full" ? null : key, said,

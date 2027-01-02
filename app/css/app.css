@@ -426,3 +426,5 @@ button.install { border: 0; text-align: left; width: 100%; }
 @media (max-height: 920px) { .run.live .step:is(.step-along, .step-solo) > .chart { flex: 0 1 auto; min-height: 94px; } .run.live .step > .chart .bar.bar { min-height: 56px; } }
 @media (max-height: 820px) { .run.live .step > .chart .bar.bar { min-height: 40px; } }
 .learns { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.known { color: var(--dim); }
+.look .chart { max-height: 210px; }

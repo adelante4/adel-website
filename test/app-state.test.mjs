@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "../app/js/judge.js?v=20270102c";
-import { fresh, clean, practised, finished, streak, used, due, strength, starsFor, rank, paced, paceOf } from "../app/js/state.js?v=20270102c";
-import { readLicence, planOf, mayOpen } from "../app/js/licence.js?v=20270102c";
-import { SELLING, SELLER, CHECKOUT, LICENCE_KEY } from "../app/js/config.js?v=20270102c";
+import { judgeAlong, judgeRhythm, judgeEcho, judgeSolo, soloWords } from "../app/js/judge.js?v=20270102d";
+import { fresh, clean, practised, finished, streak, used, due, strength, starsFor, rank, paced, paceOf } from "../app/js/state.js?v=20270102d";
+import { readLicence, planOf, mayOpen } from "../app/js/licence.js?v=20270102d";
+import { SELLING, SELLER, CHECKOUT, LICENCE_KEY } from "../app/js/config.js?v=20270102d";
 import { files, listText } from "../tools/app/pack.mjs";
 import { pair, sign } from "../tools/app/licence.mjs";
 
