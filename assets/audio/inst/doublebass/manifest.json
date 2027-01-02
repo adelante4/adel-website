@@ -6,38 +6,656 @@
  "release": 0.25,
  "license": "CC0 1.0",
  "credit": "D. Smolken, Otto Rubner double bass (pizzicato)",
+ "from": [
+  0,
+  0.55,
+  0.88
+ ],
  "notes": [
   {
-   "midi": 26.786,
-   "file": "n27.wav"
+   "midi": 23.79,
+   "file": "n24-0-1.mp3",
+   "layer": 0
   },
   {
-   "midi": 31.043,
-   "file": "n31.wav"
+   "midi": 23.784,
+   "file": "n24-0-2.mp3",
+   "layer": 0
   },
   {
-   "midi": 33.915,
-   "file": "n34.wav"
+   "midi": 23.883,
+   "file": "n24-0-3.mp3",
+   "layer": 0
   },
   {
-   "midi": 38.086,
-   "file": "n38.wav"
+   "midi": 23.859,
+   "file": "n24-0-4.mp3",
+   "layer": 0
   },
   {
-   "midi": 41.079,
-   "file": "n41.wav"
+   "midi": 23.892,
+   "file": "n24-1-1.mp3",
+   "layer": 1
   },
   {
-   "midi": 45.071,
-   "file": "n45.wav"
+   "midi": 23.882,
+   "file": "n24-1-2.mp3",
+   "layer": 1
   },
   {
-   "midi": 48.056,
-   "file": "n48.wav"
+   "midi": 23.899,
+   "file": "n24-1-3.mp3",
+   "layer": 1
   },
   {
-   "midi": 55.036,
-   "file": "n55.wav"
+   "midi": 23.86,
+   "file": "n24-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 23.941,
+   "file": "n24-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 23.938,
+   "file": "n24-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 23.953,
+   "file": "n24-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 23.935,
+   "file": "n24-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 26.727,
+   "file": "n27-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 26.742,
+   "file": "n27-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 26.708,
+   "file": "n27-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 26.676,
+   "file": "n27-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 26.727,
+   "file": "n27-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 26.703,
+   "file": "n27-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 26.69,
+   "file": "n27-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 26.662,
+   "file": "n27-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 26.698,
+   "file": "n27-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 26.647,
+   "file": "n27-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 26.668,
+   "file": "n27-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 26.688,
+   "file": "n27-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 30.887,
+   "file": "n31-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 30.885,
+   "file": "n31-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 30.953,
+   "file": "n31-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 30.894,
+   "file": "n31-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 30.976,
+   "file": "n31-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 30.995,
+   "file": "n31-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 31.011,
+   "file": "n31-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 31.01,
+   "file": "n31-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 31.015,
+   "file": "n31-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 31.036,
+   "file": "n31-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 31.024,
+   "file": "n31-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 31.022,
+   "file": "n31-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 33.869,
+   "file": "n34-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 33.833,
+   "file": "n34-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 33.845,
+   "file": "n34-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 33.845,
+   "file": "n34-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 33.886,
+   "file": "n34-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 33.866,
+   "file": "n34-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 33.961,
+   "file": "n34-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 33.958,
+   "file": "n34-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 33.967,
+   "file": "n34-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 33.942,
+   "file": "n34-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 37.968,
+   "file": "n38-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 37.952,
+   "file": "n38-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 37.935,
+   "file": "n38-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 37.957,
+   "file": "n38-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 38.053,
+   "file": "n38-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 38.088,
+   "file": "n38-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 38.085,
+   "file": "n38-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 38.017,
+   "file": "n38-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 38.114,
+   "file": "n38-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 38.102,
+   "file": "n38-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 38.103,
+   "file": "n38-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 38.074,
+   "file": "n38-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 40.983,
+   "file": "n41-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 40.985,
+   "file": "n41-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 41.007,
+   "file": "n41-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 40.996,
+   "file": "n41-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 41.051,
+   "file": "n41-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 41.032,
+   "file": "n41-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 41.057,
+   "file": "n41-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 41.014,
+   "file": "n41-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 41.026,
+   "file": "n41-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 41.003,
+   "file": "n41-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 41.022,
+   "file": "n41-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 41.008,
+   "file": "n41-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 44.928,
+   "file": "n45-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 44.931,
+   "file": "n45-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 44.919,
+   "file": "n45-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 44.93,
+   "file": "n45-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 45.017,
+   "file": "n45-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 44.982,
+   "file": "n45-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 44.977,
+   "file": "n45-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 44.989,
+   "file": "n45-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 45.006,
+   "file": "n45-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 44.999,
+   "file": "n45-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 45.001,
+   "file": "n45-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 45.005,
+   "file": "n45-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 48.011,
+   "file": "n48-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 47.998,
+   "file": "n48-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 48.013,
+   "file": "n48-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 48.011,
+   "file": "n48-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 48.04,
+   "file": "n48-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 48.044,
+   "file": "n48-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 48.034,
+   "file": "n48-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 48.024,
+   "file": "n48-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 48.045,
+   "file": "n48-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 48.023,
+   "file": "n48-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 48.01,
+   "file": "n48-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 47.992,
+   "file": "n48-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 51.946,
+   "file": "n52-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 51.953,
+   "file": "n52-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 51.96,
+   "file": "n52-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 51.981,
+   "file": "n52-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 51.985,
+   "file": "n52-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 51.984,
+   "file": "n52-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 51.991,
+   "file": "n52-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 51.982,
+   "file": "n52-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 51.985,
+   "file": "n52-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 51.986,
+   "file": "n52-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 51.979,
+   "file": "n52-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 54.997,
+   "file": "n55-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 54.996,
+   "file": "n55-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 54.996,
+   "file": "n55-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 55.021,
+   "file": "n55-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 55.032,
+   "file": "n55-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 55.027,
+   "file": "n55-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 55.037,
+   "file": "n55-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 55.019,
+   "file": "n55-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 55.041,
+   "file": "n55-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 55.039,
+   "file": "n55-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 55.034,
+   "file": "n55-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 55.038,
+   "file": "n55-2-4.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 57.039,
+   "file": "n57-0-1.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 57.048,
+   "file": "n57-0-2.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 57.052,
+   "file": "n57-0-3.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 57.06,
+   "file": "n57-0-4.mp3",
+   "layer": 0
+  },
+  {
+   "midi": 57.05,
+   "file": "n57-1-1.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 57.055,
+   "file": "n57-1-2.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 57.051,
+   "file": "n57-1-3.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 57.057,
+   "file": "n57-1-4.mp3",
+   "layer": 1
+  },
+  {
+   "midi": 57.075,
+   "file": "n57-2-1.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 57.071,
+   "file": "n57-2-2.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 57.057,
+   "file": "n57-2-3.mp3",
+   "layer": 2
+  },
+  {
+   "midi": 57.066,
+   "file": "n57-2-4.mp3",
+   "layer": 2
   }
  ]
 }

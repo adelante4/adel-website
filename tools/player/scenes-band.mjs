@@ -417,6 +417,29 @@ export const bandScenes = {
         }
       }
       checks.push({ what: `${styles.length} bass styles`, meant: "the root in every bar", said: bad.join("; ") || "the root in every bar", ok: !bad.length });
+
+      // The double bass: in tune from low to high, and a note that comes again is not the same recording.
+      await p.pick("bass", "bass-sound", "Double bass");
+      await p.pick("bass", "bass-style", "Walking");
+      const low = await hearBars(p, { bpm: 150, bars: 8 });
+      const first = range(8).map((b) => bassNote(low.x, RATE, low.at(b * 4) + 0.05 * RATE, 0.25) % 12);
+      checks.push({ what: "Double bass, walking: beat 1 of each bar", meant: list(roots.map((r) => NAMES[r])), said: list(first.map((r) => NAMES[r])), ok: list(first) === list(roots) });
+      await write(p, "Dm7 | Dm7");
+      await p.pick("bass", "bass-style", "Roots");
+      const again = await hearBars(p, { bpm: 150, bars: 6 });
+      const pluck = (b) => { const t = Math.round(again.at(b * 4) + 0.02 * RATE); return (d) => again.x.subarray(t + d, t + d + Math.round(0.3 * RATE)); };
+      const alike = range(5).map((b) => {
+        const [one, two] = [pluck(b)(0), pluck(b + 1)];
+        let best = 0;
+        for (let d = -600; d <= 600; d++) {
+          const y = two(d);
+          let xy = 0, xx = 0, yy = 0;
+          for (let i = 0; i < one.length; i += 3) { xy += one[i] * y[i]; xx += one[i] * one[i]; yy += y[i] * y[i]; }
+          best = Math.max(best, xy / Math.sqrt(xx * yy + 1e-12));
+        }
+        return best;
+      });
+      checks.push({ what: "Double bass: the same D in six bars", meant: "another take each time (likeness under 0.995)", said: list(alike.map((v) => v.toFixed(3))), ok: alike.every((v) => v > 0.3 && v < 0.995) });
       return checks;
     },
   },
