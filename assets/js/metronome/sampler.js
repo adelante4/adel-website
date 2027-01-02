@@ -6,7 +6,7 @@
 // with strengths and takes names them in its manifest, and takes.js picks.
 //
 // Loading is lazy and forgiving: a failed load leaves the caller to use the synthesized voice.
-import { pickTake } from "./takes.js?v=20270102b";
+import { pickTake } from "./takes.js?v=20270102c";
 
 const base = (sub) => new URL(`../../audio/${sub}/`, import.meta.url);
 

@@ -1,8 +1,8 @@
 // A chart as steps to play through: every chord as it is written, where it starts, and what comes next. Pure code.
-import { transposeChord } from "../metronome/chords.js?v=20270102b";
-import { analyze } from "../metronome/analysis.js?v=20270102b";
-import { scaleFor } from "../metronome/scales.js?v=20270102b";
-import { convertChord } from "./ireal.js?v=20270102b";
+import { transposeChord } from "../metronome/chords.js?v=20270102c";
+import { analyze } from "../metronome/analysis.js?v=20270102c";
+import { scaleFor } from "../metronome/scales.js?v=20270102c";
+import { convertChord } from "./ireal.js?v=20270102c";
 
 /** When each of n chords in a bar starts, in beats. Two share the bar as the band plays them; with more, the first ones are short. */
 function starts(n, beats) {
