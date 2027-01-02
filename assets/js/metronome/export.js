@@ -1,15 +1,15 @@
 // Export: the band as loop-ready WAV stems (for an Akai MPC, Ableton or any sampler), as a MIDI file, and the
 // drum kit as one-shots for pads. Renders with the same audio engine as playback, into memory.
-import { createAudio } from "./audio.js?v=20270101p";
-import { createTransport, routeEvents } from "./transport.js?v=20270101p";
-import { compileTimeline, timeAtBeat } from "./timeline.js?v=20270101p";
-import { encodeWav, foldTail, peakOf } from "./wav.js?v=20270101p";
-import { makeZip } from "./zip.js?v=20270101p";
-import { buildMidi } from "./midi.js?v=20270101p";
-import { DRUM_VOICES } from "./groove.js?v=20270101p";
-import { drumLevel, drumTrim } from "./instruments.js?v=20270101p";
-import { trimTail, masterProject } from "./mpcdsp.js?v=20270101p";
-import { projectName, decodeSkeleton, decodeXpj, buildPayload, encodeXpj, wavFrames } from "./mpc.js?v=20270101p";
+import { createAudio } from "./audio.js?v=20270102a";
+import { createTransport, routeEvents } from "./transport.js?v=20270102a";
+import { compileTimeline, timeAtBeat } from "./timeline.js?v=20270102a";
+import { encodeWav, foldTail, peakOf } from "./wav.js?v=20270102a";
+import { makeZip } from "./zip.js?v=20270102a";
+import { buildMidi } from "./midi.js?v=20270102a";
+import { DRUM_VOICES } from "./groove.js?v=20270102a";
+import { balanceOf, drumLevel, drumTrim } from "./instruments.js?v=20270102a";
+import { trimTail, masterProject } from "./mpcdsp.js?v=20270102a";
+import { projectName, decodeSkeleton, decodeXpj, buildPayload, encodeXpj, wavFrames } from "./mpc.js?v=20270102a";
 
 const RATE = 44100;
 const SKELETON_URL = new URL("../../mpc/skeleton.json.gz", import.meta.url);
@@ -242,7 +242,7 @@ async function projectShots(cfg, voices, gain) {
       chans = [await renderSynthShot(voice, 1, kit === "synth" ? style : "")];
       scale = kit === "synth" ? 1 : drumTrim(kit, style);
     }
-    scale *= bus * gain;
+    scale *= bus * gain * balanceOf(kit, "groove");
     const peak = peakOf(chans);
     if (peak * scale > 0.98) scale = 0.98 / peak;
     out.push({ voice, chans: trimTail(chans.map((c) => c.map((x) => x * scale)), RATE) });

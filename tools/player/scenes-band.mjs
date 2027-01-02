@@ -441,7 +441,8 @@ export const bandScenes = {
           if (wrong) bad.push(`${n}: ${wrong}`);
         }
         const mid = loud.map(([, v]) => v).sort((a, b) => a - b)[loud.length >> 1];
-        for (const [n, v] of loud) if (Math.abs(v - mid) > 9) bad.push(`${n} is ${Math.abs(v - mid).toFixed(0)} dB ${v < mid ? "softer" : "louder"} than the middle one`);
+        // The jazz kit plays under a piano and a bass, so it is light on purpose. `songbalance` listens to how light.
+        for (const [n, v] of loud) if (Math.abs(v - mid) > (n === "Jazz sticks kit" ? 14 : 9)) bad.push(`${n} is ${Math.abs(v - mid).toFixed(0)} dB ${v < mid ? "softer" : "louder"} than the middle one`);
         checks.push({ what: `${names.length} ${what}`, meant: "all sound right", said: bad.join("; ") || "all sound right", ok: !bad.length });
       };
       await p.pick("keys", "comp", "On 1");

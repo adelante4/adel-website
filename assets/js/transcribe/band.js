@@ -1,9 +1,9 @@
 // The band under a solo: reads the bar lines and chords kept for a solo, and says what piano, bass and drums play and when. Pure code.
 // The bar lines follow the player on the record, so the band speeds up and slows down with the solo.
-import { bandEvents, routeEvents } from "../metronome/transport.js?v=20270101p";
-import { flattenForm } from "../metronome/position.js?v=20270101p";
-import { grooveMeter } from "../metronome/groove.js?v=20270101p";
-import { transposeChord } from "../metronome/chords.js?v=20270101p";
+import { bandEvents, routeEvents } from "../metronome/transport.js?v=20270102a";
+import { flattenForm } from "../metronome/position.js?v=20270102a";
+import { grooveMeter } from "../metronome/groove.js?v=20270102a";
+import { transposeChord } from "../metronome/chords.js?v=20270102a";
 
 /** The ways the band can play. `straight` makes the eighths even. */
 export const FEELS = [
@@ -16,7 +16,7 @@ export const FEELS = [
   { id: "waltz", name: "Waltz", groove: "waltz", kit: "bebop", bass: "twofeel", comp: "charleston" },
   { id: "five", name: "Five", groove: "five4", kit: "bebop", bass: "walking", comp: "charleston" },
 ];
-export const SOUNDS = { keys: "upright", bass: "doublebass" };
+export const SOUNDS = { keys: "grand", bass: "doublebass" };
 const fits = (beats) => (f) => grooveMeter(f.groove)[0] === beats;
 /** The feels that a meter has. A meter with no drum pattern of its own gets piano and bass only. */
 export const feelsFor = (beats) => (FEELS.some(fits(beats)) ? FEELS.filter(fits(beats)) : [{ ...FEELS[0], name: "Piano and bass", groove: "off" }]);

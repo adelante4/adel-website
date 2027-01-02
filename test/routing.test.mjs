@@ -66,3 +66,13 @@ test("export and live playback route the same events", () => {
   assert.equal(routed.length, events.clicks.length + events.chords.length + events.bass.length + events.drums.length);
   assert.ok(routed.every((e) => e.part !== "click" || e.bus === "main"));
 });
+
+test("The jazz kit brings its balance: more bass, less drums, also while the drums are off", () => {
+  const pulled = { clicks: [{ bar: 1 }], chords: [{}], bass: [{}], drums: [{}] };
+  const levels = (kit, style = "jazz") => Object.fromEntries(routeEvents(pulled, { pattern: {}, practice: { countIn: 0 }, harmony: {}, bass: {}, groove: { style, kit }, mix: {} }).map((e) => [e.part, e.level]));
+  const jazz = levels("bebop");
+  assert.ok(jazz.bass > 1 && jazz.chords < 1 && jazz.groove < jazz.chords);
+  assert.equal(jazz.click, undefined);
+  assert.equal(levels("bebop", "off").bass, jazz.bass);
+  assert.deepEqual(levels("tr909"), { click: undefined, chords: 1, bass: 1, groove: 1 });
+});

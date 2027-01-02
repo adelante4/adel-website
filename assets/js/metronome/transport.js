@@ -6,18 +6,19 @@
 //
 // A smooth tempo change (retempo) moves the anchor to the first beat not yet handed out,
 // so the beat that was already queued keeps its time and the next one follows at the new tempo.
-import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20270101p";
-import { generateEvents } from "./pattern.js?v=20270101p";
-import { ladderMap } from "./overlay.js?v=20270101p";
-import { generateHarmony } from "./comping.js?v=20270101p";
-import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20270101p";
-import { generateBass } from "./bassline.js?v=20270101p";
+import { compileTimeline, timeAtBeat, beatAtTime, bpmAtBeat } from "./timeline.js?v=20270102a";
+import { generateEvents } from "./pattern.js?v=20270102a";
+import { ladderMap } from "./overlay.js?v=20270102a";
+import { generateHarmony } from "./comping.js?v=20270102a";
+import { generateGroove, grooveSounds, bandFeel, swingBeat } from "./groove.js?v=20270102a";
+import { generateBass } from "./bassline.js?v=20270102a";
+import { balanceOf } from "./instruments.js?v=20270102a";
 
 /**
  * What the transport pulled, made ready to play: one list in which every event names its layer
  * (`part`: "click", "chords", "bass" or "groove", the same keys as the mix) and its sound. A click
  * also names its bus: "count" for a count-in bar while the click is off (the count-in is always
- * heard), "main" otherwise. Live playback and export both play this list.
+ * heard), "main" otherwise. A part of the band has a `level`, its place in the balance of that band. Live playback and export both play this list.
  */
 export function routeEvents(pulled, setup) {
   const { pattern, practice, harmony, bass, groove, mix } = setup;
@@ -26,9 +27,9 @@ export function routeEvents(pulled, setup) {
     // A knock before a lick is always heard, like the count-in.
     ...(pulled.knocks ?? []).map((e) => ({ ...e, part: "click", kind: "accent", gain: 0.9, sound: "woodblock", bus: "count" })),
     ...pulled.clicks.map((e) => ({ ...e, part: "click", sound: pattern.sound, bus: clickOff && e.bar < practice.countIn ? "count" : "main" })),
-    ...pulled.chords.map((e) => ({ ...e, part: "chords", sound: harmony.sound })),
-    ...pulled.bass.map((e) => ({ ...e, part: "bass", sound: bass.sound })),
-    ...pulled.drums.map((e) => ({ ...e, part: "groove", style: groove.style, kit: groove.kit })),
+    ...pulled.chords.map((e) => ({ ...e, part: "chords", sound: harmony.sound, level: balanceOf(groove?.kit, "chords") })),
+    ...pulled.bass.map((e) => ({ ...e, part: "bass", sound: bass.sound, level: balanceOf(groove?.kit, "bass") })),
+    ...pulled.drums.map((e) => ({ ...e, part: "groove", style: groove.style, kit: groove.kit, level: balanceOf(groove.kit, "groove") })),
   ];
 }
 
