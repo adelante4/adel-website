@@ -121,6 +121,8 @@ export function createSampler(ctx) {
       g.gain.exponentialRampToValueAtTime(0.0001, when + hold + release);
       src.connect(g);
       g.connect(dest);
+      // A note that is over leaves the graph. The browser works on a silent node until it clears its memory, and after a minute of band that is thousands of them.
+      src.onended = () => g.disconnect();
       src.start(when);
       src.stop(when + hold + release + 0.05);
       return true;
@@ -142,6 +144,13 @@ export function createSampler(ctx) {
       const rate = 1 + (Math.random() - 0.5) * 0.008;
       const out = ctx.createGain();
       out.gain.value = Math.min(1.2, 0.55 + gain * 0.6) * level;
+      const send = ctx.createGain();
+      let ringing = 0;
+      const over = () => {
+        if (--ringing) return;
+        out.disconnect();
+        send.disconnect();
+      };
       let head = out;
       if (CYMBAL.has(voice)) {
         const lp = ctx.createBiquadFilter();
@@ -162,10 +171,11 @@ export function createSampler(ctx) {
         g.gain.value = w;
         src.connect(g);
         g.connect(head);
+        ringing++;
+        src.onended = over;
         src.start(when);
       }
       out.connect(dest);
-      const send = ctx.createGain();
       send.gain.value = CYMBAL.has(voice) ? 0.08 : 0.16;
       out.connect(send);
       send.connect(roomFor(dest));

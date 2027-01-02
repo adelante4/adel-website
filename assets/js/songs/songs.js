@@ -1,16 +1,18 @@
 // Wires the Songs page: the search, the lists, adding songs from iReal Pro, and the way to one song.
-import { allSongs, search, songFor, addSongs, cleanStore, withForm } from "./library.js?v=20270102a";
-import { keyAt } from "./symbols.js?v=20270102a";
-import { parseIReal } from "./ireal.js?v=20270102a";
-import { loadMine } from "../metronome/mine.js?v=20270102a";
-import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270102a";
-import { createSongView } from "./songview.js?v=20270102a";
-import { toFile, fromFile } from "./backup.js?v=20270102a";
-import { desk } from "../metronome/metronome.js?v=20270102a";
-import { defaultState, decodeShare, encodeShare } from "../metronome/share.js?v=20270102a";
-import { TUNES } from "../solos/data.js?v=20270102a";
-import { find, linked, asked, instruments, INSTRUMENTS } from "../solos/core.js?v=20270102a";
-import * as recordings from "../transcribe/store.js?v=20270102a";
+import { allSongs, search, songFor, addSongs, cleanStore, withForm } from "./library.js?v=20270102b";
+import { keyAt } from "./symbols.js?v=20270102b";
+import { parseIReal } from "./ireal.js?v=20270102b";
+import { loadMine } from "../metronome/mine.js?v=20270102b";
+import { holdScreen, releaseScreen } from "../metronome/offline.js?v=20270102b";
+import { createSongView } from "./songview.js?v=20270102b";
+import { toFile, fromFile } from "./backup.js?v=20270102b";
+import { STEPS } from "./path.js?v=20270102b";
+import { path, showToday } from "./today.js?v=20270102b";
+import { desk } from "../metronome/metronome.js?v=20270102b";
+import { defaultState, decodeShare, encodeShare } from "../metronome/share.js?v=20270102b";
+import { TUNES } from "../solos/data.js?v=20270102b";
+import { find, linked, asked, instruments, INSTRUMENTS } from "../solos/core.js?v=20270102b";
+import * as recordings from "../transcribe/store.js?v=20270102b";
 
 const KEY = "adelSongs";
 const TAG = new URL(import.meta.url).searchParams.get("v") || "dev";
@@ -211,6 +213,7 @@ let extra = null; // one of those, the same object while it is open
 const view = createSongView({
   store: () => store,
   save,
+  path,
   go(id, panel = "") {
     history.pushState(null, "", id ? `#${id}${panel ? `/${panel === "neck" ? "play" : panel}` : ""}` : location.pathname);
     route();
@@ -221,8 +224,9 @@ const view = createSongView({
   },
 });
 
-/** songs.html#top-body-and-soul opens that song, and #top-body-and-soul/band with a panel open beside the chart. /play is the neck. Without a name the page shows the search. */
+/** songs.html#top-body-and-soul opens that song, and #top-body-and-soul/band with a panel open beside the chart. /play is the neck, and /listen, /melody, /form and /roots are steps of the path. #today is the path itself. Without a name the page shows the search. */
 let here = null;
+const back = document.querySelector("#song .back a");
 let wasAt = 0;
 function route() {
   const [, id = "", step = ""] = /^#([^/]*)(?:\/([a-z]+))?$/.exec(location.hash) ?? [];
@@ -231,22 +235,36 @@ function route() {
   if (next && !here) wasAt = scrollY;
   const fresh = next !== here;
   here = next;
-  $("finder").hidden = Boolean(here);
+  const today = id === "today";
+  const guided = Boolean(here) && path.has(here.id) && STEPS.some((s) => s.id === step);
+  $("today-page").hidden = !today;
+  for (const a of document.querySelectorAll(".menu a")) {
+    if (a.getAttribute("href") === (today || guided ? "songs.html#today" : "songs.html")) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  back.textContent = guided ? "← Today" : "← Jam";
+  back.href = guided ? "#today" : "songs.html";
+  $("finder").hidden = Boolean(here) || today;
   $("song").hidden = !here;
-  document.title = `${here ? here.name : "Jam"} | Adel Mostafavi`;
+  document.title = `${here ? here.name : today ? "Today" : "Jam"} | Adel Mostafavi`;
   if (here) {
     if (!extra) {
       store.recent = [here.id, ...store.recent.filter((x) => x !== here.id)].slice(0, 12);
       save();
     }
-    view.show(here, step === "play" ? "neck" : here === NEW && !step ? "more" : step);
+    view.show(here, step === "play" ? "neck" : here === NEW && !step ? "more" : guided ? "" : step, guided ? step : "");
     if (here === NEW && fresh) view.write();
-    if (fresh) scrollTo(0, 0);
+    if (fresh || guided) scrollTo(0, 0);
     holdScreen(); // a phone on a music stand stays on
     return;
   }
   view.hide();
   releaseScreen();
+  if (today) {
+    showToday();
+    scrollTo(0, 0);
+    return;
+  }
   showLists();
   showFound();
   scrollTo(0, wasAt);
@@ -259,8 +277,8 @@ function linkedSong(id) {
   return (id && songFor(id, songs)) || (t && (songFor(t.mine ?? "", songs) ?? songFor(t.id, songs))) || null;
 }
 // The way back to the list goes without loading the page again, so the search and the place in the list stay.
-document.querySelector("#song .back a").addEventListener("click", (e) => {
-  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+back.addEventListener("click", (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || back.hash) return;
   e.preventDefault();
   history.pushState(null, "", location.pathname);
   route();
