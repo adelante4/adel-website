@@ -2,9 +2,11 @@
 //
 // An instrument is a handful of recorded notes with their exact pitch in a manifest. To play a
 // note, the nearest recording is used and its speed is changed to reach the pitch. Notes far
-// outside the recorded range move by whole octaves first, so nothing is stretched far.
+// outside the recorded range move by whole octaves first, so nothing is stretched far. An instrument
+// with strengths and takes names them in its manifest, and takes.js picks.
 //
 // Loading is lazy and forgiving: a failed load leaves the caller to use the synthesized voice.
+import { pickTake } from "./takes.js?v=20270102b";
 
 const base = (sub) => new URL(`../../audio/${sub}/`, import.meta.url);
 
@@ -51,8 +53,8 @@ export function createSampler(ctx) {
     const p = (async () => {
       const man = await (await fetch(new URL("manifest.json", dir))).json();
       if (kind === "inst") {
-        const notes = await Promise.all(man.notes.map(async (n) => ({ midi: n.midi, buffer: await fetchBuffer(new URL(n.file, dir)) })));
-        return { man, notes: notes.sort((a, b) => a.midi - b.midi) };
+        const notes = await Promise.all(man.notes.map(async (n) => ({ midi: n.midi, layer: n.layer, buffer: await fetchBuffer(new URL(n.file, dir)) })));
+        return { man, notes: notes.sort((a, b) => a.midi - b.midi), turns: new Map() };
       }
       const voices = {};
       for (const [v, d] of Object.entries(man.voices)) {
@@ -96,8 +98,7 @@ export function createSampler(ctx) {
       let m = midi;
       while (m < lo - 4) m += 12;
       while (m > hi + 4) m -= 12;
-      let best = inst.notes[0];
-      for (const n of inst.notes) if (Math.abs(n.midi - m) < Math.abs(best.midi - m)) best = n;
+      const best = pickTake(inst.notes, m, { from: inst.man.from, force: opts.force, turns: inst.turns });
       const src = ctx.createBufferSource();
       src.buffer = best.buffer;
       const rate = Math.pow(2, (m - best.midi) / 12);

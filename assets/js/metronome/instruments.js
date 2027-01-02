@@ -29,7 +29,7 @@ export const KEYS = [
 ];
 
 export const BASSES = [
-  { id: "doublebass", name: "Double bass", trim: 0.307, note: "A 1958 Otto Rubner upright bass, plucked. Woody, with a short decay." },
+  { id: "doublebass", name: "Double bass", trim: 0.344, note: "A 1958 Otto Rubner upright bass, plucked soft, medium and hard, up to four takes of each note. Woody, with a short decay." },
   { id: "fashionbass", name: "Round bass", trim: 0.627, note: "A roundwound bass, direct. Clear and punchy." },
   { id: "swagbass", name: "Fabric bass", trim: 0.602, note: "A bass in a fabric finish. Soft and thumpy, good for lofi." },
   { id: "fingerbass", name: "Flatwound bass", trim: 0.421, note: "A Squier Bass VI with flatwound strings, fingered on the neck pickup. Warm and dark, the classic sound for ballads, bossa and soul." },

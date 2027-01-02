@@ -171,7 +171,7 @@ The recorded instruments in `assets/audio/inst/` and drum kits in `assets/audio/
 
 The kit `bebop` (a jazz kit played with sticks) is cut from Versilian Studios' Virtuosity Drums (CC0) by the same script (clone `sfzinstruments/virtuosity_drums` next to the others). The kits `tr808` and `tr909` are generated in code by `tools/build-electro.py`, so they are original sounds. The kits `gogoroom`, `gogoretro`, `swirly` and `hands` are cut from the Karoryfer libraries by `tools/build-kits.py (mono) and tools/build-kits-stereo.py (stereo, with toms and crash)` (needs numpy and scipy, and local clones of `karoryfer.swirly-drums` and `karoryfer.gogodze-phu-vol-ii` from sfzinstruments on GitHub). Per-sound loudness trims live in `instruments.js`, and so does the balance of the jazz kit's band (`BALANCE`: more bass, the piano under it, light drums), which works under the levels on the page. `tools/measure-levels.html` renders every sound through the real audio engine so the trims can be re-measured after any change.
 
-The instruments `grand`, `kawai`, `harpsichord`, `harp`, `marimba`, `kalimba` and `pipeorgan` are cut from the VCSL library (CC0) by `tools/build-keys.py` (needs numpy, scipy and a local clone of `sgossner/vcsl`). The `strings` (cello, viola and violin sections), `horn` and `trumpet` are cut from VS Chamber Orchestra: Community Edition (CC0) by `tools/build-orchestra.py` (a clone of `sgossner/VSCO-2-CE`). Instruments load on first use.
+The instruments `grand`, `kawai`, `harpsichord`, `harp`, `marimba`, `kalimba` and `pipeorgan` are cut from the VCSL library (CC0) by `tools/build-keys.py` (needs numpy, scipy and a local clone of `sgossner/vcsl`). The `strings` (cello, viola and violin sections), `horn` and `trumpet` are cut from VS Chamber Orchestra: Community Edition (CC0) by `tools/build-orchestra.py` (a clone of `sgossner/VSCO-2-CE`). The `doublebass` is cut from D. Smolken's library by `tools/build-doublebass.py` (a clone of `sfzinstruments/dsmolken.double-bass`): 11 pitches at three strengths with up to four takes, so a repeated note is never the same recording twice in a row (`takes.js`). Instruments load on first use.
 
 ## MPC export
 
@@ -198,7 +198,7 @@ The top 100 songs in the list are the JazzStandards.com top 100 (`tools/top100.t
 
 ## Offline and install
 
-`manifest.webmanifest`, `sw.js` and `assets/js/metronome/offline.js` make the Jam page, with the metronome, an installable app that works with no connection. The service worker saves the app files when the page first loads. A button under "Use offline or install as an app" saves all the sounds (about 47 MB). `offline-manifest.json` lists every file with a content hash. After adding or rebuilding any file under `assets/`, run `node tools/offline-manifest.mjs`; a test fails if it is out of date. The screen stays awake while the metronome plays, where the browser allows it.
+`manifest.webmanifest`, `sw.js` and `assets/js/metronome/offline.js` make the Jam page, with the metronome, an installable app that works with no connection. The service worker saves the app files when the page first loads. A button under "Use offline or install as an app" saves all the sounds (about 57 MB). `offline-manifest.json` lists every file with a content hash. After adding or rebuilding any file under `assets/`, run `node tools/offline-manifest.mjs`; a test fails if it is out of date. The screen stays awake while the metronome plays, where the browser allows it.
 
 ## Export
 
